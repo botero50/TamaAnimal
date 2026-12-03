@@ -1,0 +1,132 @@
+[
+ {
+  "region": "africa",
+  "part": 1,
+  "file": "sprites-hd-africa-1.pak.gz",
+  "first": 1,
+  "last": 29,
+  "animals": 29,
+  "bytes": 51460706,
+  "download": 2320733
+ },
+ {
+  "region": "africa",
+  "part": 2,
+  "file": "sprites-hd-africa-2.pak.gz",
+  "first": 30,
+  "last": 58,
+  "animals": 29,
+  "bytes": 51459880,
+  "download": 1917850
+ },
+ {
+  "region": "africa",
+  "part": 3,
+  "file": "sprites-hd-africa-3.pak.gz",
+  "first": 59,
+  "last": 87,
+  "animals": 29,
+  "bytes": 51460220,
+  "download": 1701973
+ },
+ {
+  "region": "africa",
+  "part": 4,
+  "file": "sprites-hd-africa-4.pak.gz",
+  "first": 88,
+  "last": 116,
+  "animals": 29,
+  "bytes": 51459554,
+  "download": 1971430
+ },
+ {
+  "region": "africa",
+  "part": 5,
+  "file": "sprites-hd-africa-5.pak.gz",
+  "first": 117,
+  "last": 145,
+  "animals": 29,
+  "bytes": 51459848,
+  "download": 1992277
+ },
+ {
+  "region": "asia",
+  "part": 1,
+  "file": "sprites-hd-asia-1.pak.gz",
+  "first": 146,
+  "last": 173,
+  "animals": 28,
+  "bytes": 49685606,
+  "download": 2249413
+ },
+ {
+  "region": "asia",
+  "part": 2,
+  "file": "sprites-hd-asia-2.pak.gz",
+  "first": 174,
+  "last": 200,
+  "animals": 27,
+  "bytes": 47910706,
+  "download": 1565276
+ },
+ {
+  "region": "americas",
+  "part": 1,
+  "file": "sprites-hd-americas-1.pak.gz",
+  "first": 201,
+  "last": 232,
+  "animals": 32,
+  "bytes": 56783606,
+  "download": 2166226
+ },
+ {
+  "region": "americas",
+  "part": 2,
+  "file": "sprites-hd-americas-2.pak.gz",
+  "first": 233,
+  "last": 264,
+  "animals": 32,
+  "bytes": 56782596,
+  "download": 2126440
+ },
+ {
+  "region": "americas",
+  "part": 3,
+  "file": "sprites-hd-americas-3.pak.gz",
+  "first": 265,
+  "last": 296,
+  "animals": 32,
+  "bytes": 56783432,
+  "download": 1981705
+ },
+ {
+  "region": "americas",
+  "part": 4,
+  "file": "sprites-hd-americas-4.pak.gz",
+  "first": 297,
+  "last": 325,
+  "animals": 29,
+  "bytes": 51459574,
+  "download": 1694740
+ },
+ {
+  "region": "legends",
+  "part": 1,
+  "file": "sprites-hd-legends-1.pak.gz",
+  "first": 326,
+  "last": 355,
+  "animals": 30,
+  "bytes": 53234252,
+  "download": 1997711
+ },
+ {
+  "region": "legends",
+  "part": 2,
+  "file": "sprites-hd-legends-2.pak.gz",
+  "first": 356,
+  "last": 385,
+  "animals": 30,
+  "bytes": 53233938,
+  "download": 2216828
+ }
+]

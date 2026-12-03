@@ -116,6 +116,26 @@
       <button id="autol" data-region="legends" disabled>⬇️ Legends (60 myths and legends, ~24 MB)</button>
       <button id="autome" data-region="memes" disabled>⬇️ Memes (23 Colombian memes, ~10 MB)</button>
     </div>
+    <h3>✨ HD animals (optional)</h3>
+    <p class="note">Painted versions of the 385 animals and legends, twice the detail of the
+       drawn ones. Each pack replaces the art of the animals it lists; the rest stay as they
+       are. Pick the packs you want, one at a time. To go back, send that region again with the buttons above.
+       Each pack is about 50 MB on the card, so it takes about as long as a region.</p>
+    <div class="row">
+      <button data-region="hd-africa-1" disabled>⬇️ Africa 1 (animals 1–29, ~49 MB)</button>
+      <button data-region="hd-africa-2" disabled>⬇️ Africa 2 (animals 30–58, ~49 MB)</button>
+      <button data-region="hd-africa-3" disabled>⬇️ Africa 3 (animals 59–87, ~49 MB)</button>
+      <button data-region="hd-africa-4" disabled>⬇️ Africa 4 (animals 88–116, ~49 MB)</button>
+      <button data-region="hd-africa-5" disabled>⬇️ Africa 5 (animals 117–145, ~49 MB)</button>
+      <button data-region="hd-asia-1" disabled>⬇️ Asia 1 (animals 146–173, ~47 MB)</button>
+      <button data-region="hd-asia-2" disabled>⬇️ Asia 2 (animals 174–200, ~46 MB)</button>
+      <button data-region="hd-americas-1" disabled>⬇️ Americas 1 (animals 201–232, ~54 MB)</button>
+      <button data-region="hd-americas-2" disabled>⬇️ Americas 2 (animals 233–264, ~54 MB)</button>
+      <button data-region="hd-americas-3" disabled>⬇️ Americas 3 (animals 265–296, ~54 MB)</button>
+      <button data-region="hd-americas-4" disabled>⬇️ Americas 4 (animals 297–325, ~49 MB)</button>
+      <button data-region="hd-legends-1" disabled>⬇️ Legends 1 (animals 326–355, ~51 MB)</button>
+      <button data-region="hd-legends-2" disabled>⬇️ Legends 2 (animals 356–385, ~51 MB)</button>
+    </div>
     <p class="note">Have your own <code>.bin</code> files? <label style="cursor:pointer;text-decoration:underline">pick them manually<input id="files" type="file" accept=".bin" multiple disabled hidden></label></p>
     <p class="note">🎨 Every sprite is drawn by code. See <a href="https://github.com/botero50/TamaAnimal#regenerating-the-content" target="_blank">how to change or regenerate them</a>.</p>
     <p class="note">If the sending stops, press the same button again: it carries on from where it was. Changed the card since? <a href="#" id="sendover">Send everything again</a>.</p>
@@ -505,7 +525,17 @@ document.getElementById('connect').onclick = async () => {
 // One bundle per region, served from this same site, so a player can take one and add
 // another later without re-sending what is already on the card.
 function pakUrls(region) {
+  if (region.startsWith('hd-')) return [`hd/sprites-${region}.pak.gz`];   // HD packs (tools/gen/hd_fauna.py)
   return [`sprites-${region}.pak`];
+}
+
+// The HD packs are gzipped. Most servers send a .gz file as it is; one that sets
+// Content-Encoding has the browser unzip it already, so look at the first bytes.
+async function unzipIfNeeded(buf) {
+  const b = new Uint8Array(buf, 0, 2);
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).arrayBuffer();
 }
 
 async function fetchPak(region) {
@@ -513,7 +543,7 @@ async function fetchPak(region) {
   for (const url of pakUrls(region)) {
     try {
       const resp = await fetch(url);
-      if (resp.ok) return await resp.arrayBuffer();
+      if (resp.ok) return await unzipIfNeeded(await resp.arrayBuffer());
       last = new Error('HTTP ' + resp.status);
     } catch (e) { last = e; }
   }
