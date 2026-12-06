@@ -247,15 +247,35 @@ def write_pak(path, entries):
     return len(raw)
 
 
+def sd_thumbs():
+    """The field guide's thumbnails (animals/thumbs.bin), taken from the SD Africa pack. Every HD pack carries
+    it, so a card with only HD packs still has the field guide pictures the game also picks animals by."""
+    b = open(os.path.join(ROOT, 'web', 'sprites-africa.pak'), 'rb').read()
+    n, p, ents = struct.unpack('<H', b[4:6])[0], 6, []
+    for _ in range(n):
+        ln = b[p]
+        ents.append((b[p + 1:p + 1 + ln].decode(), struct.unpack('<I', b[p + 1 + ln:p + 5 + ln])[0]))
+        p += 5 + ln
+    for name, size in ents:
+        if name == 'animals/thumbs.bin':
+            return b[p:p + size]
+        p += size
+    sys.exit('no animals/thumbs.bin in web/sprites-africa.pak')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--fauna', default=FAUNA)
     ap.add_argument('--only', help='comma-separated animal numbers: write their files, no packs')
+    ap.add_argument('--repack', action='store_true', help='only make the packs again from the files already built')
     args = ap.parse_args()
     os.makedirs(OUT_SD, exist_ok=True)
     only = [int(x) for x in args.only.split(',')] if args.only else None
     nums = only or range(1, 386)
     files = {}
+    if args.repack:
+        files = {f: open(os.path.join(OUT_SD, f), 'rb').read() for f in os.listdir(OUT_SD) if f.endswith('.bin')}
+        nums = []
     for num in nums:
         for pre, stage in STAGES:
             data = build(num, stage, args.fauna)
@@ -272,14 +292,16 @@ def main():
         return
     os.makedirs(OUT_WEB, exist_ok=True)
     index = []
+    thumbs = sd_thumbs()
     for region, lo, hi in REGIONS:
         ids = list(range(lo, hi + 1))
         n = -(-len(ids) // PER_PACK)
         size = -(-len(ids) // n)
         for k in range(n):
             part = ids[k * size:(k + 1) * size]
-            entries = [('animals/' + f'{pre}{i:03d}.bin', files[f'{pre}{i:03d}.bin'])
-                       for i in part for pre, _ in STAGES if f'{pre}{i:03d}.bin' in files]
+            entries = [('animals/thumbs.bin', thumbs)] + [
+                ('animals/' + f'{pre}{i:03d}.bin', files[f'{pre}{i:03d}.bin'])
+                for i in part for pre, _ in STAGES if f'{pre}{i:03d}.bin' in files]
             name = f'sprites-hd-{region}-{k + 1}.pak.gz'
             raw = write_pak(os.path.join(OUT_WEB, name), entries)
             gz = os.path.getsize(os.path.join(OUT_WEB, name))
