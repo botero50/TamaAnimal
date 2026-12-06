@@ -6,8 +6,8 @@
   "first": 1,
   "last": 29,
   "animals": 29,
-  "bytes": 51460706,
-  "download": 2320733
+  "bytes": 51469728,
+  "download": 3379574
  },
  {
   "region": "africa",
@@ -16,8 +16,8 @@
   "first": 30,
   "last": 58,
   "animals": 29,
-  "bytes": 51459880,
-  "download": 1917850
+  "bytes": 51469728,
+  "download": 2957775
  },
  {
   "region": "africa",
@@ -26,8 +26,8 @@
   "first": 59,
   "last": 87,
   "animals": 29,
-  "bytes": 51460220,
-  "download": 1701973
+  "bytes": 51469728,
+  "download": 2577292
  },
  {
   "region": "africa",
@@ -36,8 +36,8 @@
   "first": 88,
   "last": 116,
   "animals": 29,
-  "bytes": 51459554,
-  "download": 1971430
+  "bytes": 51469728,
+  "download": 2969240
  },
  {
   "region": "africa",
@@ -46,8 +46,8 @@
   "first": 117,
   "last": 145,
   "animals": 29,
-  "bytes": 51459848,
-  "download": 1992277
+  "bytes": 51469728,
+  "download": 3084595
  },
  {
   "region": "asia",
@@ -56,8 +56,8 @@
   "first": 146,
   "last": 173,
   "animals": 28,
-  "bytes": 49685606,
-  "download": 2249413
+  "bytes": 49694910,
+  "download": 3279175
  },
  {
   "region": "asia",
@@ -66,8 +66,8 @@
   "first": 174,
   "last": 200,
   "animals": 27,
-  "bytes": 47910706,
-  "download": 1565276
+  "bytes": 47920092,
+  "download": 2364770
  },
  {
   "region": "americas",
@@ -76,8 +76,8 @@
   "first": 201,
   "last": 232,
   "animals": 32,
-  "bytes": 56783606,
-  "download": 2166226
+  "bytes": 56794182,
+  "download": 3104821
  },
  {
   "region": "americas",
@@ -86,8 +86,8 @@
   "first": 233,
   "last": 264,
   "animals": 32,
-  "bytes": 56782596,
-  "download": 2126440
+  "bytes": 56794182,
+  "download": 3177381
  },
  {
   "region": "americas",
@@ -96,8 +96,8 @@
   "first": 265,
   "last": 296,
   "animals": 32,
-  "bytes": 56783432,
-  "download": 1981705
+  "bytes": 56794182,
+  "download": 3039163
  },
  {
   "region": "americas",
@@ -106,8 +106,8 @@
   "first": 297,
   "last": 325,
   "animals": 29,
-  "bytes": 51459574,
-  "download": 1694740
+  "bytes": 51469728,
+  "download": 2602519
  },
  {
   "region": "legends",
@@ -116,8 +116,8 @@
   "first": 326,
   "last": 355,
   "animals": 30,
-  "bytes": 53234252,
-  "download": 1997711
+  "bytes": 53244546,
+  "download": 2908880
  },
  {
   "region": "legends",
@@ -126,7 +126,7 @@
   "first": 356,
   "last": 385,
   "animals": 30,
-  "bytes": 53233938,
-  "download": 2216828
+  "bytes": 53244546,
+  "download": 3210835
  }
 ]

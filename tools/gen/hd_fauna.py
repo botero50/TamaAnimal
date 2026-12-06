@@ -6,6 +6,7 @@
 Reads, never writes, the Fauna Pals folder:
     game/art/hd/creatures/NNN_{cub,juvenile,adult}.png   one still per stage (all 385)
     game/art/hd/poses/NNN_{stage}_{pose}.png             finished poses, where they exist
+and the poses tools/gen/hd_poses.py paints with ComfyUI, in build/hd-poses (those come first).
 The 18 actions come from the real pose when there is one (walk, sleep, eat, happy, sad,
 sick, tired), else they are made from the still: a bob, a squash, a tint, and a small
 icon over the head (a tear, a Z, a heart...). As ComfyUI paints more poses, run this again.
@@ -228,7 +229,9 @@ def build(num, stage, fauna):
     still = load(os.path.join(fauna, 'game', 'art', 'hd', 'creatures', f'{num:03d}_{stage}.png'))
     if still is None:
         return None
-    pose = lambda p: load(os.path.join(fauna, 'game', 'art', 'hd', 'poses', f'{num:03d}_{stage}_{p}.png'))
+    # the poses tools/gen/hd_poses.py painted (and copied from Fauna Pals), else Fauna Pals' chosen ones
+    pose = lambda p: (load(os.path.join(ROOT, 'build', 'hd-poses', f'{num:03d}_{stage}_{p}.png'))
+                      or load(os.path.join(fauna, 'game', 'art', 'hd', 'poses', f'{num:03d}_{stage}_{p}.png')))
     return tpk2(actions(still, pose, num))
 
 
