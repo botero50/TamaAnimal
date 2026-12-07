@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.7.1-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.7.2-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -187,7 +187,7 @@ Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, 
 - **Screen off after:** 10 s to 2 min, or Never, on the Care page. The round board keeps its old timing
   unless you change it.
 - **Standby clock** can be switched off, so the screen goes fully dark when plugged in.
-- **A battery log** for the curious: `POWERLOG` over USB, and `SDLOG` keeps one on the microSD.
+- **Longer battery on the watch:** with the screen off the panel powers down and touch is read more slowly.
 
 ## The Stadium, the mine and an easier life (1.6.0)
 

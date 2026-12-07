@@ -21,12 +21,12 @@ on a watch yet.**
 - The other screens keep the round layout. Items at the very edge are moved inward, and the region
   chooser shows 4 rows per page.
 
-## Battery settings (from TamaPoke v1.58)
+## Battery settings (from TamaPoke v1.58-1.60)
 - **Screen off after** (Care page): Never, 10 s, 20 s, 30 s, 1 min or 2 min. The watch starts at 20 s, the round board at Never (its 3-minute auto-off still applies).
 - **Standby clock** (Care page): on by default on both boards. It only shows while plugged in, never on battery; switch it off and the screen goes fully dark when plugged in too.
-- While the screen is off the watch powers the panel down and reads touch more slowly.
-- Serial commands: `POWER`, `POWERLOG`, `SDLOG` (`/save/power.txt` on the microSD), `SDLOG CLEAR`,
-  `STO n`, `SBC 0|1`, `SAVER 0|1`, `PWRX n`.
+- While the screen is off the watch always powers the panel down and reads touch more slowly. In
+  TamaPoke's short runs on a 400 mAh watch this halved the screen-off drain, from about 12 % to 6 % an hour.
+- `POWER` over USB serial prints the drain per screen state and an estimate of the hours left.
 
 ## Building
 Build with `-DTP_BOARD_206` and 32 MB of flash. Waveshare's Arduino_DriveBus library (from the
