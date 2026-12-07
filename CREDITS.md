@@ -21,6 +21,8 @@ notices the MIT license requires are kept in [LICENSE](LICENSE).
   Mine follow [Mu-Muu/TamaPoke](https://github.com/Mu-Muu/TamaPoke) (MIT, Copyright (c) 2026 Quique Tortosa
   and the fork's contributors), by way of [botero50/TamaPoke](https://github.com/botero50/TamaPoke). None of
   its art is used: what the screens show is drawn with plain shapes here
+- The 2.06 watch support (board pins, window mode, FT3168 touch task, screen-timeout and battery settings,
+  the power log) comes from [botero50/TamaPoke](https://github.com/botero50/TamaPoke), its v1.57 and v1.58 work
 
 Tamanimals replaces all of that project's game content. Nothing from any game franchise is used here.
 
@@ -49,3 +51,4 @@ The "place" tunes are traditional, public-domain melodies: *Twinkle, Twinkle*, *
 - [SensorLib](https://github.com/lewisxhe/SensorLib) and [XPowersLib](https://github.com/lewisxhe/XPowersLib) by Lewis He
 - [ESP Web Tools](https://github.com/esphome/esp-web-tools) by ESPHome, for the browser installer
 - [Arduino core for the ESP32](https://github.com/espressif/arduino-esp32) by Espressif
+- Arduino_DriveBus (`Arduino_FT3x68`) by Waveshare, from the [2.06 board's example code](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-2.06), for the watch's touch chip. Not stored here: the watch build fetches it from your own copy

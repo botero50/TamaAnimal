@@ -12,8 +12,14 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include "Arduino_GFX_Library.h"
-#include "TouchDrvCSTXXX.hpp"
 #include "pin_config.h"
+#include "touchdrv.h"
+#include "window206.h"
+// The watch's layout (side items pulled in, rectangular pages, four-row choosers). On for the
+// watch itself, and for the desktop snapshot tool (-DTP_LAYOUT_206) so the screens can be reviewed.
+#if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
+#define TP_WATCH_LAYOUT
+#endif
 #include "species.h"
 #include "faces.h"
 #include "dex.h"
@@ -53,7 +59,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.6.0"
+#define FW_VERSION "1.7.0"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -78,19 +84,90 @@ public:
     }
     return 1;
   }
+#ifdef TP_BOARD_206
+  // Window mode: the glass is 410x502 and the design canvas 466x466. The frame buffer is allocated
+  // 466x502, with the design area in the middle: every normal drawing call and every direct
+  // frame-buffer access (photo, sprites) lands there exactly as before. The 18 rows above and
+  // below (the "bands") are drawn only inside shiftView()..viewEnd(), in glass rows 0..501, for
+  // the watch's native layouts. A frame with no band drawing repeats the first and last design
+  // row into the bands, so a plain page background reaches the glass edge.
+  static const int BAND = (PANEL_H - LCD_HEIGHT) / 2;
+  bool begin(int32_t speed = GFX_NOT_DEFINED) override {
+    if (!_framebuffer) {
+      base = (uint16_t *)heap_caps_aligned_alloc(16, (size_t)WIDTH * PANEL_H * 2, MALLOC_CAP_SPIRAM);
+      if (!base) return false;
+      memset(base, 0, (size_t)WIDTH * PANEL_H * 2);
+      _framebuffer = base + (size_t)BAND * WIDTH;
+    }
+    return Arduino_Canvas::begin(speed);
+  }
+  // Draw a group of elements dy rows higher (dy < 0, into the top band) or lower (dy > 0, into the
+  // bottom band) than the design coordinates say: canvas row 0 becomes glass row BAND + dy.
+  void shiftView(int dy) {
+    if (!base) return;
+    if (dy < 0) bandPrep(true, false); else if (dy > 0) bandPrep(false, true);
+    const int top = BAND + dy;
+    _framebuffer = base + (size_t)top * WIDTH; HEIGHT = _height = PANEL_H - top; MAX_Y = _max_y = _height - 1;
+    bandOn = true;
+  }
+  void viewEnd() {
+    if (!bandOn) return;
+    _framebuffer = base + (size_t)BAND * WIDTH; HEIGHT = _height = LCD_HEIGHT; MAX_Y = _max_y = LCD_HEIGHT - 1;
+    bandOn = false;
+  }
+  // Each band takes the page background the first time it is needed in a frame: the top one from the
+  // design's first row, the bottom one from its last row. The bottom one is asked for by the lowered
+  // group, which draws AFTER the lower panel is painted, so it copies the panel and not the landscape.
+  void bandPrep(bool top = true, bool bottom = true) {
+    if (top && !topPrep) {
+      for (int y = 0; y < BAND; y++) memcpy(base + (size_t)y * WIDTH, base + (size_t)BAND * WIDTH, (size_t)WIDTH * 2);
+      topPrep = true;
+    }
+    if (bottom && !botPrep) {
+      for (int y = 0; y < BAND; y++) memcpy(base + (size_t)(BAND + LCD_HEIGHT + y) * WIDTH, base + (size_t)(BAND + LCD_HEIGHT - 1) * WIDTH, (size_t)WIDTH * 2);
+      botPrep = true;
+    }
+  }
+  void flush(bool force_flush = false) override {
+    if (!_output || !base) return;
+    viewEnd();
+    if (!glass) {
+      glass = (uint16_t *)heap_caps_calloc((size_t)PANEL_W * PANEL_H, 2, MALLOC_CAP_SPIRAM);
+      if (!glass) return;
+    }
+    bandPrep();         // plain bands: carry the page background on
+    topPrep = botPrep = false;
+    const int x0 = winX0(WIDTH, PANEL_W);
+    for (int y = 0; y < PANEL_H; y++) memcpy(glass + (size_t)y * PANEL_W, base + (size_t)y * WIDTH + x0, (size_t)PANEL_W * 2);
+    _output->draw16bitRGBBitmap(0, 0, glass, PANEL_W, PANEL_H);
+  }
+#endif
 private:
   CjkState cjk;
+#ifdef TP_BOARD_206
+  uint16_t *glass = nullptr, *base = nullptr;
+  bool bandOn = false, topPrep = false, botPrep = false;
+#endif
 };
 #endif
 TpCanvas *gfx = nullptr;
+#ifdef TP_WATCH_LAYOUT
+// Draws what is in scope dy rows higher/lower than the design coordinates (see shiftView).
+struct WView {
+  explicit WView(int dy) { gfx->shiftView(dy); }
+  ~WView() { gfx->viewEnd(); }
+};
+#else
+struct WView { explicit WView(int) {} };
+#endif
 
 static void makeDisplay() {
   const bool c = boardIs175C();
-  panel = new Arduino_CO5300(bus, c ? LCD_RESET_175C : LCD_RESET, 0 /*rotation*/, LCD_WIDTH, LCD_HEIGHT, 6, 0, 0, 0);
+  panel = new Arduino_CO5300(bus, c ? LCD_RESET_175C : LCD_RESET, 0 /*rotation*/, PANEL_W, PANEL_H, PANEL_COL_OFFSET, 0, 0, 0);
   gfx = new TpCanvas(LCD_WIDTH, LCD_HEIGHT, panel);
 }
 
-TouchDrvCST92xx touch;
+TpTouch touch;
 Pet pet;
 
 // animated sprite from the SD for the current species (if the file exists)
@@ -204,7 +281,31 @@ uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
 static PowerLog gPowerLog;
+// Plugging the USB cable into the watch resets the chip (reset reason "unknown"), which used to wipe the log
+// just when it was about to be read. A copy of the samples lives in RTC memory, which a reset keeps.
+#define POWERLOG_MAGIC 0xB4770004u
+RTC_NOINIT_ATTR static uint32_t gRtcLogMagic;
+RTC_NOINIT_ATTR static uint16_t gRtcLogCount;
+RTC_NOINIT_ATTR static PowerSample gRtcLog[POWERLOG_N];
 uint8_t gScreenOffSaver = 1;   // 1 = with the screen off the chip runs slower and the loop sleeps (steps still count); saved under "sos"
+#ifdef TP_BOARD_206
+uint8_t gScreenTimeout = 2;    // watch: the screen goes off after 20 s on battery (index into screenTimeoutBaseMs, saved under "sto")
+uint8_t gStandbyClock = 0;     // watch: no standby clock when plugged in (saved under "sbc")
+#else
+uint8_t gScreenTimeout = 0;    // round board: never (as before)
+uint8_t gStandbyClock = 1;
+#endif
+// Power experiments for the watch, switched on at run time with the PWRX command so they can be measured one at
+// a time without re-flashing (not saved: a restart goes back to the default). Bit 0: with the screen off the
+// panel is really switched off (display off + sleep in), not just dimmed to 0. Bit 1: the touch task looks at its
+// line only every 200 ms while the screen is off.
+#define POPT_PANEL_OFF 1
+#define POPT_TOUCH_SLOW 2
+#ifdef TP_BOARD_206
+uint8_t gPowerOpt = POPT_PANEL_OFF | POPT_TOUCH_SLOW;   // watch: both on, measured at about half the screen-off drain
+#else
+uint8_t gPowerOpt = 0;
+#endif
 uint8_t gTapWake = 1;          // 0 = with the screen off, only the PWR button wakes it (saved under "twk")
 uint8_t gClock24 = 0;          // 1 = show the time as 13:05, not 1:05 PM (saved under "h24")
 uint8_t settingsPage = 0;
@@ -426,7 +527,11 @@ Link lan;
 // lists four regions and will list more, so the chooser PAGES rather than
 // growing -- and every paged screen in this sketch has to be driven by
 // swipe_test, which is why that test exists at all.
+#ifdef TP_WATCH_LAYOUT
+#define RPICK_PER_PAGE  4   // the taller watch glass fits four rows (the ranger chooser keeps three: LAN button)
+#else
 #define RPICK_PER_PAGE  3
+#endif
 extern uint8_t rpickPage;
 static void renderRegionPick(uint8_t mode);   // the region chooser, defined below
 // Not static: swipe_test drives these so it asks the FIRMWARE for the page
@@ -694,6 +799,22 @@ int flashIdxForDex(int16_t dex) {
 
 #define CX 233  // centre of the round screen
 #define CY 233
+// How far the watch's window (see window206.h) cuts into each side. Things that hug the
+// round screen's rim are pulled in by this much so they stay on the glass; 0 on the round board.
+#ifdef TP_WATCH_LAYOUT
+#define EDGE_SHIFT 28
+#else
+#define EDGE_SHIFT 0
+#endif
+
+// The page background: the round face, or the whole glass on the watch.
+static inline void fillPageBg(uint16_t c) {
+#ifdef TP_WATCH_LAYOUT
+  gfx->fillScreen(c);
+#else
+  gfx->fillCircle(CX, CY, 231, c);
+#endif
+}
 #define PET_CY 202  // vertical centre of the sprite
 
 static const uint16_t INK_K = 0x18C4;  // spriteColor('k')
@@ -782,7 +903,7 @@ static bool starterRegionDone = false;
 // the CST9217 signals touch data on the INT pin; we use it to avoid
 // reading the I2C bus while the chip is asleep (that read hung for ~1s)
 volatile bool gTouchIrq = false;
-void IRAM_ATTR touchIsr() { gTouchIrq = true; }
+void IRAM_ATTR touchIsr() { gTouchIrq = true; tpTouchNotifyIsr(); }
 uint32_t lastRender = 0;
 // AMOLED protection: dimmed on inactivity
 uint32_t lastInteract = 0;
@@ -843,7 +964,7 @@ void drawLogo(int cy) {
 
 void drawSplash() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   drawLogo(CY);
   uiText(UIF_TINY, CX, CY + LOGO_H / 2 + 24, "by Salchi", UI_TRACK_TEXT, 1);   // quiet credit
   gfx->flush();
@@ -942,6 +1063,8 @@ void setup() {
     gClock24 = bp.getUChar("h24", 0) ? 1 : 0;
     gTapWake = bp.getUChar("twk", 1) ? 1 : 0;
     gScreenOffSaver = bp.getUChar("sos", 1) ? 1 : 0;
+    gScreenTimeout = bp.getUChar("sto", gScreenTimeout); if (gScreenTimeout >= STO_COUNT) gScreenTimeout = 0;
+    gStandbyClock = bp.getUChar("sbc", gStandbyClock) ? 1 : 0;
     gSaverMode = bp.getUChar("bsm", BSM_AUTO); if (gSaverMode > BSM_ALWAYS) gSaverMode = BSM_AUTO;
     bp.end();
     if (gBright < 1 || gBright > 10) gBright = 7;
@@ -955,18 +1078,7 @@ void setup() {
   const uint32_t splashAt = millis();
   if (!crashed) drawSplash();
 
-  touch.setPins(boardIs175C() ? TP_RESET_175C : TP_RESET, TP_INT);
-  bool touchOk = false;
-  for (int i = 0; i < 3 && !touchOk; i++) {  // sometimes fails on the first attempt
-    touchOk = touch.begin(Wire, 0x5A, IIC_SDA, IIC_SCL);
-    if (!touchOk) delay(150);
-  }
-  if (!touchOk) Serial.println("CST9217 not detected");
-  // begin() leaves the chip in command mode (reads the identity and does not leave it);
-  // a hardware reset is needed for it to report touches again
-  touch.reset();
-  touch.setMaxCoordinates(LCD_WIDTH, LCD_HEIGHT);
-  touch.setMirrorXY(true, true);  // the panel is mounted rotated 180 degrees
+  bool touchOk = touch.start();   // touchdrv.h: the CST9217 on the 1.75, the FT3168 on the watch
   // active-low INT: fires when there is data. Gates the I2C reads (see loop)
   pinMode(TP_INT, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(TP_INT), touchIsr, FALLING);
@@ -978,6 +1090,9 @@ void setup() {
   pet.begin();
   sdBegin();
   if (!saveCut) copiesAtBoot(false);
+#ifdef TP_BOARD_206
+  { char ln[32]; snprintf(ln, sizeof(ln), "BOOT reason=%d", (int)esp_reset_reason()); sdPowerLogLine(ln); }
+#endif
   nvsWarn();
   albumMigrate();          // phase 33: the old photos become BMPs, once
   thumbs.load();
@@ -1141,8 +1256,19 @@ void loop() {
                       pet.ceremony || pet.evolving() || alarmRinging || pet.awaitingStarter() ||
                       pet.isEgg() || pet.hasLearnOffer(),
                       idle };
-    gStandbyOn = standbyDue(sc);
+    gStandbyOn = gStandbyClock && standbyDue(sc);
     pet.setPlugged(selfCareDue(usb, idle));
+
+    // On battery and untouched the screen goes off by itself, like a short PWR press (the steps
+    // keep counting, and the 80 MHz / light sleep saver follows). Games, alarms, music, ceremonies,
+    // Wi-Fi and link games keep it on. The setting is "never" on the round board unless chosen.
+    const bool busy = gameOpen || alarmRinging || audioMusicNow() != MUS_NONE || pet.ceremony ||
+                      pet.evolving() || wifiBusy() || lan.live() || linkNowUp();
+    const ScreenTimeoutCtx tc = { usb, screenOff, busy, idle, gScreenTimeout, gPowerLevel };
+    if (screenTimeoutDue(tc)) {
+      screenOff = true;
+      pet.setScreenOff(true);
+    }
   }
 
   powerTick(now);
@@ -1314,6 +1440,11 @@ static uint8_t powerState() {
   if (gStandbyOn) return PST_STANDBY;
   return dimStage >= 1 ? PST_DIM : PST_AWAKE;
 }
+static void powerSampleLine(char *b, size_t n, const PowerSample &p) {
+  snprintf(b, n, "PLOG %lu %u %u %u %u %u %u", (unsigned long)p.sec, (unsigned)p.mv, (unsigned)p.pct, (unsigned)p.state,
+           (unsigned)p.aux, (unsigned)p.cpu * 10, (unsigned)p.opt);
+}
+
 void powerTick(uint32_t now) {
   static uint32_t lastCheck = 0, lastLog = 0;
   if (lastCheck && now - lastCheck < 5000) return;
@@ -1322,9 +1453,24 @@ void powerTick(uint32_t now) {
   const bool usb = usbPresent();
   const uint8_t lv = powerLevel(pct, usb, gSaverMode, gPowerLevel);
   if (lv != gPowerLevel) { gPowerLevel = lv; Serial.printf("POWER level=%u pct=%d usb=%d\n", (unsigned)lv, pct, usb); }
+  static bool restored = false;
+  if (!restored) {   // after a reset: take the samples back from RTC memory (oldest first)
+    restored = true;
+    if (gRtcLogMagic == POWERLOG_MAGIC && gRtcLogCount <= POWERLOG_N) {
+      for (uint16_t i = 0; i < gRtcLogCount; i++) gPowerLog.add(gRtcLog[i].sec, gRtcLog[i].mv, gRtcLog[i].pct, gRtcLog[i].state, gRtcLog[i].aux, gRtcLog[i].cpu, gRtcLog[i].opt);
+    } else { gRtcLogMagic = POWERLOG_MAGIC; gRtcLogCount = 0; }
+  }
   if (!usb && pct >= 0 && (!lastLog || now - lastLog >= POWERLOG_EVERY_S * 1000UL)) {
     lastLog = now;
-    gPowerLog.add(now / 1000, (uint16_t)batSmoothMv(), (uint8_t)pct, powerState());
+    gPowerLog.add(now / 1000, (uint16_t)batSmoothMv(), (uint8_t)pct, powerState(), (uint16_t)gSleepWakes, (uint8_t)(getCpuFrequencyMhz() / 10), gPowerOpt);
+    // keep the copy: the newest POWERLOG_N samples, oldest first
+    gRtcLogCount = gPowerLog.count;
+    for (uint16_t i = 0; i < gPowerLog.count; i++) gRtcLog[i] = gPowerLog.at(i);
+#ifdef TP_BOARD_206
+    char ln[64];
+    powerSampleLine(ln, sizeof(ln), gPowerLog.at(gPowerLog.count - 1));
+    sdPowerLogLine(ln);
+#endif
   }
 }
 
@@ -1344,12 +1490,27 @@ void updateBrightness(uint32_t now) {
   // the player's level (1..10) sets the awake brightness; the sleep and idle
   // dim levels below it only ever go DOWN from it, never above
   uint8_t base = (uint8_t)(gBright * 255 / 10);
+#ifdef TP_BOARD_206
+  static bool panelOff = false;
+  static bool brightDirty = false;
+  const bool wantOff = screenOff && (gPowerOpt & POPT_PANEL_OFF);
+  if (wantOff != panelOff) {
+    panelOff = wantOff;
+    if (wantOff) { panel->setBrightness(0); panel->displayOff(); }
+    else { panel->displayOn(); brightDirty = true; }   // the brightness is written again below
+  }
+  gTpTouchWaitMs = (screenOff && (gPowerOpt & POPT_TOUCH_SLOW)) ? 200 : 40;
+#endif
   uint8_t target = pet.sleeping ? 25 : base;
   if (dimStage == 1) target = pet.sleeping ? 10 : (base < 60 ? base : 60);
   else if (dimStage == 2) target = gStandbyOn ? (base < 60 ? base : 60) : 8;   // the clock stays readable
   target = powerBrightCap(gPowerLevel, target);
   if (screenOff) target = 0;
   static uint8_t current = 255;
+#ifdef TP_BOARD_206
+  if (panelOff) return;   // nothing to set while the panel is switched off
+  if (brightDirty) { brightDirty = false; current = (uint8_t)(target + 1); }   // force the write
+#endif
   if (target != current) {
     current = target;
     panel->setBrightness(target);
@@ -1733,6 +1894,33 @@ void handleSerial() {
                   SCREEN_NAME[uiCurrentScreen() % SCR_COUNT],
                   btlSprt[0].loaded ? 1 : 0, btlSprt[1].loaded ? 1 : 0);
     Serial.println("DONE");
+  } else if (line.startsWith("PWRX ")) {
+    // PWRX <mask>: power experiments (1 = panel really off with the screen, 2 = slow touch task while off)
+    gPowerOpt = (uint8_t)(line.substring(5).toInt() & 3);
+    Serial.printf("pwrx=%u\n", (unsigned)gPowerOpt);
+    Serial.println("DONE");
+  } else if (line == "POWERLOG") {
+    // POWERLOG: every sample in the RAM log, oldest first: seconds since boot, millivolts, percent, state
+    // (0 awake, 1 dim, 2 off, 3 standby), for working out the drain of each state by hand.
+    for (uint16_t i = 0; i < gPowerLog.count; i++) {
+      char ln[64];
+      powerSampleLine(ln, sizeof(ln), gPowerLog.at(i));
+      Serial.println(ln);
+    }
+    Serial.println("DONE");
+  } else if (line == "SDLOG" || line == "SDLOG CLEAR") {
+    // the same samples from the card, with a BOOT line for every start (SDLOG CLEAR empties it)
+    if (line == "SDLOG") sdPowerLogDump(); else sdPowerLogClear();
+    Serial.println("DONE");
+  } else if (line.startsWith("SBC ") || line.startsWith("STO ") || line.startsWith("SAVER ")) {
+    // SBC 0|1 standby clock, STO 0..5 screen timeout (never, 10 s, 20 s, 30 s, 1 min, 2 min), SAVER 0..2 (auto, off, always)
+    const long v = line.substring(line.indexOf(' ') + 1).toInt();
+    if (line.startsWith("SBC ")) gStandbyClock = v ? 1 : 0;
+    else if (line.startsWith("STO ")) gScreenTimeout = (uint8_t)(v < 0 || v >= STO_COUNT ? 0 : v);
+    else gSaverMode = (uint8_t)(v < 0 || v > 2 ? 0 : v);
+    saveScreenOffSaver();
+    Serial.printf("sbc=%u sto=%u bsm=%u\n", (unsigned)gStandbyClock, (unsigned)gScreenTimeout, (unsigned)gSaverMode);
+    Serial.println("DONE");
   } else if (line == "POWER") {
     // the power log: per state, the minutes on battery and the percent lost an hour, then the estimate
     static const char *const NM[PST_COUNT] = { "awake", "dim", "off", "standby" };
@@ -1744,6 +1932,8 @@ void handleSerial() {
       Serial.printf("POWER %s min=%lu drop=%lu.%lu%% rate=%lu.%lu%%/h\n", NM[i], (unsigned long)r[i].minutes, (unsigned long)(r[i].dropTenths / 10),
                     (unsigned long)(r[i].dropTenths % 10), (unsigned long)(th / 10), (unsigned long)(th % 10));
     }
+    Serial.printf("POWER settings sbc=%u sto=%u bsm=%u sos=%u tapwake=%u bright=%u pwrx=%u\n", (unsigned)gStandbyClock, (unsigned)gScreenTimeout,
+                  (unsigned)gSaverMode, (unsigned)gScreenOffSaver, (unsigned)gTapWake, (unsigned)gBright, (unsigned)gPowerOpt);
     Serial.printf("POWER hours_left=%d\n", powerHoursLeft(r, batPercent()));
     Serial.println("DONE");
   } else if (line == "STATS") {
@@ -1805,6 +1995,9 @@ void handleTouch() {
   i2cLock();                                   // shared with the IMU task
   bool pressed = touch.getPoint(&x, &y, 1) > 0;
   i2cUnlock();
+#ifdef TP_BOARD_206
+  if (pressed) y = (int16_t)winDesignY(y, LCD_HEIGHT, uiCurrentScreen() == SCR_MAIN);   // bands and the shifted main-screen groups
+#endif
 
   // screen off and tap-to-wake switched off: a touch (a pocket) does nothing, only PWR wakes it
   if (screenOff && !gTapWake) { wasPressed = false; return; }
@@ -1977,7 +2170,7 @@ static bool gSwapArmed() { return (int32_t)(gSwapArmUntil - millis()) > 0; }
 void renderMonSheet(const PartyMon &m, bool fromBox) {
   const DexEntry &d = DEX_TBL[m.dex];
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   char head[36];
   snprintf(head, sizeof(head), "%s%s Lv.%u", m.shiny ? "*" : "",
            m.nick[0] ? m.nick : dexName(d), (unsigned)m.level);
@@ -4423,7 +4616,7 @@ const UiFont &uiFitAll(const UiFont &f, const char *const *s, const int *maxW, i
 
 void renderStarterSelect() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   const char *t = T(S_CHOOSE_STARTER);
   uiTextFit(UIF_SMALL, CX, 82, t, UI_INK, 1, 300);
   // the three names share one size: the longest one decides it
@@ -4501,6 +4694,7 @@ static const char *resetReasonName(int r) {
     case ESP_RST_WDT:      return "watchdog";
     case ESP_RST_BROWNOUT: return "BROWNOUT -- the supply sagged";
     case ESP_RST_DEEPSLEEP: return "deep sleep";
+    case 11:               return "USB (cable plugged in)";
     default: return "unknown";
   }
 }
@@ -4726,7 +4920,7 @@ void render() {
     const char *base = pet.nick[0] ? pet.nick : dexName(d);
     snprintf(name, sizeof(name), T(S_NAME_FMT), pet.shiny ? "*" : "", base, pet.level());
     drawHeader(name, gNight ? UI_INK_NIGHT : nameOnSky(d.accent), statusMsg());
-    drawStreakBadge();
+    { WView v(WTOP_DY); drawStreakBadge(); }
     drawTopBar();
     drawDecor();
     drawPet();
@@ -4740,16 +4934,25 @@ void render() {
     drawPoops();
     drawSweep();
     drawLightsOff();
-    drawStepPlate();
+    { WView v(WTOP_DY); drawStepPlate(); }
+#ifdef TP_WATCH_LAYOUT
+    if (!pet.ceremony && !confirmUntil && !pet.awaitingStarter()) drawGymDial(inkColor());   // over the scenery, which hid it
+#endif
     // lower panel: clean base for bars and buttons over the landscape
     gfx->fillRect(0, 312, 466, 154, gNight ? UI_BG_NIGHT : UI_BG_DAY);
-    drawBars();
-    drawButtons();
-    drawUpHint();
+    {
+      WView v(WBOT_DY);   // the watch: bars, buttons and arrow sit lower, in the bottom band
+      drawBars();
+      drawButtons();
+      drawUpHint();
+    }
     drawCelebration();
-    if (pet.wantEvolveButton()) drawEvolveButton();        // red CTA: evolve
-    else if (pet.canRunawayNow()) drawRunawayButton();     // gloomy CTA: runaway (neglect)
-    else if (pet.wantFarewellButton()) drawFarewellButton();  // golden CTA: farewell
+    {
+      WView v(WBOT_DY);
+      if (pet.wantEvolveButton()) drawEvolveButton();        // red CTA: evolve
+      else if (pet.canRunawayNow()) drawRunawayButton();     // gloomy CTA: runaway (neglect)
+      else if (pet.wantFarewellButton()) drawFarewellButton();  // golden CTA: farewell
+    }
   }
 
   drawSickGerm();
@@ -5393,7 +5596,7 @@ void renderStandby() {
 
 void renderClock() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
 
   if (settingsPage == SET_TIME) {
     settingsTitle(T(S_SET_TIME));
@@ -5549,6 +5752,8 @@ void saveScreenOffSaver() {
   bp.begin("tamanimals", false);
   bp.putUChar("sos", gScreenOffSaver);
   bp.putUChar("bsm", gSaverMode);
+  bp.putUChar("sto", gScreenTimeout);
+  bp.putUChar("sbc", gStandbyClock);
   bp.end();
 }
 
@@ -5659,10 +5864,10 @@ static void fillArcBand(int r0, int r1, float a0, float a1, uint16_t col) {
   for (float a = a0; a < a1; a += STEP) {
     float b = (a + STEP < a1) ? a + STEP : a1;
     float ca = cosf(a * RAD), sa = sinf(a * RAD), cb = cosf(b * RAD), sb = sinf(b * RAD);
-    int ox0 = CX - (int)(r1 * ca), oy0 = CY - (int)(r1 * sa);
-    int ix0 = CX - (int)(r0 * ca), iy0 = CY - (int)(r0 * sa);
-    int ox1 = CX - (int)(r1 * cb), oy1 = CY - (int)(r1 * sb);
-    int ix1 = CX - (int)(r0 * cb), iy1 = CY - (int)(r0 * sb);
+    int ox0 = CX + EDGE_SHIFT - (int)(r1 * ca), oy0 = CY - (int)(r1 * sa);
+    int ix0 = CX + EDGE_SHIFT - (int)(r0 * ca), iy0 = CY - (int)(r0 * sa);
+    int ox1 = CX + EDGE_SHIFT - (int)(r1 * cb), oy1 = CY - (int)(r1 * sb);
+    int ix1 = CX + EDGE_SHIFT - (int)(r0 * cb), iy1 = CY - (int)(r0 * sb);
     gfx->fillTriangle(ox0, oy0, ix0, iy0, ox1, oy1, col);
     gfx->fillTriangle(ix0, iy0, ix1, iy1, ox1, oy1, col);
   }
@@ -5679,6 +5884,23 @@ static void drawFootprint(int x, int y, uint16_t col) {
 // STEP_GOAL and turns gold when it is met. No label text: a footprint says
 // "steps" in every language without a row in the string table.
 void drawStepPlate() {
+#ifdef TP_WATCH_LAYOUT
+  {   // the watch: a small chip on the clock row (footprint, count, goal line), not the round board's curved band
+    const int PX = 88, PY = 12, PW = 62, PH = 24;   // clear of the glass's rounded corner
+    uint32_t steps = pet.stepsToday();
+    uint16_t ink = inkColor();
+    const bool done = steps >= STEP_GOAL;
+    gfx->fillRoundRect(PX, PY, PW, PH, 8, gNight ? C565(0x1c, 0x26, 0x44) : UI_WHITE);
+    gfx->drawRoundRect(PX, PY, PW, PH, 8, done ? UI_BAR_WARN : ink);
+    drawFootprint(PX + 11, PY + 12, ink);
+    char s[12];
+    snprintf(s, sizeof(s), "%lu", (unsigned long)steps);
+    uiTextFit(UIF_SMALL, PX + 22 + (PW - 26) / 2, PY + 17, s, ink, 1, PW - 28);
+    uint32_t capped = steps > STEP_GOAL ? STEP_GOAL : steps;
+    if (capped) gfx->fillRect(PX + 6, PY + PH - 4, (int)((PW - 12) * capped / STEP_GOAL), 2, done ? UI_BAR_WARN : UI_BAR_OK);
+    return;
+  }
+#endif
   // phase 28: a slimmer plate, about a third of the old one, clear of the pet
   const float A0 = 12.0f, A1 = 34.0f;    // degrees above 9 o'clock, bottom to top
   const int R_IN = 198, R_OUT = 234;
@@ -5690,15 +5912,15 @@ void drawStepPlate() {
   const float RAD = 3.14159265f / 180.0f;
   int px = 0, py = 0;
   for (float a = A0; a <= A1 + 0.1f; a += 2.0f) {
-    int x = CX - (int)(R_IN * cosf(a * RAD)), y = CY - (int)(R_IN * sinf(a * RAD));
+    int x = CX + EDGE_SHIFT - (int)(R_IN * cosf(a * RAD)), y = CY - (int)(R_IN * sinf(a * RAD));
     if (a > A0) gfx->drawLine(px, py, x, y, ink);
     px = x; py = y;
   }
   const float edges[2] = {A0, A1};
   for (int i = 0; i < 2; i++) {
     float c = cosf(edges[i] * RAD), sn = sinf(edges[i] * RAD);
-    gfx->drawLine(CX - (int)(R_IN * c), CY - (int)(R_IN * sn),
-                  CX - (int)(R_OUT * c), CY - (int)(R_OUT * sn), ink);
+    gfx->drawLine(CX + EDGE_SHIFT - (int)(R_IN * c), CY - (int)(R_IN * sn),
+                  CX + EDGE_SHIFT - (int)(R_OUT * c), CY - (int)(R_OUT * sn), ink);
   }
 
   // progress along the rim
@@ -5714,7 +5936,7 @@ void drawStepPlate() {
   // 60 a flat row of five needs. They stay upright: the font cannot rotate.
   {                                       // one footprint just inside the top edge
     const float a = (A1 - 4.0f) * RAD;
-    drawFootprint(CX - (int)(212 * cosf(a)), CY - (int)(212 * sinf(a)), ink);
+    drawFootprint(CX + EDGE_SHIFT - (int)(212 * cosf(a)), CY - (int)(212 * sinf(a)), ink);
   }
   char s[8];
   int n = snprintf(s, sizeof(s), "%lu", (unsigned long)steps);
@@ -5723,7 +5945,7 @@ void drawStepPlate() {
   for (int i = 0; i < n; i++) {
     int cy = MIDY + (int)((i - (n - 1) / 2.0f) * PITCH);
     int dy = CY - cy;
-    int cx = CX - (int)sqrtf((float)(R_TXT * R_TXT - dy * dy));
+    int cx = CX + EDGE_SHIFT - (int)sqrtf((float)(R_TXT * R_TXT - dy * dy));
     char c[2] = {s[i], 0};
     uiText(UIF_TINY, cx, cy + 5, c, ink, 1);   // centred on the column
   }
@@ -5732,7 +5954,11 @@ void drawStepPlate() {
 // flame + streak number at the top left
 void drawStreakBadge() {
   if (pet.streak < 1) return;
+#ifdef TP_WATCH_LAYOUT
+  int x = 78, y = 42;     // the watch: under the steps chip, clear of the rounded corner
+#else
   int x = 26, y = 16;
+#endif
   gfx->fillTriangle(x + 8, y, x + 1, y + 17, x + 15, y + 17, UI_BAR_BAD);
   gfx->fillTriangle(x + 8, y + 7, x + 4, y + 17, x + 12, y + 17, UI_BAR_WARN);
   char s[6];
@@ -6064,7 +6290,7 @@ int16_t pickTargetDex() {
 
 void renderMovePick() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   uiTextFit(UIF_SMALL, CX, 56, T(S_MOVE_PICK), UI_INK, 1, 230);
 
   uint8_t all[64];
@@ -6142,7 +6368,7 @@ static void drawBattleBack() {
   uint8_t arena = battleArena();
   if (arena < ARENA_COUNT) { drawBack(ARENAS[arena], 30); return; }
   int16_t dex = btlFoe.dex;
-  if (dex < 1 || dex > DEX_COUNT) { gfx->fillCircle(CX, CY, 231, UI_BG_DAY); return; }
+  if (dex < 1 || dex > DEX_COUNT) { fillPageBg(UI_BG_DAY); return; }
   uint8_t bi = DEX_TBL[dex].biome;
   if (bi >= BACK_BIOMES) bi = (bi == BIOME_GRAVEYARD) ? BIOME_FOREST : BIOME_MEADOW;   // no graveyard battle art yet: ghosts fight in the (dark) forest
   bool night = sceneHour() < 6 || sceneHour() >= 20;
@@ -6909,7 +7135,7 @@ static void btlEaseBars() {
 void renderWin() {
   const Trainer &t = BTL_TRAINERS[btlTrainer];
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
 
   uiTextFit(UIF_BIG, CX, 75, T(S_BTL_WIN), UI_BAR_WARN, 1, 300);
 
@@ -7384,7 +7610,7 @@ static void renderPlayerMedals() {
 
 void renderPlayer() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   if (playerPage < GYM_REGIONS) renderPlayerBadges();
   else renderPlayerMedals();
 
@@ -7579,7 +7805,7 @@ static void drawPickCell(uint8_t n, int x, int y, uint8_t capLvl) {
 
 void renderPick() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   uint8_t cap = squadCap(pickTrainer, pickHard);
   uint8_t top = 0;          // the level cap shown on each cell; 0 = uncapped
   char head[40];
@@ -7673,7 +7899,7 @@ void pickTap(int16_t x, int16_t y) {
 // worth typing one on.
 void renderLan() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   uiText(UIF_SMALL, CX, 58, T(S_LAN), UI_INK, 1);
 
   const char *msg = T(S_LAN_PICK);
@@ -7793,7 +8019,7 @@ void lanTap(int16_t x, int16_t y) {
 // ---------- gym list ----------
 void renderGyms() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   // The ladder's own region in the title, since a vertical swipe moves between
   // three of them and "GYMS" alone would not say which you are looking at.
   char title[28];
@@ -7921,6 +8147,18 @@ static int eggRegionTap(int16_t x, int16_t y) {
 #define RPICK_W 318
 #define RPICK_H 62
 #define RPICK_Y(i) (108 + (i) * 72)
+// Rows per page, and where a row sits, for a chooser. Three rows on the round board;
+// on the watch the starter and field guide choosers take four, tighter, the ranger one keeps three.
+static inline uint8_t rpickPer(uint8_t mode) {
+#ifdef TP_WATCH_LAYOUT
+  return mode == RPICK_FOR_GYMS ? 3 : 4;
+#else
+  (void)mode; return 3;
+#endif
+}
+static inline bool rpickFour(uint8_t mode) { return rpickPer(mode) == 4; }
+static inline int rpickRowY(uint8_t mode, int i) { return rpickFour(mode) ? 100 + i * 66 : RPICK_Y(i); }
+static inline int rpickRowH(uint8_t mode) { return rpickFour(mode) ? 58 : RPICK_H; }
 // The page dots sit BETWEEN the last row and the LAN button, not over it.
 // They used to be at y=366, which is inside the LAN button (336..380) and on
 // top of its label -- invisible until a region chooser had more than one page,
@@ -7928,12 +8166,13 @@ static int eggRegionTap(int16_t x, int16_t y) {
 // because swipe_test drives the paging and never looks at the pixels.
 #define RPICK_DOTS_Y 325
 #define RPICK_DOT_R 5
+static inline int rpickDotsY(uint8_t mode) { return rpickFour(mode) ? 372 : RPICK_DOTS_Y; }
 // Guards, not decoration: both of these are the collision that shipped, and a
 // static_assert is the only check that cannot be forgotten when somebody moves
 // a button. The dots must clear the LAN button below and the last row above.
 static_assert(RPICK_DOTS_Y + RPICK_DOT_R < LANBTN_Y,
               "the region-chooser page dots overlap the LAN button");
-static_assert(RPICK_DOTS_Y - RPICK_DOT_R > RPICK_Y(RPICK_PER_PAGE - 1) + RPICK_H,
+static_assert(RPICK_DOTS_Y - RPICK_DOT_R > RPICK_Y(2) + RPICK_H,
               "the region-chooser page dots overlap the last region row");
 
 // How many regions this mode lists. Gyms genuinely only exist for three
@@ -7951,7 +8190,7 @@ uint8_t rpickRegions(uint8_t mode) {
 
 uint8_t rpickPageCount(uint8_t mode) {
   uint8_t n = rpickRegions(mode);
-  uint8_t p = (uint8_t)((n + RPICK_PER_PAGE - 1) / RPICK_PER_PAGE);
+  uint8_t p = (uint8_t)((n + rpickPer(mode) - 1) / rpickPer(mode));
   return p ? p : 1;
 }
 
@@ -7987,9 +8226,10 @@ static void renderRegionPick(uint8_t mode) {
   uint8_t nreg = rpickRegions(mode);
   uint8_t pages = rpickPageCount(mode);
   if (rpickPage >= pages) rpickPage = 0;
-  uint8_t first = (uint8_t)(rpickPage * RPICK_PER_PAGE);
+  uint8_t first = (uint8_t)(rpickPage * rpickPer(mode));
+  const int rh = rpickRowH(mode);
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   char ttl[40];
   if (mode == RPICK_FOR_START) snprintf(ttl, sizeof(ttl), "%s", T(S_CHOOSE_REGION));
   else if (forGyms) snprintf(ttl, sizeof(ttl), "%s", T(S_GYMS));
@@ -8013,7 +8253,7 @@ static void renderRegionPick(uint8_t mode) {
   };
   // every region name on the page at one size: the tightest row decides it
   const char *rn[RPICK_PER_PAGE]; int rw[RPICK_PER_PAGE]; int rnN = 0;
-  for (uint8_t row = 0; row < RPICK_PER_PAGE && first + row < nreg; row++) {
+  for (uint8_t row = 0; row < rpickPer(mode) && first + row < nreg; row++) {
     uint8_t i = (uint8_t)(first + row);
     char sub[28];
     subFor(i, forGyms || regionAvailable(i), sub, sizeof(sub));
@@ -8023,22 +8263,22 @@ static void renderRegionPick(uint8_t mode) {
   }
   const UiFont &regFont = uiFitAll(UIF_MID, rn, rw, rnN);
 
-  for (uint8_t row = 0; row < RPICK_PER_PAGE; row++) {
+  for (uint8_t row = 0; row < rpickPer(mode); row++) {
     uint8_t i = (uint8_t)(first + row);
     if (i >= nreg) break;
-    int y = RPICK_Y(row);
+    int y = rpickRowY(mode, row);
     // The sprite pack is the gate. A region without it is drawn GREYED with a
     // reason rather than dropped from the list: hiding it would say "this
     // region does not exist" when what we mean is "download its pack".
     bool open = forGyms || regionAvailable(i);
-    gfx->fillRoundRect(RPICK_X, y, RPICK_W, RPICK_H, 12, open ? UI_WHITE : UI_BG_DAY);
-    gfx->drawRoundRect(RPICK_X, y, RPICK_W, RPICK_H, 12, open ? UI_INK : UI_TRACK_TEXT);
+    gfx->fillRoundRect(RPICK_X, y, RPICK_W, rh, 12, open ? UI_WHITE : UI_BG_DAY);
+    gfx->drawRoundRect(RPICK_X, y, RPICK_W, rh, 12, open ? UI_INK : UI_TRACK_TEXT);
     const char *nm = forGyms ? TRAINER_SETS[i].region : REGIONS[i].name;
     char sub[28];
     subFor(i, open, sub, sizeof(sub));
     if (sub[0])
-      uiText(UIF_SMALL, RPICK_X + RPICK_W - 18, uiMidY(UIF_SMALL, y, RPICK_H), sub, UI_TRACK_TEXT, 2);
-    uiText(regFont, RPICK_X + 18, uiMidY(regFont, y, RPICK_H), nm, open ? UI_INK : UI_TRACK_TEXT, 0);
+      uiText(UIF_SMALL, RPICK_X + RPICK_W - 18, uiMidY(UIF_SMALL, y, rh), sub, UI_TRACK_TEXT, 2);
+    uiText(regFont, RPICK_X + 18, uiMidY(regFont, y, rh), nm, open ? UI_INK : UI_TRACK_TEXT, 0);
   }
   if (forGyms) {
     gfx->fillRoundRect(LANBTN_X, LANBTN_Y, LANBTN_W, LANBTN_H, 11, UI_BG_DAY);
@@ -8047,7 +8287,7 @@ static void renderRegionPick(uint8_t mode) {
   }
   if (pages > 1) {                        // dots: which page of regions this is
     // on the gym chooser the dots sit BELOW the LAN BATTLE button
-    const int dotsY = forGyms ? LANBTN_Y + LANBTN_H + 20 : RPICK_DOTS_Y;
+    const int dotsY = forGyms ? LANBTN_Y + LANBTN_H + 20 : rpickDotsY(mode);
     int total = pages * 16 - 8;
     for (uint8_t d = 0; d < pages; d++) {
       int cx = CX - total / 2 + d * 16;
@@ -8067,10 +8307,10 @@ static void renderRegionPick(uint8_t mode) {
 static int regionPickTap(int16_t x, int16_t y, uint8_t mode) {
   if (x < RPICK_X || x > RPICK_X + RPICK_W) return -1;
   uint8_t nreg = rpickRegions(mode);
-  for (uint8_t row = 0; row < RPICK_PER_PAGE; row++) {
-    uint8_t i = (uint8_t)(rpickPage * RPICK_PER_PAGE + row);
+  for (uint8_t row = 0; row < rpickPer(mode); row++) {
+    uint8_t i = (uint8_t)(rpickPage * rpickPer(mode) + row);
     if (i >= nreg) break;
-    if (y >= RPICK_Y(row) && y <= RPICK_Y(row) + RPICK_H) {
+    if (y >= rpickRowY(mode, row) && y <= rpickRowY(mode, row) + rpickRowH(mode)) {
       if (mode != RPICK_FOR_GYMS && !regionAvailable(i)) {
         sfxPlay(SFX_DENY);      // locked: say no out loud rather than do nothing
         return -1;
@@ -8084,7 +8324,7 @@ static int regionPickTap(int16_t x, int16_t y, uint8_t mode) {
 // ---------- level-up learn prompt ----------
 void renderLearn() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   uint8_t mv = pet.learnOffer();
   char head[40];
   const char *nm = pet.nick[0] ? pet.nick : dexName(pet.speciesId);
@@ -8183,7 +8423,7 @@ void renderCardProgress() {
 
 void renderCard() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   if (cardPage == 0) renderCardProfile();
   else if (cardPage == 1) renderCardStats();
   else if (cardPage == 2) renderCardMoves();
@@ -8257,7 +8497,7 @@ void renderTrain() { renderGamesGrid(); }   // six category tiles: see the phase
 // withdraw and exchange rather than needing three.
 void renderBox() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   char head[32];
   snprintf(head, sizeof(head), T(S_BOX_FMT), party.boxCount(), BOX_SLOTS);
   uiTextFit(UIF_SMALL, CX, 54, head, UI_INK, 1, 260);
@@ -8386,7 +8626,7 @@ void drawPartySlot(int i, int x, int y) {
 
 void renderParty() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
 
   char head[24];
   snprintf(head, sizeof(head), T(S_PARTY_FMT), party.count());
@@ -8456,7 +8696,7 @@ void openKeyboard() { openKeyboardFor(KB_PET); }
 
 void renderKeyboard() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   uiTextFit(UIF_SMALL, CX, 70, T(S_NAME), UI_INK, 1, 240);
   // current buffer
   gfx->fillRoundRect(83, 84, 300, 40, 8, UI_WHITE);
@@ -8521,7 +8761,7 @@ void drawThumb(const uint8_t *b, int x, int y, int s, bool sil) {
 void renderGallery() {
   if (galleryDetail) {  // detail view: always redrawn (animated)
     gfx->fillScreen(RGB565_BLACK);
-    gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+    fillPageBg(UI_BG_DAY);
     const DexEntry &d = DEX_TBL[galleryDetail];
     bool reg = pet.isRegistered(galleryDetail);
     char head[24];
@@ -8544,7 +8784,7 @@ void renderGallery() {
   galleryDirty = false;
 
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   // the region's own name and its own tally: "how much of Asia have I seen"
   // is the question you are actually asking here
   char head[32];
@@ -8664,14 +8904,19 @@ void drawBattery() {
 // swipe is actually allowed -- onSwipe() refuses it during a ceremony, a
 // pending confirm and the starter choice -- and nudged back and forth so they
 // read as a gesture rather than decoration.
-#define TEAMBTN_X 40
+#define TEAMBTN_X (40 + EDGE_SHIFT * 4 / 5)
 #define TEAMBTN_Y 224
 #define TEAMBTN_R 20
 
 // ---------- phase 34: the road to the gym ----------
 
+#ifdef TP_WATCH_LAYOUT
+#define GYMBTN_X (424 - EDGE_SHIFT - 10)   // the watch: inside the 410-column glass
+#define GYMBTN_Y 168    // the watch: higher, clear of the winter snowman and the edge decor below it
+#else
 #define GYMBTN_X 424
 #define GYMBTN_Y 233
+#endif
 #define GYMBTN_R 28
 
 // how far she has walked towards the next leader, 0..1000
@@ -8726,7 +8971,11 @@ bool gymDialHit(int16_t x, int16_t y) {
 }
 
 // the step plate at the upper left, with room to spare for a small finger
-bool stepPlateHit(int16_t x, int16_t y) { return x < 100 && y > 90 && y < 200; }   // the team button is below
+#ifdef TP_WATCH_LAYOUT
+bool stepPlateHit(int16_t x, int16_t y) { return x >= 82 && x <= 156 && y <= 42; }   // the chip at the top left
+#else
+bool stepPlateHit(int16_t x, int16_t y) { return x < 100 && y > 90 && y < 200; }
+#endif   // the team button is below
 
 bool teamButtonHit(int16_t x, int16_t y) {
   int dx = x - TEAMBTN_X, dy = y - TEAMBTN_Y;
@@ -8802,7 +9051,11 @@ static void drawSwipeHints() {
 // said so. Right of the time+battery group (at most ~131 px wide, centred).
 static void drawMenuHint() {
   if (pet.ceremony || confirmUntil || pet.awaitingStarter()) return;
+#ifdef TP_WATCH_LAYOUT
+  const int x = 364, y = 20;   // the watch: the top right corner of the glass, inside its rounded corner
+#else
   const int x = CX + 78, y = 22;
+#endif
   for (int i = 0; i < 3; i++) gfx->fillRoundRect(x, y + i * 6, 18, 3, 1, inkColor());
 }
 
@@ -8820,9 +9073,9 @@ void drawUpHint() {
 }
 
 void drawHeader(const char *name, uint16_t nameColor, const char *msg) {
-  drawBattery();
+  { WView v(WTOP_DY); drawBattery(); }                    // the clock row sits in the top band on the watch
   drawSwipeHints();
-  drawMenuHint();
+  { WView v(WTOP_DY); drawMenuHint(); }
   // narrower than the band so the two top buttons (drawTopBar) stay clear
   uiTextFit(UIF_BIG, CX, 48 + 21, name, nameColor, 1, 220);
   uiTextFit(UIF_SMALL, CX, 84 + 14, msg, inkColor(), 1, 220);
@@ -12344,7 +12597,7 @@ static void renderTourPlay() {
 
 static void renderTourResult() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   const uint16_t medal = tourPlace == 1 ? C565(0xf8, 0xc8, 0x2a) : tourPlace == 2 ? C565(0xb8, 0xc0, 0xd0) : C565(0xc8, 0x7a, 0x3a);
   gfx->fillCircle(CX, 92, 26, medal);
   gfx->drawCircle(CX, 92, 26, UI_INK);
@@ -12379,7 +12632,7 @@ static void renderTourResult() {
 
 static void renderTourList() {
   gfx->fillScreen(RGB565_BLACK);
-  gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
+  fillPageBg(UI_BG_DAY);
   uiTextFit(UIF_BIG, CX, 66, T(S_TOURNAMENT), UI_INK, 1, 250);
   // the medals: gold, silver, bronze
   const uint16_t mc[3] = { C565(0xf8, 0xc8, 0x2a), C565(0xb8, 0xc0, 0xd0), C565(0xc8, 0x7a, 0x3a) };
@@ -13595,44 +13848,63 @@ static const char *carePaceName() {
 
 static const char *saverModeName() { return T(gSaverMode == BSM_OFF ? S_OFF_LBL : gSaverMode == BSM_ALWAYS ? S_BS_ALWAYS : S_BS_AUTO); }
 
+// Five rows on the Care page: they are tighter than the Parent page's so the battery line still fits
+// above them and the page dots below.
+#define CARE_ROWS 5
+#define CARE_ROW_H 38
+#define CARE_ROW_Y(i) (112 + (i) * 42)
+
+static const char *screenTimeoutName(char *buf, size_t n) {
+  const uint32_t ms = screenTimeoutBaseMs(gScreenTimeout);
+  if (!ms) return T(S_NEVER);
+  if (ms >= 60000UL) snprintf(buf, n, "%u min", (unsigned)(ms / 60000UL));
+  else snprintf(buf, n, "%u s", (unsigned)(ms / 1000UL));
+  return buf;
+}
+
 void renderCarePage() {
   settingsTitle(T(S_CARE_TITLE));
-  for (int i = 0; i < 3; i++) {
-    int y = PAR_ROW_Y(i);
-    gfx->fillRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_WHITE);
-    gfx->drawRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_INK);
-    if (i == 2) {
-      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, y + 22, T(S_BSAVER), UI_INK, 0, 205);
-      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, y + 38, saverModeName(), gSaverMode == BSM_OFF ? UI_TRACK_TEXT : UI_BAR_OK, 2);
-      continue;
-    }
+  for (int i = 0; i < CARE_ROWS; i++) {
+    int y = CARE_ROW_Y(i);
+    gfx->fillRoundRect(PAR_ROW_X, y, PAR_ROW_W, CARE_ROW_H, 14, UI_WHITE);
+    gfx->drawRoundRect(PAR_ROW_X, y, PAR_ROW_W, CARE_ROW_H, 14, UI_INK);
+    const int ly = y + 26, vy = y + 28;
     if (i == 0) {
-      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, y + 22, T(S_CARE_PACE), UI_INK, 0, 150);
-      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, y + 38, carePaceName(), pet.carePace ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, ly, T(S_CARE_PACE), UI_INK, 0, 160);
+      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, vy, carePaceName(), pet.carePace ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+    } else if (i == 1) {
+      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, ly, T(S_SAVER), UI_INK, 0, 160);
+      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, vy, T(gScreenOffSaver ? S_SND_ON : S_SND_OFF), gScreenOffSaver ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+    } else if (i == 2) {
+      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, ly, T(S_BSAVER), UI_INK, 0, 160);
+      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, vy, saverModeName(), gSaverMode == BSM_OFF ? UI_TRACK_TEXT : UI_BAR_OK, 2);
+    } else if (i == 3) {
+      char tb[16];
+      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, ly, T(S_SCR_TIMEOUT), UI_INK, 0, 160);
+      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, vy, screenTimeoutName(tb, sizeof(tb)), gScreenTimeout ? UI_BAR_OK : UI_TRACK_TEXT, 2);
     } else {
-      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, y + 22, T(S_SAVER), UI_INK, 0, 205);
-      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, y + 38, T(gScreenOffSaver ? S_SND_ON : S_SND_OFF), gScreenOffSaver ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+      uiTextFit(UIF_SMALL, PAR_ROW_X + 16, ly, T(S_STBY_CLOCK), UI_INK, 0, 160);
+      uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, vy, T(gStandbyClock ? S_SND_ON : S_SND_OFF), gStandbyClock ? UI_BAR_OK : UI_TRACK_TEXT, 2);
     }
   }
   {                                                  // the battery: charge, voltage and the saver level
     int pc = batPercent(), mv = batSmoothMv();
-    char b[48];
+    char b[64];
     const char *lvn = T(gPowerLevel == PL_CRITICAL ? S_PL_CRIT : gPowerLevel == PL_LOW ? S_PL_LOW : S_PL_NORMAL);
     if (mv > 0) snprintf(b, sizeof(b), T(S_BS_INFO_FMT), pc < 0 ? 0 : pc, mv / 1000, (mv % 1000) / 10, lvn);
     else snprintf(b, sizeof(b), "%d%%  %s", pc < 0 ? 0 : pc, lvn);      // no voltage reading while charging
     PowerRate r[PST_COUNT]; powerRates(gPowerLog, r);
     int h = usbPresent() ? -1 : powerHoursLeft(r, pc);
-    size_t n = strlen(b);
-    if (h >= 0) snprintf(b + n, sizeof(b) - n, "  ~%dh", h);
-    uiTextFit(UIF_SMALL, CX, 112, b, gPowerLevel == PL_NORMAL ? UI_INK : UI_BAR_WARN, 1, 300);   // above the rows: the page dots are right under them
+    if (h >= 0) { size_t n = strlen(b); snprintf(b + n, sizeof(b) - n, "  ~%dh", h); }
+    uiTextFit(UIF_SMALL, CX, 98, b, gPowerLevel == PL_NORMAL ? UI_INK : UI_BAR_WARN, 1, 280);   // above the rows
   }
 }
 
 void carePageTap(int16_t x, int16_t y) {
   if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W) return;
-  for (int i = 0; i < 3; i++) {
-    int ry = PAR_ROW_Y(i);
-    if (y < ry || y > ry + PAR_ROW_H) continue;
+  for (int i = 0; i < CARE_ROWS; i++) {
+    int ry = CARE_ROW_Y(i);
+    if (y < ry || y > ry + CARE_ROW_H) continue;
     sfxPlay(SFX_TAP);
     if (i == 2) {
       gSaverMode = (uint8_t)((gSaverMode + 1) % 3);
@@ -13641,6 +13913,12 @@ void carePageTap(int16_t x, int16_t y) {
     } else if (i == 0) {
       pet.carePace = (uint8_t)((pet.carePace + 1) % 3);
       pet.saveParentLimits();
+    } else if (i == 3) {
+      gScreenTimeout = (uint8_t)((gScreenTimeout + 1) % STO_COUNT);
+      saveScreenOffSaver();
+    } else if (i == 4) {
+      gStandbyClock = gStandbyClock ? 0 : 1;
+      saveScreenOffSaver();
     } else {
       gScreenOffSaver = gScreenOffSaver ? 0 : 1;
       saveScreenOffSaver();

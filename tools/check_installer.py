@@ -24,7 +24,7 @@ Both are checked here because fixing either one alone still loses the save.
 The partition table is read out of the build itself rather than hardcoded, so a
 partition scheme change moves the check with it.
 
-    python tools/check_installer.py            # checks web/manifest.json
+    python tools/check_installer.py            # checks web/manifest.json (and manifest-206.json)
 
 Run by build_web.sh on every build, so neither cause can come back.
 """
@@ -54,8 +54,9 @@ def partitions(path):
     return out
 
 
-def main():
-    manifest_path = os.path.join(WEB, "manifest.json")
+def main(manifest_name="manifest.json"):
+    print("=== %s ===" % manifest_name)
+    manifest_path = os.path.join(WEB, manifest_name)
     manifest = json.load(open(manifest_path))
 
     parts = []
@@ -145,4 +146,6 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # every board the installer offers is held to the same rules
+    names = ["manifest.json"] + (["manifest-206.json"] if os.path.exists(os.path.join(WEB, "manifest-206.json")) else [])
+    sys.exit(1 if any(main(n) for n in names) else 0)

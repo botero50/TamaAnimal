@@ -44,7 +44,13 @@ static void shot(const char *name) {
   char p[512]; snprintf(p, sizeof p, "%s/%s.raw", gOut, name);
   FILE *f = fopen(p, "wb");
   if (!f) { printf("cannot write %s\n", p); return; }
+#ifdef TP_LAYOUT_206
+  // the watch: the whole 410x502 glass, bands included, as the firmware's flush sends it
+  const uint16_t *g = gfx->glass();
+  for (int y = 0; y < 502; y++) fwrite(g + (size_t)y * LCD_WIDTH + (LCD_WIDTH - 410) / 2, 2, 410, f);
+#else
   fwrite(gfx->buffer(), 2, LCD_WIDTH * LCD_HEIGHT, f);
+#endif
   fclose(f);
   printf("shot %s\n", name);
 }

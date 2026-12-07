@@ -149,7 +149,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Salto de longitud", "Salto de altura", "Pesas", "Escalada", "Saltos al agua", "Patinaje", "Antorcha", "Campo a traves", "Demasiado cansado", "ORO!",
     "PLATA", "BRONCE", "NUEVO RECORD!", "Primer oro de hoy: +%u monedas", "+%u monedas", "Mejor", "Oro en el Torneo", "CAMBIAR", "Toca otra vez para cambiar", "Ahora no: dormido, de viaje o en ceremonia",
     "Ahorro de bateria", "Auto", "Siempre", "Normal", "Ahorrando", "Critico", "%d%% %d.%02dV  %s", "Cantera", "TOCA LA ROCA!", "Picadas: %u",
-    "Ambar %u/10", "Muy cansado para picar", "Hoy no quedan picadas", "Un trozo de ambar!", "Fosil! Huevo de %s", "Baya Fuerza", "Baya Guardia", "Baya Rapida", "Entrenamiento +%u", "Ya esta al maximo", },
+    "Ambar %u/10", "Muy cansado para picar", "Hoy no quedan picadas", "Un trozo de ambar!", "Fosil! Huevo de %s", "Baya Fuerza", "Baya Guardia", "Baya Rapida", "Entrenamiento +%u", "Ya esta al maximo",
+    // screen timeout and standby clock
+    "Pantalla se apaga", "Reloj en espera", "Nunca", },
   // ---------------- EN ----------------
   {
     "Growing up!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -293,7 +295,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Long jump", "High jump", "Weights", "Climbing", "Diving", "Skating", "Torch run", "Trail run", "Too tired to compete", "GOLD!",
     "SILVER", "BRONZE", "NEW RECORD!", "First gold today: +%u coins", "+%u coins", "Best", "Tournament gold", "SWAP", "Tap again to swap", "Not now: asleep, away or in a ceremony",
     "Battery saver", "Auto", "Always", "Normal", "Saving", "Critical", "%d%% %d.%02dV  %s", "Mine", "TAP THE ROCK!", "Digs left: %u",
-    "Amber %u/10", "Too tired to dig", "No digs left today", "A piece of amber!", "A fossil! %s egg next", "Power Fruit", "Guard Fruit", "Swift Fruit", "Training +%u", "Already at its best", },
+    "Amber %u/10", "Too tired to dig", "No digs left today", "A piece of amber!", "A fossil! %s egg next", "Power Fruit", "Guard Fruit", "Swift Fruit", "Training +%u", "Already at its best",
+    // screen timeout and standby clock
+    "Screen off after", "Standby clock", "Never", },
   // ---------------- FR ----------------
   {
     "Il grandit !", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -436,7 +440,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Saut en longueur", "Saut en hauteur", "Halteres", "Escalade", "Plongeon", "Patinage", "Course du flambeau", "Cross", "Trop fatigue", "OR!",
     "ARGENT", "BRONZE", "RECORD!", "Premier or du jour: +%u pieces", "+%u pieces", "Meilleur", "Or au tournoi", "ECHANGER", "Touche encore pour echanger", "Pas maintenant: endormi, parti ou en ceremonie",
     "Economie batterie", "Auto", "Toujours", "Normal", "Economie", "Critique", "%d%% %d.%02dV  %s", "Mine", "TAPE LE ROCHER!", "Forages: %u",
-    "Ambre %u/10", "Trop fatigue pour miner", "Plus de forage ce jour", "Un morceau d'ambre!", "Fossile! Oeuf de %s", "Fruit Force", "Fruit Garde", "Fruit Vite", "Entrainement +%u", "Deja au maximum", },
+    "Ambre %u/10", "Trop fatigue pour miner", "Plus de forage ce jour", "Un morceau d'ambre!", "Fossile! Oeuf de %s", "Fruit Force", "Fruit Garde", "Fruit Vite", "Entrainement +%u", "Deja au maximum",
+    // screen timeout and standby clock
+    "Ecran eteint apres", "Horloge veille", "Jamais", },
   // ---------------- DE ----------------
   {
     "Es waechst!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -579,7 +585,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Weitsprung", "Hochsprung", "Gewichtheben", "Klettern", "Turmspringen", "Eislauf", "Fackellauf", "Gelaendelauf", "Zu muede", "GOLD!",
     "SILBER", "BRONZE", "REKORD!", "Erstes Gold heute: +%u Muenzen", "+%u Muenzen", "Beste", "Turnier-Gold", "TAUSCHEN", "Nochmal tippen zum Tauschen", "Jetzt nicht: schlaeft, weg oder Zeremonie",
     "Akku-Sparmodus", "Auto", "Immer", "Normal", "Sparend", "Kritisch", "%d%% %d.%02dV  %s", "Mine", "TIPPE AUF DEN FELS!", "Grabungen: %u",
-    "Bernstein %u/10", "Zu muede zum Graben", "Heute keine Grabung mehr", "Ein Stueck Bernstein!", "Fossil! %s-Ei als Naechstes", "Kraftfrucht", "Wehrfrucht", "Flinkfrucht", "Training +%u", "Schon am Maximum", },
+    "Bernstein %u/10", "Zu muede zum Graben", "Heute keine Grabung mehr", "Ein Stueck Bernstein!", "Fossil! %s-Ei als Naechstes", "Kraftfrucht", "Wehrfrucht", "Flinkfrucht", "Training +%u", "Schon am Maximum",
+    // screen timeout and standby clock
+    "Bildschirm aus nach", "Standby-Uhr", "Nie", },
   // ---------------- IT ----------------
   {
     "Sta crescendo!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -722,7 +730,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Salto in lungo", "Salto in alto", "Pesi", "Arrampicata", "Tuffi", "Pattinaggio", "Corsa della torcia", "Corsa nel bosco", "Troppo stanco", "ORO!",
     "ARGENTO", "BRONZO", "RECORD!", "Primo oro di oggi: +%u monete", "+%u monete", "Migliore", "Oro al torneo", "SCAMBIA", "Tocca ancora per scambiare", "Non ora: dorme, via o in cerimonia",
     "Risparmio batteria", "Auto", "Sempre", "Normale", "Risparmio", "Critico", "%d%% %d.%02dV  %s", "Miniera", "TOCCA LA ROCCIA!", "Scavi: %u",
-    "Ambra %u/10", "Troppo stanco per scavare", "Niente scavi oggi", "Un pezzo d'ambra!", "Fossile! Uovo di %s", "Frutto Forza", "Frutto Guardia", "Frutto Rapido", "Allenamento +%u", "Gia al massimo", },
+    "Ambra %u/10", "Troppo stanco per scavare", "Niente scavi oggi", "Un pezzo d'ambra!", "Fossile! Uovo di %s", "Frutto Forza", "Frutto Guardia", "Frutto Rapido", "Allenamento +%u", "Gia al massimo",
+    // screen timeout and standby clock
+    "Schermo spento dopo", "Orologio standby", "Mai", },
   // ---------------- PT ----------------
   {
     "Crescendo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -865,7 +875,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Salto em distancia", "Salto em altura", "Pesos", "Escalada", "Saltos ornamentais", "Patinacao", "Corrida da tocha", "Corrida na trilha", "Cansado demais", "OURO!",
     "PRATA", "BRONZE", "RECORDE!", "Primeiro ouro do dia: +%u moedas", "+%u moedas", "Melhor", "Ouro no torneio", "TROCAR", "Toque de novo para trocar", "Agora nao: dormindo, fora ou em cerimonia",
     "Economia de bateria", "Auto", "Sempre", "Normal", "Economia", "Critico", "%d%% %d.%02dV  %s", "Pedreira", "TOQUE NA ROCHA!", "Escavacoes: %u",
-    "Ambar %u/10", "Cansado demais para cavar", "Sem escavacoes hoje", "Um pedaco de ambar!", "Fossil! Ovo de %s", "Fruta Forca", "Fruta Guarda", "Fruta Veloz", "Treino +%u", "Ja esta no maximo", },
+    "Ambar %u/10", "Cansado demais para cavar", "Sem escavacoes hoje", "Um pedaco de ambar!", "Fossil! Ovo de %s", "Fruta Forca", "Fruta Guarda", "Fruta Veloz", "Treino +%u", "Ja esta no maximo",
+    // screen timeout and standby clock
+    "Tela apaga em", "Relogio em espera", "Nunca", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1010,7 +1022,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "跳远", "跳高", "举重", "攀岩", "跳水", "滑冰", "火炬跑", "越野跑", "太累了", "金牌!",
     "银牌", "铜牌", "新纪录!", "今日首金: +%u金币", "+%u金币", "最好", "锦标赛金牌", "交换", "再点一次交换", "现在不行: 睡觉、外出或仪式中",
     "省电模式", "自动", "总是", "正常", "省电中", "电量极低", "%d%% %d.%02dV  %s", "矿洞", "敲打岩石!", "剩余挖掘: %u",
-    "琥珀 %u/10", "太累了,不能挖", "今天不能再挖了", "一块琥珀!", "化石! 下个是%s的蛋", "力量果", "守护果", "迅捷果", "训练 +%u", "已经是最强了", },
+    "琥珀 %u/10", "太累了,不能挖", "今天不能再挖了", "一块琥珀!", "化石! 下个是%s的蛋", "力量果", "守护果", "迅捷果", "训练 +%u", "已经是最强了",
+    // screen timeout and standby clock
+    "息屏时间", "待机时钟", "从不", },
   // ---------------- KO ----------------
   {
     "자라는 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1154,7 +1168,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "멀리뛰기", "높이뛰기", "역도", "암벽 등반", "다이빙", "스케이팅", "횃불 달리기", "숲길 달리기", "너무 피곤해요", "금메달!",
     "은메달", "동메달", "신기록!", "오늘의 첫 금: +%u코인", "+%u코인", "최고", "대회 금메달", "교체", "한 번 더 누르면 교체", "지금은 안 돼요: 잠, 외출, 의식 중",
     "절전 모드", "자동", "항상", "보통", "절전 중", "위험", "%d%% %d.%02dV  %s", "광산", "바위를 두드려요!", "남은 채굴: %u",
-    "호박 %u/10", "너무 피곤해요", "오늘은 더 못 캐요", "호박 조각!", "화석! 다음 알은 %s", "힘 열매", "수호 열매", "신속 열매", "훈련 +%u", "이미 최고예요", },
+    "호박 %u/10", "너무 피곤해요", "오늘은 더 못 캐요", "호박 조각!", "화석! 다음 알은 %s", "힘 열매", "수호 열매", "신속 열매", "훈련 +%u", "이미 최고예요",
+    // screen timeout and standby clock
+    "화면 꺼짐", "대기 시계", "안 함", },
 };
 
 // Medal names in their three lengths [language][medal].

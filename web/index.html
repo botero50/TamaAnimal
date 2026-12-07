@@ -38,7 +38,7 @@
 <body>
 <div class="wrap">
   <h1>🦁 Tamanimals <small id="fwver"></small></h1>
-  <p class="sub">A virtual pet with <span id="dexn">hundreds of</span> real animals from Africa, Asia and the Americas, and the creatures of myth and legend, for the Waveshare ESP32-S3-Touch-AMOLED-1.75.
+  <p class="sub">A virtual pet with <span id="dexn">hundreds of</span> real animals from Africa, Asia and the Americas, and the creatures of myth and legend, for the Waveshare ESP32-S3-Touch-AMOLED-1.75 (and, experimental, the 2.06 watch).
      Install it from your browser — no Arduino, no drivers.</p>
 
   <p class="unsupported" id="unsupported">
@@ -66,6 +66,9 @@
        board that has a pet? Press <b>Save my pet</b> in step 3, below, first. A
        new board, or one running something else, has nothing to save. If you have not
        saved on this page, tick the box below first.</p>
+    <p><b>Which board?</b>
+       <label><input type="radio" name="board" value="175" checked> Round (1.75" or 1.75C)</label>
+       <label><input type="radio" name="board" value="206"> Watch (2.06", experimental)</label></p>
     <p><label><input id="nopetsave" type="checkbox"> I saved my pet (step 3), or this board has no pet to save</label></p>
     <p class="note" id="installhint" style="display:none;color:#e8503a"><b>Tick the box first.</b> Updating does not erase the pet; this is only a safety net.</p>
     <esp-web-install-button id="installer" manifest="manifest.json">
@@ -207,10 +210,19 @@
 <script>
 // The firmware version and species count come from the manifest the installer flashes
 // from, so this page never carries its own copy of either number.
-fetch('manifest.json').then((r) => r.json()).then((m) => {
-  if (m.version) document.getElementById('fwver').textContent = 'firmware v' + m.version;
-  if (m.dex_count) document.getElementById('dexn').textContent = m.dex_count;
-}).catch(() => {});
+function loadManifestInfo(file) {
+  fetch(file).then((r) => r.json()).then((m) => {
+    if (m.version) document.getElementById('fwver').textContent = 'firmware v' + m.version;
+    if (m.dex_count) document.getElementById('dexn').textContent = m.dex_count;
+  }).catch(() => {});
+}
+loadManifestInfo('manifest.json');
+// The board chooser: the same page installs the round board or the watch, each from its own manifest.
+for (const r of document.querySelectorAll('input[name="board"]')) r.onchange = () => {
+  const file = r.value === '206' ? 'manifest-206.json' : 'manifest.json';
+  document.getElementById('installer').setAttribute('manifest', file);
+  loadManifestInfo(file);
+};
 const log = (m) => { const el = document.getElementById('log'); el.style.display='block';
   el.textContent += m + '\n'; el.scrollTop = el.scrollHeight; };
 const supported = 'serial' in navigator;

@@ -138,6 +138,10 @@ size_t sdCopyRead(uint8_t slot, uint8_t *out, size_t cap) {
   return c.size();
 }
 void sdCopyClear() { g_emuCopy[0].clear(); g_emuCopy[1].clear(); }
+std::string g_emuPowerFile;   // the card's battery log (/save/power.txt)
+void sdPowerLogLine(const char *line) { g_emuPowerFile += line; g_emuPowerFile += '\n'; }
+void sdPowerLogDump() { Serial.print(g_emuPowerFile.c_str()); }
+void sdPowerLogClear() { g_emuPowerFile.clear(); }
 bool nvsUsage(uint16_t *, uint16_t *) { return false; }
 
 // --- RTC / battery / PMU ---

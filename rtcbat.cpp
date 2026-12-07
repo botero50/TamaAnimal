@@ -59,6 +59,9 @@ bool batBegin() {
 // on; if the PMU resets (total drain), BLDO1 stays OFF and the screen
 // looks black even though the rest works. It must be called BEFORE gfx->begin().
 bool boardIs175C() {
+#ifdef TP_BOARD_206
+  return false;   // the watch also has 32 MB of flash, but it is not a 1.75C
+#endif
   static int8_t known = -1;
   if (known < 0) {
     uint32_t size = 0;
