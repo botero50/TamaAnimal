@@ -59,7 +59,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.7.0"
+#define FW_VERSION "1.7.1"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -290,7 +290,7 @@ RTC_NOINIT_ATTR static PowerSample gRtcLog[POWERLOG_N];
 uint8_t gScreenOffSaver = 1;   // 1 = with the screen off the chip runs slower and the loop sleeps (steps still count); saved under "sos"
 #ifdef TP_BOARD_206
 uint8_t gScreenTimeout = 2;    // watch: the screen goes off after 20 s on battery (index into screenTimeoutBaseMs, saved under "sto")
-uint8_t gStandbyClock = 0;     // watch: no standby clock when plugged in (saved under "sbc")
+uint8_t gStandbyClock = 1;     // watch: standby clock when plugged in, never on battery (saved under "sbc")
 #else
 uint8_t gScreenTimeout = 0;    // round board: never (as before)
 uint8_t gStandbyClock = 1;
