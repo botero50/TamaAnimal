@@ -75,6 +75,7 @@ int main(int argc, char **argv) {
   if (argc > 1) gOut = argv[1];
   setup();
   drawSplash(); shot("splash");
+  { void dedSet(const char *, const char *); dedSet("MARIA", "Happy birthday!|Love, Dad"); drawSplash(); shot("splash_dedication"); dedSet("", ""); }
   pump(3); shot("region");
   onTap(233, 108 + 30);                   // Africa
   pump(3); shot("starter");

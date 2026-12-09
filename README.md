@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.8.0-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.8.1-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -173,18 +173,24 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
-## One a day and a box for 1008 (1.8.0)
+## One a day, a box for 1008 and a dedication (1.8.0 and 1.8.1)
 
 | | |
 |:---:|:---:|
 | <img src="docs/screens/mode_page.png" width="240"> | <img src="docs/screens/box.png" width="240"> |
 | Settings, Game mode | The box: 168 pages |
+| <img src="docs/screens/splash_dedication.png" width="240"> | |
+| A dedication (1.8.1) | |
 
 - **One a day** (Settings, Game mode): a new animal hatches by itself every morning at 8:00. It grows
   up at 14:00 and again at 20:00 (tap it as usual; anything not tapped happens before it leaves) and
   levels up as the day goes. The next morning it goes to the box and the new one takes its place. Your
   team of six is not touched, nobody runs away, and if the board was off only one new animal comes. It
-  needs the clock to be set. **Classic** is the game as before.
+  needs the clock to be set. **Classic** is the game as before. The morning egg waits 10 minutes before
+  it hatches by itself, so you can see it (three taps still open it at once).
+- **A dedication for a gift (1.8.1):** step 5 of the installer sends a name and a message of up to three
+  lines to the board. They show around the title for three seconds at every start, stay through updates
+  and are part of **Save my pet**. Plain letters, numbers and punctuation only.
 - **The box holds 1008**: `<` and `>` turn a page, `<<` and `>>` jump ten. It lives in the board's own
   flash, which an update does not erase, and **Save my pet** backs all of it up. A backup made on 1.8.0
   restores only on 1.8.0 or newer; older backups still restore, and an old box of 18 moves over by itself.
