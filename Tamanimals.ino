@@ -59,7 +59,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.7.2"
+#define FW_VERSION "1.8.0"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -256,16 +256,21 @@ uint8_t partyDetail = 0;   // 0 = the grid, else slot + 1
 bool boxOpen = false;
 uint8_t boxPage = 0;
 uint8_t boxSwapFrom = 0;   // party slot + 1, armed from the party side
-uint8_t boxSel = 0;        // box slot + 1, armed from the box side
+uint16_t boxSel = 0;       // box slot + 1, armed from the box side
 // The box gets the same detail sheet the party has. Tapping a box slot used to
 // yank the creature into the party immediately, which is a surprising amount to
 // happen from one tap -- and left nowhere to put a RELEASE button.
-uint8_t boxDetail = 0;        // box slot + 1 whose sheet is open
+uint16_t boxDetail = 0;       // box slot + 1 whose sheet is open
 // The RELEASE confirm, on whichever sheet is up. One flag rather than two,
 // because only one sheet can be open at a time and partyDetail/boxDetail
 // already say which.
 bool releaseConfirm = false;
 #define BOX_PER_PAGE 6
+#define BOX_PAGES (BOX_SLOTS / BOX_PER_PAGE)
+// the page row under the box: "<<  <  n/168  >  >>"  (the double ones jump ten pages)
+#define BOX_NAV_Y 366
+static const int16_t BOX_NAV_DX[4] = { -140, -78, 78, 140 };
+static const int8_t BOX_NAV_STEP[4] = { -10, -1, 1, 10 };
 uint32_t partyBannerUntil = 0;   // "<name> joined the party!"
 char partyBannerName[14] = "";
 #define PARTY_CELL_W 150
@@ -276,7 +281,7 @@ char partyBannerName[14] = "";
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_ABOUT, SET_PAGES };
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_ABOUT, SET_PAGES };
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
@@ -990,13 +995,15 @@ void copiesAtBoot(bool cut) {
 // A copy goes to the card at most every 2 minutes, when something was saved, and
 // never in a game or a menu, where the pause could show.
 void copyTick(uint32_t now) {
-  static uint8_t buf[SAVE_COPY_CAP];
+  static uint8_t *buf = nullptr;
   if (!sdReady || pet.saveSerial() == copySerial) return;
   if (copyDoneAt && now - copyDoneAt < SAVE_COPY_EVERY_MS) return;
   if (!screenOff && uiCurrentScreen() != SCR_MAIN) return;
   copyDoneAt = now ? now : 1;
   copySerial = pet.saveSerial();
-  size_t n = saveCopyPack(buf, sizeof(buf), copySeq + 1);
+  if (!buf) buf = (uint8_t *)malloc(SAVE_COPY_CAP);   // too big for internal RAM: lands in PSRAM
+  if (!buf) return;
+  size_t n = saveCopyPack(buf, SAVE_COPY_CAP, copySeq + 1);
   if (!n || !sdCopyWrite(copySlot, buf, n)) return;
   copySeq++;
   copySlot ^= 1;
@@ -1192,9 +1199,13 @@ void loop() {
   // A farewell or release just finished: the creature is waiting for a slot.
   // With room it simply joins; with a full party the player is taken straight
   // to the party screen to choose who it replaces, or to let it go.
+  // one a day: only when nothing is open, so nobody changes in the middle of a game or a battle
+  if (!partyPick && (screenOff || uiCurrentScreen() == SCR_MAIN)) pet.dailyStep();
   if (pet.endedKind != CER_NONE && !partyPick) {
-    // party first, then the box; only a full box makes it your choice
-    if (party.add(pet.endedMon) || party.boxAdd(pet.endedMon)) {
+    // party first, then the box; only a full box makes it your choice. One-a-day goes straight to the box.
+    const bool toBox = pet.endedToBox;
+    pet.endedToBox = false;
+    if ((!toBox && party.add(pet.endedMon)) || party.boxAdd(pet.endedMon)) {
       snprintf(partyBannerName, sizeof(partyBannerName), "%s",
                pet.endedMon.nick[0] ? pet.endedMon.nick : dexName(pet.endedMon.dex));
       partyBannerUntil = now + 3500;
@@ -1746,9 +1757,9 @@ void handleSerial() {
     // Prints the whole save as a block of IMPORT commands. Pasting that block
     // back is the restore -- there is no separate format to get wrong, and no
     // single 2000-character line for a terminal to mangle.
-    static uint8_t buf[4096];        // a full party and box with every care update field is past 2 KB
-    size_t n = saveExport(buf, sizeof(buf));
-    if (!n) { Serial.println("EXPORT FAIL"); return; }
+    uint8_t *buf = (uint8_t *)malloc(SAVE_MAX_BYTES);   // a full box is near 50 KB
+    size_t n = buf ? saveExport(buf, SAVE_MAX_BYTES) : 0;
+    if (!n) { free(buf); Serial.println("EXPORT FAIL"); return; }
     Serial.printf("# Tamanimals save, %u bytes. Paste this whole block back.\n",
                   (unsigned)n);
     for (size_t i = 0; i < n; i += 48) {
@@ -1757,17 +1768,20 @@ void handleSerial() {
       Serial.println();
     }
     Serial.println("IMPORT");        // the empty one commits
+    free(buf);
   } else if (line.startsWith("IMPORT")) {
     // IMPORT <hex>   append a chunk
     // IMPORT         commit what has been appended
-    static uint8_t in[4096];
+    static uint8_t *in = nullptr;
     static size_t inN = 0;
+    if (!in) in = (uint8_t *)malloc(SAVE_MAX_BYTES);
+    if (!in) { Serial.println("IMPORT NOMEM"); return; }
     String hex = line.substring(6);
     hex.trim();
     if (hex.length()) {
       if (hex.length() & 1) { Serial.println("IMPORT ODD"); inN = 0; return; }
       for (size_t i = 0; i + 1 < (size_t)hex.length(); i += 2) {
-        if (inN >= sizeof(in)) { Serial.println("IMPORT FULL"); inN = 0; return; }
+        if (inN >= SAVE_MAX_BYTES) { Serial.println("IMPORT FULL"); inN = 0; return; }
         auto nyb = [](char c) -> int {
           if (c >= '0' && c <= '9') return c - '0';
           if (c >= 'A' && c <= 'F') return c - 'A' + 10;
@@ -1808,6 +1822,7 @@ void handleSerial() {
     ESP.restart();
   } else if (line == "WIPE") {
     pet.factoryReset();     // wipes NVS and reboots -> new game (starter choice)
+    boxStoreClear();        // the box is a file, not part of NVS
     sdCopyClear();          // or a cut in the new game could bring the old pet back
     Serial.println("DONE");
     delay(100);
@@ -2437,7 +2452,7 @@ void onSwipe(int dir) {
     return;
   }
   if (boxOpen) {   // horizontal pages the box, as every other paged screen
-    uint8_t pages = BOX_SLOTS / BOX_PER_PAGE;
+    uint8_t pages = BOX_PAGES;
     int p = (int)boxPage + (dir > 0 ? -1 : 1);
     if (p < 0 || p >= pages) { boxOpen = false; boxSel = 0; }
     else boxPage = (uint8_t)p;
@@ -5623,6 +5638,8 @@ void renderClock() {
     renderParentPage();
   } else if (settingsPage == SET_CARE) {
     renderCarePage();
+  } else if (settingsPage == SET_MODE) {
+    renderModePage();
   } else {
     settingsTitle(T(S_ABOUT));
     drawLogo(196);
@@ -5783,6 +5800,8 @@ void clockTap(int16_t x, int16_t y) {
     parentPageTap(x, y);
   } else if (settingsPage == SET_CARE) {
     carePageTap(x, y);
+  } else if (settingsPage == SET_MODE) {
+    modePageTap(x, y);
   } else if (settingsPage == SET_ABOUT) {
     if (y >= 290 && y <= 326 && x >= CX - 130 && x <= CX + 130) { wifiSetNySnow(!weatherNySnow()); sfxPlay(SFX_TAP); }
   }
@@ -8441,7 +8460,7 @@ void renderBox() {
     uiTextFit(UIF_TINY, CX, 76, sub, UI_BAR_WARN, 1, 300);
   }
   for (uint8_t i = 0; i < BOX_PER_PAGE; i++) {
-    uint8_t idx = boxPage * BOX_PER_PAGE + i;
+    uint16_t idx = boxPage * BOX_PER_PAGE + i;
     if (idx >= BOX_SLOTS) break;
     const PartyMon &m = party.box[idx];
     int x = PARTY_GRID_X + (i % 2) * (PARTY_CELL_W + 10);
@@ -8462,12 +8481,15 @@ void renderBox() {
     snprintf(l, sizeof(l), "Lv.%u%s", (unsigned)m.level, m.shiny ? " *" : "");
     uiText(UIF_TINY, x + 56, y + 52, l, m.shiny ? UI_BAR_WARN : UI_INK, 0);
   }
-  uint8_t pages = BOX_SLOTS / BOX_PER_PAGE;
-  for (uint8_t i = 0; i < pages; i++) {
-    int dx = CX - (pages - 1) * 13 + i * 26;
-    if (i == boxPage) gfx->fillCircle(dx, 366, 5, UI_INK);
-    else gfx->drawCircle(dx, 366, 4, UI_INK);
+  static const char *const NAV[4] = { "<<", "<", ">", ">>" };
+  for (uint8_t i = 0; i < 4; i++) {
+    gfx->fillRoundRect(CX + BOX_NAV_DX[i] - 26, BOX_NAV_Y - 16, 52, 32, 10, UI_WHITE);
+    gfx->drawRoundRect(CX + BOX_NAV_DX[i] - 26, BOX_NAV_Y - 16, 52, 32, 10, UI_INK);
+    uiText(UIF_SMALL, CX + BOX_NAV_DX[i], BOX_NAV_Y + 7, NAV[i], UI_INK, 1);
   }
+  char pg[12];
+  snprintf(pg, sizeof(pg), "%u/%u", (unsigned)boxPage + 1, (unsigned)BOX_PAGES);
+  uiText(UIF_SMALL, CX, BOX_NAV_Y + 7, pg, UI_INK, 1);
   uiText(UIF_SMALL, CX, 406, T(S_BACK), UI_TRACK_TEXT, 1);
   gfx->flush();
 }
@@ -8496,7 +8518,7 @@ void boxTap(int16_t x, int16_t y) {
     return;
   }
   for (uint8_t i = 0; i < BOX_PER_PAGE; i++) {
-    uint8_t idx = boxPage * BOX_PER_PAGE + i;
+    uint16_t idx = boxPage * BOX_PER_PAGE + i;
     if (idx >= BOX_SLOTS) break;
     int cx0 = PARTY_GRID_X + (i % 2) * (PARTY_CELL_W + 10);
     int cy0 = 88 + (i / 2) * (PARTY_CELL_H + 8);
@@ -8526,6 +8548,14 @@ void boxTap(int16_t x, int16_t y) {
     releaseConfirm = false;
     sfxPlay(SFX_TAP);
     return;
+  }
+  if (abs(y - BOX_NAV_Y) <= 22) {
+    for (uint8_t i = 0; i < 4; i++) {
+      if (abs(x - (CX + BOX_NAV_DX[i])) > 31) continue;
+      boxPage = (uint8_t)((boxPage + BOX_NAV_STEP[i] + BOX_PAGES) % BOX_PAGES);   // round the ends
+      sfxPlay(SFX_TAP);
+    }
+    return;                      // a near miss on this row does not close the box
   }
   boxOpen = false;               // anywhere else backs out
   boxSwapFrom = 0;
@@ -13794,6 +13824,30 @@ static const char *screenTimeoutName(char *buf, size_t n) {
   return buf;
 }
 
+#define MODE_ROW_Y(i) (126 + (i) * 66)
+void renderModePage() {
+  settingsTitle(T(S_MODE_TITLE));
+  for (int i = 0; i < 2; i++) {
+    const bool on = pet.gameMode == i;
+    gfx->fillRoundRect(PAR_ROW_X, MODE_ROW_Y(i), PAR_ROW_W, 56, 14, on ? UI_BAR_OK : UI_WHITE);
+    gfx->drawRoundRect(PAR_ROW_X, MODE_ROW_Y(i), PAR_ROW_W, 56, 14, UI_INK);
+    uiTextFit(UIF_MID, CX, MODE_ROW_Y(i) + 37, T(i ? S_MODE_DAILY : S_MODE_CLASSIC), on ? UI_WHITE : UI_INK, 1, PAR_ROW_W - 24);
+  }
+  if (pet.daily()) {
+    uiTextFit(UIF_SMALL, CX, 280, T(S_MODE_HINT), UI_INK, 1, 320);
+    uiText(UIF_TINY, CX, 304, "8:00  -  14:00  -  20:00", UI_TRACK_TEXT, 1);
+  }
+}
+
+void modePageTap(int16_t x, int16_t y) {
+  if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W) return;
+  for (int i = 0; i < 2; i++) {
+    if (y < MODE_ROW_Y(i) || y > MODE_ROW_Y(i) + 56 || pet.gameMode == i) continue;
+    pet.setGameMode((uint8_t)i);
+    sfxPlay(SFX_TAP);
+  }
+}
+
 void renderCarePage() {
   settingsTitle(T(S_CARE_TITLE));
   for (int i = 0; i < CARE_ROWS; i++) {
@@ -16152,11 +16206,16 @@ static void contestScene(uint32_t now) {
 
 // ---------- the Nursery ----------
 bool nurPick = false;             // choosing the two parents
-int8_t nurSelA = -1, nurSelB = -1;   // 0..5 party, 6..23 box
+int16_t nurSelA = -1, nurSelB = -1;  // 0..5 party, then the box
+uint8_t nurPage = 0;                 // which 18 box slots are shown under the party
 uint32_t nurAskUntil = 0;         // GIVE BACK asked once, waiting for the second tap
 #define NUR_COLS 6
 #define NUR_CELL_X(c) (CX - 150 + (c) * 60)
 #define NUR_CELL_Y(r) (150 + (r) * 56)
+#define NUR_PER_PAGE 18
+#define NUR_PAGES (BOX_SLOTS / NUR_PER_PAGE)
+#define NUR_CELLS (PARTY_SLOTS + NUR_PER_PAGE)
+static int nurIndex(int cell) { return cell < PARTY_SLOTS ? cell : cell + nurPage * NUR_PER_PAGE; }
 
 static const PartyMon &nurMon(int i) { return i < PARTY_SLOTS ? party.slots[i] : party.box[i - PARTY_SLOTS]; }
 static bool nurCanGo(const PartyMon &m) { return !m.empty() && m.dex <= DEX_COUNT && DEX_TBL[m.dex].rarity != R_LEGENDARIO && pet.lineBase(m.dex); }
@@ -16201,10 +16260,16 @@ static void nurseryScene(uint32_t now) {
   if (nurPick) {
     gfx->fillRoundRect(48, 84, 370, 270, 18, UI_WHITE);
     gfx->drawRoundRect(48, 84, 370, 270, 18, UI_INK);
-    uiTextFit(UIF_SMALL, CX, 112, T(S_NUR_PICK_TITLE), UI_INK, 1, 300);
+    uiTextFit(UIF_SMALL, CX, 112, T(S_NUR_PICK_TITLE), UI_INK, 1, 210);
+    uiText(UIF_SMALL, 80, 112, "<", UI_INK, 1);
+    uiText(UIF_SMALL, 386, 112, ">", UI_INK, 1);
+    char pg[10];
+    snprintf(pg, sizeof(pg), "%u/%u", (unsigned)nurPage + 1, (unsigned)NUR_PAGES);
+    uiText(UIF_TINY, CX, 129, pg, UI_TRACK_TEXT, 1);
     gfx->drawFastHLine(70, NUR_CELL_Y(0) + 28, 326, UI_TRACK_TEXT);   // the party above, the box below
-    for (int i = 0; i < PARTY_SLOTS + BOX_SLOTS; i++) {
-      int cx = NUR_CELL_X(i % NUR_COLS), cy = NUR_CELL_Y(i / NUR_COLS);
+    for (int cell = 0; cell < NUR_CELLS; cell++) {
+      const int i = nurIndex(cell);
+      int cx = NUR_CELL_X(cell % NUR_COLS), cy = NUR_CELL_Y(cell / NUR_COLS);
       const PartyMon &m = nurMon(i);
       if (m.empty()) { gfx->fillCircle(cx, cy, 4, UI_TRACK_TEXT); continue; }
       if (i == nurSelA || i == nurSelB) { gfx->fillCircle(cx, cy, 27, lerp565(UI_BAR_OK, UI_WHITE, 4, 8)); gfx->drawCircle(cx, cy, 27, UI_BAR_OK); }
@@ -16249,8 +16314,14 @@ static bool nurseryTap(int16_t x, int16_t y, bool act) {
       else { sfxPlay(SFX_DENY); placeSay(T(r == NUR_NO_COINS ? S_NOT_ENOUGH : r == NUR_TOO_SOON ? S_NUR_WEEK : S_NUR_CANT)); }
       return true;
     }
-    for (int i = 0; i < PARTY_SLOTS + BOX_SLOTS; i++) {
-      int cx = NUR_CELL_X(i % NUR_COLS), cy = NUR_CELL_Y(i / NUR_COLS);
+    if (y >= 86 && y <= 124 && (x < 120 || x > 346)) {
+      nurPage = (uint8_t)((nurPage + (x < 120 ? NUR_PAGES - 1 : 1)) % NUR_PAGES);
+      sfxPlay(SFX_TAP);
+      return true;
+    }
+    for (int cell = 0; cell < NUR_CELLS; cell++) {
+      const int i = nurIndex(cell);
+      int cx = NUR_CELL_X(cell % NUR_COLS), cy = NUR_CELL_Y(cell / NUR_COLS);
       if (abs(x - cx) > 28 || abs(y - cy) > 26) continue;
       const PartyMon &m = nurMon(i);
       if (m.empty()) return true;
@@ -16258,8 +16329,8 @@ static bool nurseryTap(int16_t x, int16_t y, bool act) {
       sfxPlay(SFX_TAP);
       if (i == nurSelA) nurSelA = -1;
       else if (i == nurSelB) nurSelB = -1;
-      else if (nurSelA < 0) nurSelA = (int8_t)i;
-      else nurSelB = (int8_t)i;
+      else if (nurSelA < 0) nurSelA = (int16_t)i;
+      else nurSelB = (int16_t)i;
       return true;
     }
     return true;
@@ -16276,7 +16347,7 @@ static bool nurseryTap(int16_t x, int16_t y, bool act) {
   }
   if (pet.nurseryWeekUsed()) { sfxPlay(SFX_DENY); placeSay(T(S_NUR_WEEK)); return true; }
   sfxPlay(SFX_TAP);
-  nurPick = true; nurSelA = nurSelB = -1;
+  nurPick = true; nurSelA = nurSelB = -1; nurPage = 0;
   placeMsgUntil = 0;
   return true;
 }

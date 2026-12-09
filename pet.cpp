@@ -55,6 +55,7 @@ void Pet::begin() {
   memset(dexReg, 0, sizeof(dexReg));
   memset(dexShinyReg, 0, sizeof(dexShinyReg));
   for (int i = 0; i < REGION_COUNT; i++) eggByRegion[i] = 0;
+  gameMode = 0; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
   if (!prefs.getBool("init", false)) {
     prefs.putBool("init", true);
     newEgg();
@@ -65,6 +66,7 @@ void Pet::begin() {
 }
 
 void Pet::newEgg() {
+  lvlBonus = 0;
   ceremony = CER_NONE;
   neglectTicks = 0;
   weight = 0;
@@ -340,6 +342,7 @@ void Pet::tick() {
 void Pet::reviveFrom(const PartyMon &m) {
   if (m.empty()) return;
   ceremony = CER_NONE;
+  lvlBonus = 0;
   neglectTicks = 0;
   speciesId = m.dex;
   prevSpeciesId = -1;
@@ -388,6 +391,8 @@ void Pet::restoreFrom(const PartyMon &m, const PartyExt &x) {
     hygiene = x.hygiene > 100 ? 100 : x.hygiene;
     lastLearnLevel = level();
   }
+  lvlBonus = 0;                      // it comes back at least at the level it left
+  if (m.level > level()) lvlBonus = m.level - level();
   neglectTicks = 0;
   save();
 }
@@ -410,6 +415,56 @@ bool Pet::swapWith(uint8_t slot) {
   party.save();                                   // both halves land together
   sfxPlay(SFX_EVOLVE);
   evolveUntil = millis() + EVOLVE_ANIM_MS;
+  return true;
+}
+
+void Pet::setGameMode(uint8_t m) {
+  gameMode = m == 1 ? 1 : 0;
+  // the one at home counts as today's: it stays until the next 8:00
+  dailyDay = daily() && lastSeenEpoch ? dailyIndex(lastSeenEpoch) : 0;
+  dailyEvos = 0;
+  evoDeclinedLv = 0;
+  save();
+}
+
+bool Pet::dailyStep() {
+  if (!daily() || !lastSeenEpoch || starterPick || ceremony != CER_NONE || endedKind != CER_NONE) return false;
+  const uint32_t day = dailyIndex(lastSeenEpoch);
+  if (!dailyDay || day < dailyDay) {     // no day yet, or the clock was set back
+    dailyDay = day;
+    save();
+    return false;
+  }
+  if (day == dailyDay) {
+    const uint16_t floor = dailyLevelFloor(dailySecs(lastSeenEpoch));
+    if (!isEgg() && !frozen && level() < floor) {
+      lvlBonus += floor - level();
+      checkLearnGates();
+      checkMedals();
+      pendingSave = true;
+    }
+    return false;
+  }
+  // A new morning. However many were missed, only one new animal comes.
+  if (!isEgg()) {
+    // what was not tapped happens now, and it leaves having lived a whole day
+    while (!frozen && dailyEvos < 2 && canChangeForm()) { changeForm(); dailyEvos++; }
+    const uint16_t full = dailyLevelFloor(86399);
+    if (!frozen && level() < full) { lvlBonus += full - level(); checkLearnGates(); checkMedals(); }
+    lastEnd = CER_FAREWELL;
+    ceremony = CER_FAREWELL;
+    retirePending = false;
+    snapshotForParty();
+    endedToBox = true;
+    jobKind = JOB_NONE;
+    newEgg();
+  }
+  dailyDay = day;
+  dailyEvos = 0;
+  evoDeclinedLv = 0;
+  evolveUntil = 0;
+  if (!starterPick) { recheckEgg(); hatch(); }
+  save();
   return true;
 }
 
@@ -1204,6 +1259,7 @@ uint16_t Pet::registeredCount() const {
 // final form that has completed its cycle (7 days): ready to say goodbye. The
 // farewell is triggered by the user with the button (it does not fire by itself, so they see it)
 bool Pet::canFarewellNow() const {
+  if (daily()) return false;    // one a day says goodbye by itself, at 8:00
   if (frozen) return false;     // a companion cannot be lost; that is the point
   return !isEgg() && !sleeping && ceremony == CER_NONE &&
          DEX_TBL[speciesId].evolvesTo == 0 && ageMinutes >= FAREWELL_AGE_MIN;
@@ -1212,6 +1268,7 @@ bool Pet::canFarewellNow() const {
 // total neglect for 1h: ready to run away. The user triggers it with the
 // button (sad ending); caring for it for a single tick saves it (neglectTicks resets)
 bool Pet::canRunawayNow() const {
+  if (daily()) return false;    // nobody runs off in a single day
   if (frozen) return false;
   // inTotalNeglect() as well as the counter, and NOT just the counter. The
   // sleeping branch of tick() returns before the neglect block, so neglectTicks
@@ -1324,6 +1381,8 @@ bool Pet::canEvolveNow() const {
   if (frozen) return false;     // frozen at the form it was banked in
   if (isEgg() || sleeping || ceremony != CER_NONE) return false;
   const DexEntry &d = DEX_TBL[speciesId];
+  // one a day: by the clock alone, whatever the level or the needs
+  if (daily()) return canChangeForm() && lastSeenEpoch && dailyIndex(lastSeenEpoch) == dailyDay && dailyEvos < dailyEvosDue(lastSeenEpoch);
   if (d.evolvesTo == 0) {          // animals do not change species: they grow up instead
     if (growth >= GROW_ADULT) return false;
     return level() >= (uint16_t)nextGrowLevel() && lowestStat() >= 40;
@@ -1343,6 +1402,11 @@ int16_t Pet::nextGrowLevel() const {
 
 void Pet::evolve() {
   if (!canEvolveNow()) return;
+  if (daily() && dailyEvos < 2) dailyEvos++;
+  changeForm();
+}
+
+void Pet::changeForm() {
   const DexEntry &d = DEX_TBL[speciesId];
   prevSpeciesId = speciesId;
   prevGrowth = growth;
@@ -3502,6 +3566,10 @@ void Pet::save() {
   prefs.putBool("eshy", eggShiny);
   prefs.putBool("stpk", starterPick);
   prefs.putUChar("evop", evoPen);
+  prefs.putUChar("gmod", gameMode);
+  prefs.putUInt("dday", dailyDay);
+  prefs.putUChar("devo", dailyEvos);
+  prefs.putUShort("lvlb", lvlBonus);
   prefs.putUChar("slpa", sleepAuto);
   prefs.putBool("rtpn", retirePending);
   prefs.putBytes("dexsh", dexShinyReg, sizeof(dexShinyReg));
@@ -3719,6 +3787,10 @@ void Pet::load() {
   eggShiny = prefs.getBool("eshy", false);
   starterPick = prefs.getBool("stpk", false);
   evoPen = prefs.getUChar("evop", 0);
+  gameMode = prefs.getUChar("gmod", 0) == 1 ? 1 : 0;
+  dailyDay = prefs.getUInt("dday", 0);
+  dailyEvos = prefs.getUChar("devo", 0);
+  lvlBonus = prefs.getUShort("lvlb", 0);
   sleepAuto = prefs.getUChar("slpa", SLEEP_NONE);
   retirePending = prefs.getBool("rtpn", false);
   loadBlob(prefs, "dexsh", dexShinyReg, sizeof(dexShinyReg));
