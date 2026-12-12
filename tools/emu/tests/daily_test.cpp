@@ -90,6 +90,68 @@ int main() {
   pet.setClock(at(20, 9));
   ck(!pet.dailyStep() && pet.level() == lv, "classic mode does none of it and keeps the level");
 
+  // ---- the cycle: a new animal every 1, 2 or 3 days ----
+  ck(dailyEvosDue(5 * 3600UL, 1) == 0 && dailyEvosDue(6 * 3600UL, 1) == 1 && dailyEvosDue(12 * 3600UL, 1) == 2,
+     "one day: it grows up at 14:00 and 20:00 as ever");
+  ck(dailyEvosDue(6 * 3600UL, 2) == 1 && dailyEvosDue(12 * 3600UL, 2) == 1 && dailyEvosDue(86400UL + 5 * 3600UL, 2) == 1 &&
+     dailyEvosDue(86400UL + 6 * 3600UL, 2) == 2, "two days: 14:00 on day one, 14:00 on day two");
+  ck(dailyEvosDue(2 * 86400UL + 6 * 3600UL, 3) == 2, "three days: no third stage");
+  ck(dailyLevelFloor(dailyCycleSecs(1) - 1, 1) == dailyLevelFloor(dailyCycleSecs(2) - 1, 2) &&
+     dailyLevelFloor(dailyCycleSecs(2) - 1, 2) == dailyLevelFloor(dailyCycleSecs(3) - 1, 3), "every cycle ends at the same level");
+  ck(dailyLevelFloor(86400UL, 2) < dailyLevelFloor(86400UL, 1), "a longer cycle grows slower by the clock");
+  ck(dailyCycleClamp(0) == 1 && dailyCycleClamp(9) == 3 && dailyCycleClamp(2) == 2, "the cycle is clamped to 1..3");
+
+  Pet c; c.begin();
+  c.setGameMode(0); c.dbgHatchAs(1, false); c.ceremony = CER_NONE; c.endedKind = CER_NONE;
+  c.setClock(at(30, 10));
+  c.setGameMode(1);
+  ck(c.dailyCycle == 1, "one day is the default");
+  c.setDailyCycle(9); ck(c.dailyCycle == 3, "nine becomes three");
+  c.setDailyCycle(0); ck(c.dailyCycle == 1, "zero becomes one");
+  c.setDailyCycle(2);
+  ck(c.dailyCycle == 2 && !c.dailyStep() && c.speciesId == 1 && c.growth == GROW_CUB, "two days: changing it never sends the one at home away");
+  c.setClock(at(30, 13, 59)); c.dailyStep(); ck(!c.canEvolveNow(), "two days: not before 14:00");
+  c.setClock(at(30, 14)); c.dailyStep(); c.fullness = 0;
+  ck(c.canEvolveNow(), "two days: it grows up at 14:00 on day one");
+  c.evolve();
+  ck(c.growth == GROW_JUV, "grew up once");
+  c.setClock(at(30, 20)); c.dailyStep();
+  ck(!c.canEvolveNow(), "two days: not again at 20:00");
+  c.setClock(at(31, 7, 59)); ck(!c.dailyStep() && c.growth == GROW_JUV, "it stays through the first night");
+  c.setClock(at(31, 8)); ck(!c.dailyStep() && c.speciesId == 1 && !c.isEgg(), "and the 8:00 of day two is not a new animal");
+  c.setClock(at(31, 13, 59)); c.dailyStep(); ck(!c.canEvolveNow(), "day two: not before 14:00");
+  c.setClock(at(31, 14)); c.dailyStep();
+  ck(c.canEvolveNow(), "day two: the second stage at 14:00");
+  c.evolve();
+  ck(c.growth == GROW_ADULT && !c.canEvolveNow(), "an adult");
+  c.setClock(at(31, 23)); ck(!c.dailyStep() && c.growth == GROW_ADULT, "the evening of day two changes nothing");
+  c.setClock(at(32, 7, 59)); ck(!c.dailyStep() && c.speciesId == 1, "it stays the second night too");
+  c.setClock(at(32, 8));
+  ck(c.dailyStep() && c.endedKind == CER_FAREWELL && c.endedMon.dex == 1 && c.endedMon.growth == GROW_ADULT && c.endedMon.level >= 72 && c.isEgg(),
+     "two days: the next animal only comes at the 8:00 after day two, with the level of a full cycle");
+
+  // three days, with the board off for a week: still only one new animal
+  Pet t; t.begin();
+  t.setGameMode(0); t.dbgHatchAs(4, false); t.ceremony = CER_NONE; t.endedKind = CER_NONE;
+  t.setClock(at(50, 9)); t.setGameMode(1); t.setDailyCycle(3);
+  t.setClock(at(52, 15)); t.dailyStep();
+  ck(!t.isEgg() && t.speciesId == 4, "three days: day three is still the same one");
+  t.setClock(at(53, 7, 59)); ck(!t.dailyStep(), "and it stays until 8:00 after day three");
+  t.setClock(at(60, 12));
+  ck(t.dailyStep() && t.isEgg(), "a week away brings exactly one new animal");
+  t.endedKind = CER_NONE; t.ceremony = CER_NONE;
+  ck(!t.dailyStep(), "and no second");
+
+  t.saveNow();
+  Pet t2; t2.begin();
+  ck(t2.dailyCycle == 3, "the cycle length is saved");
+  static uint8_t sbuf[8192];
+  const size_t sn = saveExport(sbuf, sizeof(sbuf));
+  t.setDailyCycle(1); t.saveNow();
+  ck(saveImport(sbuf, sn), "a backup restores");
+  Pet t3; t3.begin();
+  ck(t3.dailyCycle == 3, "and carries the cycle length");
+
   printf("%s\n", bad ? "FAILURES" : "all good");
   return bad ? 1 : 0;
 }

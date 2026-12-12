@@ -7,6 +7,7 @@
 #include "moves.h"
 #include "types.h"
 #include "cries.h"
+#include "badges.h"
 #include <cstdio>
 #include <cstring>
 uint32_t g_seed = 29; FakeSerial Serial; FakeESP ESP; FakeWire Wire;
@@ -21,17 +22,23 @@ static void ck(bool ok, const char *w) { printf("%s  %s\n", ok ? "PASS" : "FAIL"
 int main() {
   // the region itself
   const uint8_t LG = 3;
-  ck(DEX_COUNT == 408, "the field guide holds the 325 animals, the 60 legends and the 23 memes");
+  ck(DEX_COUNT == 435, "the field guide holds the 325 animals, the 60 legends, the 23 memes and the 27 of Terror");
   ck(!strcmp(REGIONS[LG].name, "LEGENDS") && REGIONS[LG].lo == 326 && REGIONS[LG].hi == 385, "region 3 is LEGENDS, 326-385");
   ck(REGION_ALL == REGION_COUNT - 1 && !strcmp(REGIONS[REGION_ALL].name, "WORLD") && REGIONS[REGION_ALL].hi == DEX_COUNT,
      "WORLD is still the last region and spans everything");
   ck(!strcmp(TRAINER_SETS[LG].region, "LEGENDS"), "the Legends rangers have their ladder");
   // and the Memes region after it (1.4.0)
-  ck(!strcmp(REGIONS[4].name, "MEMES") && REGIONS[4].lo == 386 && REGIONS[4].hi == 408 && GYM_REGIONS == 5 &&
+  ck(!strcmp(REGIONS[4].name, "MEMES") && REGIONS[4].lo == 386 && REGIONS[4].hi == 408 && GYM_REGIONS == 6 &&
      !strcmp(TRAINER_SETS[4].region, "MEMES"), "region 4 is MEMES, 386-408, with its own rangers");
   bool memesOk = true;
   for (int d = 386; d <= 408; d++) if (learnCount(d) < 4 || CRY_MON[d - 1].base >= CRY_BASES) memesOk = false;
   ck(memesOk, "every meme has moves and a call");
+  // and Terror after them (1.9.0)
+  ck(!strcmp(REGIONS[5].name, "TERROR") && REGIONS[5].lo == 409 && REGIONS[5].hi == 435 &&
+     !strcmp(TRAINER_SETS[5].region, "TERROR") && BADGE_REGIONS == GYM_REGIONS, "region 5 is TERROR, 409-435, with its rangers and stamps");
+  bool terrorOk = true;
+  for (int d = 409; d <= 435; d++) if (learnCount(d) < 4 || CRY_MON[d - 1].base >= CRY_BASES) terrorOk = false;
+  ck(terrorOk, "every Terror character has moves and a call");
   bool startersIn = true;
   for (int i = 0; i < REGIONS[LG].starterCount; i++)
     if (REGIONS[LG].starters[i] < 326 || REGIONS[LG].starters[i] > 385 || DEX_TBL[REGIONS[LG].starters[i]].rarity != R_COMUN) startersIn = false;
@@ -105,6 +112,19 @@ int main() {
     Pet q; q.begin();
     ck(q.region == REGION_ALL && q.eggByRegion[REGION_ALL] == 202 && q.eggByRegion[4] == 0,
        "a 1.3 save's WORLD loads as WORLD, not as MEMES, its egg with it");
+  }
+  // a save from 1.4 to 1.8: WORLD was index 5, which is TERROR now
+  {
+    Pet p; p.begin(); p.dbgHatchAs(1, false); p.setRegion(1); p.renameTrainer("ANA");
+    Preferences raw; raw.begin("tamanimals", false);
+    raw.putUChar("reg", 5);
+    raw.putUChar("rlay", 5);
+    int16_t old[6] = { 0, 0, 0, 0, 390, 203 };
+    raw.putBytes("eggR", old, sizeof(old));
+    raw.end();
+    Pet q; q.begin();
+    ck(q.region == REGION_ALL && q.eggByRegion[REGION_ALL] == 203 && q.eggByRegion[5] == 0 && q.eggByRegion[4] == 390,
+       "a 1.8 save's WORLD loads as WORLD, not as TERROR, and its Memes egg stays");
   }
   {
     Pet p; p.begin(); p.dbgHatchAs(1, false); p.setRegion(LG); p.renameTrainer("ANA");

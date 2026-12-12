@@ -55,7 +55,7 @@ void Pet::begin() {
   memset(dexReg, 0, sizeof(dexReg));
   memset(dexShinyReg, 0, sizeof(dexShinyReg));
   for (int i = 0; i < REGION_COUNT; i++) eggByRegion[i] = 0;
-  gameMode = 0; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
+  gameMode = 0; dailyCycle = 1; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
   if (!prefs.getBool("init", false)) {
     prefs.putBool("init", true);
     newEgg();
@@ -427,6 +427,17 @@ void Pet::setGameMode(uint8_t m) {
   save();
 }
 
+void Pet::setDailyCycle(uint8_t days) {
+  days = dailyCycleClamp(days);
+  if (days == dailyCycle) return;
+  dailyCycle = days;
+  // the one at home starts a fresh cycle today, so a change can never send it away on the spot
+  dailyDay = daily() && lastSeenEpoch ? dailyIndex(lastSeenEpoch) : 0;
+  dailyEvos = 0;
+  evoDeclinedLv = 0;
+  save();
+}
+
 bool Pet::dailyStep() {
   if (!daily() || !lastSeenEpoch || starterPick || ceremony != CER_NONE || endedKind != CER_NONE) return false;
   const uint32_t day = dailyIndex(lastSeenEpoch);
@@ -435,8 +446,8 @@ bool Pet::dailyStep() {
     save();
     return false;
   }
-  if (day == dailyDay) {
-    const uint16_t floor = dailyLevelFloor(dailySecs(lastSeenEpoch));
+  if (dailyInCycle(lastSeenEpoch, dailyDay, dailyCycle)) {
+    const uint16_t floor = dailyLevelFloor(dailyElapsed(lastSeenEpoch, dailyDay), dailyCycle);
     if (!isEgg() && !frozen && level() < floor) {
       lvlBonus += floor - level();
       checkLearnGates();
@@ -450,7 +461,7 @@ bool Pet::dailyStep() {
   if (!wasEgg) {
     // what was not tapped happens now, and it leaves having lived a whole day
     while (!frozen && dailyEvos < 2 && canChangeForm()) { changeForm(); dailyEvos++; }
-    const uint16_t full = dailyLevelFloor(86399);
+    const uint16_t full = dailyLevelFloor(dailyCycleSecs(dailyCycle) - 1, dailyCycle);
     if (!frozen && level() < full) { lvlBonus += full - level(); checkLearnGates(); checkMedals(); }
     lastEnd = CER_FAREWELL;
     ceremony = CER_FAREWELL;
@@ -1385,7 +1396,8 @@ bool Pet::canEvolveNow() const {
   if (isEgg() || sleeping || ceremony != CER_NONE) return false;
   const DexEntry &d = DEX_TBL[speciesId];
   // one a day: by the clock alone, whatever the level or the needs
-  if (daily()) return canChangeForm() && lastSeenEpoch && dailyIndex(lastSeenEpoch) == dailyDay && dailyEvos < dailyEvosDue(lastSeenEpoch);
+  if (daily()) return canChangeForm() && lastSeenEpoch && dailyDay && dailyInCycle(lastSeenEpoch, dailyDay, dailyCycle) &&
+                      dailyEvos < dailyEvosDue(dailyElapsed(lastSeenEpoch, dailyDay), dailyCycle);
   if (d.evolvesTo == 0) {          // animals do not change species: they grow up instead
     if (growth >= GROW_ADULT) return false;
     return level() >= (uint16_t)nextGrowLevel() && lowestStat() >= 40;
@@ -2436,7 +2448,10 @@ CapsuleResult Pet::spinCapsule(bool paid) {
 
 uint16_t Pet::sceneryPrice(uint8_t b) {
   // meadow, beach, forest, volcano, mountain, snow, graveyard
-  static const uint16_t PRICE[SCENERY_COUNT] = { 100, 120, 120, 180, 150, 150, 200, 0 };   // the room is free
+  // then the painted Terror sceneries: haunted house, cursed woods, dream world, asylum, dark circus,
+  // castle, lake camp, swamp, ruined abbey, ghost town
+  static const uint16_t PRICE[SCENERY_COUNT] = { 100, 120, 120, 180, 150, 150, 200, 0,     // the room is free
+                                                 250, 220, 300, 260, 240, 280, 200, 180, 240, 260 };
   return PRICE[b % SCENERY_COUNT];
 }
 
@@ -2444,7 +2459,7 @@ bool Pet::buyScenery(uint8_t b) {
   if (b >= SCENERY_COUNT || ownsScenery(b)) return false;
   if (!spendCoins(sceneryPrice(b))) return false;
   noteBought();
-  sceneryOwned |= 1 << b;
+  sceneryOwned |= 1UL << b;
   save();
   return true;
 }
@@ -3570,6 +3585,7 @@ void Pet::save() {
   prefs.putBool("stpk", starterPick);
   prefs.putUChar("evop", evoPen);
   prefs.putUChar("gmod", gameMode);
+  prefs.putUChar("dlen", dailyCycle);
   prefs.putUInt("dday", dailyDay);
   prefs.putUChar("devo", dailyEvos);
   prefs.putUShort("lvlb", lvlBonus);
@@ -3664,7 +3680,8 @@ void Pet::save() {
   prefs.putUInt("gift", giftDay);
   prefs.putUInt("capd", capDay);
   prefs.putUChar("capn", capSpins);
-  prefs.putUChar("scnO", sceneryOwned);
+  prefs.putUChar("scnO", (uint8_t)(sceneryOwned & 0xFF));
+  prefs.putUShort("scnX", (uint16_t)(sceneryOwned >> 8));
   prefs.putChar("scnP", sceneryPick);
   prefs.putBytes("tly", tally, sizeof(tally));
   prefs.putUInt("cnern", coinsEarned);
@@ -3791,6 +3808,7 @@ void Pet::load() {
   starterPick = prefs.getBool("stpk", false);
   evoPen = prefs.getUChar("evop", 0);
   gameMode = prefs.getUChar("gmod", 0) == 1 ? 1 : 0;
+  dailyCycle = dailyCycleClamp(prefs.getUChar("dlen", 1));
   dailyDay = prefs.getUInt("dday", 0);
   dailyEvos = prefs.getUChar("devo", 0);
   lvlBonus = prefs.getUShort("lvlb", 0);
@@ -3966,7 +3984,7 @@ void Pet::load() {
   giftDay = prefs.getUInt("gift", 0);
   capDay = prefs.getUInt("capd", 0);
   capSpins = prefs.getUChar("capn", 0);
-  sceneryOwned = prefs.getUChar("scnO", 0) & ((1 << SCENERY_COUNT) - 1);
+  sceneryOwned = ((uint32_t)prefs.getUChar("scnO", 0) | ((uint32_t)prefs.getUShort("scnX", 0) << 8)) & ((1UL << SCENERY_COUNT) - 1);
   sceneryPick = prefs.getChar("scnP", -1);
   if (sceneryPick >= SCENERY_COUNT) sceneryPick = -1;
   {

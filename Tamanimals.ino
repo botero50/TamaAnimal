@@ -39,6 +39,7 @@
 #include "save.h"
 #include "pet.h"
 #include "sdmon.h"
+extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPainted)
 #include "rtcbat.h"
 #include "wifisync.h"
 #include "weather.h"
@@ -59,7 +60,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.8.1"
+#define FW_VERSION "1.9.0"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -1244,6 +1245,7 @@ void loop() {
   // Quietly, because the host is still parsing this serial stream.
   if (sdArtDirty) {
     sdArtDirty = false;
+    gPainted.forget();          // a painted scenery may have just arrived
     sdScanRegionArt(false);
   }
 
@@ -1847,8 +1849,12 @@ void handleSerial() {
       return;                        // silent while collecting
     }
     if (!inN) { Serial.println("IMPORT EMPTY"); return; }
-    bool ok = saveImport(in, inN);
-    Serial.println(ok ? "IMPORT OK" : "IMPORT REJECTED");
+    // NVS keeps one page (126 entries) back for tidying up: that part is not room.
+    bool full = false;
+    uint16_t used = 0, total = 0;
+    int32_t room = nvsUsage(&used, &total) && total ? (int32_t)total - used - 126 : -1;
+    bool ok = saveImport(in, inN, &full, room);
+    Serial.println(ok ? "IMPORT OK" : full ? "IMPORT NOSPACE" : "IMPORT REJECTED");
     inN = 0;
     if (ok) { Serial.println("DONE"); delay(100); ESP.restart(); }
   } else if (line == "DEDIC" || line == "DEDICOFF" || line.startsWith("DEDIC ")) {
@@ -1943,6 +1949,17 @@ void handleSerial() {
                     (unsigned long)(r[i].dropTenths % 10), (unsigned long)(th / 10), (unsigned long)(th % 10));
     }
     Serial.printf("POWER hours_left=%d\n", powerHoursLeft(r, batPercent()));
+    Serial.println("DONE");
+  } else if (line == "BATLOG") {
+    // one row a minute, oldest first: minutes ago, raw mV, slow mV, state (0 battery, 1 charging, 2 done, 3 USB idle),
+    // USB, the PMU's own gauge % (never shown), the % shown
+    const int n = batLogCount();
+    Serial.println("BATLOG min_ago,mv,slow_mv,state,usb,pmu_gauge,shown");
+    for (int i = 0; i < n; i++) {
+      uint16_t mv, sl; uint8_t chg, usb, g, sh;
+      if (batLogGet(i, &mv, &sl, &chg, &usb, &g, &sh))
+        Serial.printf("BATLOG %d,%u,%u,%u,%u,%d,%d\n", n - 1 - i, mv, sl, chg, usb, g == 255 ? -1 : g, sh == 255 ? -1 : sh);
+    }
     Serial.println("DONE");
   } else if (line == "STATS") {
     Serial.printf("spec=%d lv=%u food=%u joy=%u ene=%u hyg=%u miss=%u sd=%d mon=%d bat=%d usb=%d rtc=%u\n",
@@ -4330,6 +4347,95 @@ static void graveSpine(int x, int y, bool night) {
 static SprtMon gGhostMon;
 static int16_t gGhostDex = 0;
 
+// ---------- lightning and the painted Terror sceneries (1.9.0) ----------
+PaintedScene gPainted;
+
+// Lightning every 7 to 16 seconds: a white flash over the whole screen for one frame, then a jagged
+// bolt across the sky for a moment. Returns true while the flash is on (the caller draws nothing else).
+static bool drawLightning(uint32_t now, int skyBottom, uint8_t seed) {
+  uint32_t slot = now / 1000;
+  // find the strike this second belongs to: one every 7-16 s, at a time fixed by the seed
+  uint32_t period = 7 + volNoise(seed, 91) % 10;
+  uint32_t n = slot / period;
+  uint32_t at = (n * period + volNoise((int)n + seed, 92) % period) * 1000 + volNoise((int)n, 93) % 1000;
+  if (now < at || now - at > 420) return false;
+  uint32_t t = now - at;
+  if (t < 70) { gfx->fillScreen(C565(0xf4, 0xf2, 0xff)); return true; }   // the flash
+  if (t > 160 && t < 220) return false;                                    // a flicker in the middle of the bolt
+  int x = 60 + volNoise((int)n * 3 + seed, 94) * 346 / 256, y = 0;
+  uint16_t core = C565(0xff, 0xff, 0xff), glow = C565(0xb8, 0xc0, 0xff);
+  int k = 0;
+  while (y < skyBottom) {
+    int nx = x + (int)(volNoise((int)n * 31 + k, 95) % 41) - 20, ny = y + 14 + volNoise((int)n * 17 + k, 96) % 18;
+    if (ny > skyBottom) ny = skyBottom;
+    for (int d = -2; d <= 2; d++) gfx->drawLine(x + d, y, nx + d, ny, abs(d) < 1 ? core : glow);
+    if (volNoise((int)n * 7 + k, 97) % 5 == 0) {                          // a forked branch
+      int bx = nx + ((k & 1) ? 26 : -26), by = ny + 22;
+      gfx->drawLine(nx, ny, bx, by, glow);
+      gfx->drawLine(nx + 1, ny, bx + 1, by, core);
+    }
+    x = nx; y = ny; k++;
+  }
+  return false;
+}
+
+// Mist drifting along the bottom: every other pixel in a few thin bands, so the picture shows through.
+static void drawMist(uint32_t now, int y0, int y1, uint16_t col) {
+  for (int y = y0; y < y1; y += 2) {
+    int band = (y - y0) / 6;
+    int shift = (int)((now / (70 + band * 23)) % 466);
+    int len = 150 + volNoise(band, 98) % 120;
+    for (int r = 0; r < 2; r++) {
+      int start = (r * 233 + shift + volNoise(band, 99) % 200) % 466 - 60;
+      for (int x = start + (y & 2 ? 1 : 0); x < start + len; x += 2)
+        if (x >= 0 && x < 466) gfx->drawPixel(x, y, col);
+    }
+  }
+}
+
+// What each painted scenery adds over its picture: lightning, mist and its colour.
+struct PaintedFx { bool lightning; bool mist; uint16_t mistCol; };
+static const PaintedFx PAINTED_FX[SCENERY_PAINTED_COUNT] = {
+  { true, true, C565(0xb0, 0xb8, 0xd8) },    // haunted house
+  { true, true, C565(0x90, 0xb0, 0x90) },    // cursed woods
+  { false, true, C565(0xe0, 0xb0, 0xf0) },   // dream world
+  { true, false, 0 },                         // asylum
+  { false, true, C565(0xc0, 0xa0, 0xb0) },   // dark circus
+  { true, true, C565(0xa0, 0xa8, 0xc8) },    // castle
+  { true, true, C565(0xc0, 0xd0, 0xe0) },    // lake camp
+  { false, true, C565(0x90, 0xb8, 0x80) },   // swamp
+  { true, true, C565(0xb8, 0xb8, 0xc8) },    // ruined abbey
+  { true, true, C565(0xc8, 0xb8, 0xa0) },    // ghost town
+};
+
+// Its lights: each group of lit pixels goes dim now and then, the way a candle or a bad bulb does.
+static bool lightOff(uint8_t g, uint32_t now) {
+  uint32_t tick = now / 110;
+  int r = volNoise((int)tick + g * 37, 88) % 100;
+  if (g % 3 == 0) return r < 22;                                       // a bad bulb: drops out often
+  if (g % 3 == 1) return volNoise((int)(now / 900) + g * 11, 89) % 7 == 0 && r < 60;   // a candle: now and then
+  return (now / 4000 + g) % 5 == 0 && (now / 120) % 3 == 0;            // a sign that buzzes once in a while
+}
+
+// Draws painted scenery k; false if its picture is not on the card (the caller falls back).
+static bool drawPainted(uint8_t k, uint32_t now) {
+  if (k >= SCENERY_PAINTED_COUNT || !gPainted.load(k)) return false;
+  const PaintedFx &fx = PAINTED_FX[k];
+  if (fx.lightning && drawLightning(now, HORIZON - 40, k)) return true;
+  gfx->draw16bitRGBBitmap((466 - gPainted.w) / 2, 0, gPainted.px, gPainted.w, gPainted.h);
+  int ox = (466 - gPainted.w) / 2;
+  for (uint16_t i = 0; i < gPainted.nRuns; i++) {
+    const SceneRun &r = gPainted.runs[i];
+    if (r.y >= gPainted.h || !lightOff(r.group, now)) continue;
+    const uint16_t *row = gPainted.px + (size_t)r.y * gPainted.w;
+    for (uint16_t j = 0; j < r.n && r.x + j < gPainted.w; j++)
+      gfx->drawPixel(ox + r.x + j, r.y, lerp565(row[r.x + j], C565(0x10, 0x0c, 0x18), 2, 3));
+  }
+  if (fx.mist) drawMist(now, gPainted.h * 64 / 100, gPainted.h * 80 / 100, fx.mistCol);
+  if (fx.lightning) drawLightning(now, HORIZON - 40, k);   // the bolt over the picture
+  return true;
+}
+
 static void drawGraveyard(uint32_t now, bool night, int h, uint16_t top, uint16_t bot, uint16_t soil) {
   auto skyAt = [&](int y) { return lerp565(top, bot, y < 0 ? 0 : y, HORIZON); };
   const int B = HORIZON + 2;
@@ -4614,6 +4720,7 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
     drawSnow(now, night, h, top, bot, soil);
   } else if (biome == BIOME_GRAVEYARD) {  // graveyard
     drawGraveyard(now, night, h, top, bot, soil);
+    if (night) drawLightning(now, HORIZON - 30, 7);   // a storm over it at night (1.9.0)
   } else if (biome == BIOME_MEADOW) {  // meadow
     drawMeadow(now, night, h, top, bot, soil);
   }
@@ -4882,7 +4989,13 @@ void render() {
   // drawScene covers the full 466x466: no fillScreen(BLACK) beforehand so
   // that an overlapping DMA flush never captures half-painted black (anti-flicker)
   if (pet.sceneryPick == SCENERY_ROOM && !pet.ceremony) drawRoom(gNight);
-  else { drawScene(sceneBiome(), millis(), gNight); drawSkyWeather(millis()); }
+  else if (pet.sceneryPick >= SCENERY_PAINTED && !pet.ceremony &&
+           drawPainted((uint8_t)(pet.sceneryPick - SCENERY_PAINTED), millis())) {}   // its own weather: storm, mist
+  else {
+    if (pet.sceneryPick < SCENERY_PAINTED && gPainted.px) gPainted.unload();   // 434 KB of PSRAM back
+    drawScene(pet.sceneryPick >= SCENERY_PAINTED ? BIOME_GRAVEYARD : sceneBiome(), millis(), gNight);   // not on the card yet: the graveyard
+    drawSkyWeather(millis());
+  }
 
   if (pet.ceremony) {
     const DexEntry &d = DEX_TBL[pet.speciesId];
@@ -8888,19 +9001,55 @@ void drawBattery() {
   int pc = batPercent();
   char tbuf[16];
   const char *ts = headerTimeText(tbuf, sizeof(tbuf));
-  const int GAP = 8, BW = 27;       // battery body 24 + 3 terminal
+  int GAP = 8, PCG = 5;
+  const int BW = 27;                // battery body 24 + 3 terminal
+  const int TGAP = 12;              // between the temperature and the clock
+  char pcs[8] = "";                 // the percentage, right of the icon
   int tw = ts ? uiTextWidth(UIF_SMALL, ts) : 0;
-  int total = tw + (ts && pc >= 0 ? GAP : 0) + (pc >= 0 ? BW : 0);
+  char tc[8] = "";                  // the temperature outside, left of the clock (the menu is on the right)
+  int deg = 0, tcw = 0;
+  const bool wx = weatherShown(millis()) != WX_NONE;
+  if (wx) deg = (int)weatherLast().tempC;
+  // The row must fit between the left edge (the watch's coin pill, the round edge on the board) and
+  // the menu icon. A tight row gives up the % sign first, then some spacing, then the temperature's
+  // unit, and last the number itself: the icon alone is how it always was.
+#ifdef TP_WATCH_LAYOUT
+  const int ROW_L = 154, ROW_R = 360;
+#else
+  const int ROW_L = 126, ROW_R = 307;
+#endif
+  int pcw = 0, total = 0, x0 = CX;
+  for (int step = 0; step < 5; step++) {   // 3: the temperature loses its unit; 4: no number at all
+    GAP = step == 2 || step == 3 ? 6 : 8; PCG = step == 2 || step == 3 ? 3 : 5;
+    if (wx) {
+      snprintf(tc, sizeof(tc), step >= 3 ? "%d" : "%dC", deg);
+      tcw = uiTextWidth(UIF_SMALL, tc) + TGAP;
+    }
+    pcs[0] = 0;
+    if (pc >= 0 && step < 4) snprintf(pcs, sizeof(pcs), step ? "%d" : "%d%%", pc);
+    pcw = pcs[0] ? uiTextWidth(UIF_SMALL, pcs) : 0;
+    total = tw + (ts && pc >= 0 ? GAP : 0) + (pc >= 0 ? BW + (pcs[0] ? PCG + pcw : 0) : 0);
+#ifdef TP_WATCH_LAYOUT
+    // the watch: the time stays centred on the glass, the battery and its number hang to the right
+    x0 = CX - tw / 2;
+    if (x0 < ROW_L + tcw) x0 = ROW_L + tcw;
+    if (x0 + total <= ROW_R) break;
+#else
+    if (tcw + total <= ROW_R - ROW_L) break;
+#endif
+  }
   if (!total) return;               // no clock and no battery
-  int x0 = CX - total / 2;
+#ifndef TP_WATCH_LAYOUT
+  x0 = CX - total / 2;
+  {
+    const int lo = ROW_L + tcw, hi = ROW_R - total;
+    if (lo <= hi) { if (x0 < lo) x0 = lo; if (x0 > hi) x0 = hi; }
+  }
+#endif
   if (ts) {
     uiText(UIF_SMALL, x0, 19 + 14, ts, inkColor(), 0);
   }
-  if (weatherShown(millis()) != WX_NONE) {   // the temperature outside, left of the clock (the menu is on the right)
-    char tc[8];
-    snprintf(tc, sizeof(tc), "%dC", (int)weatherLast().tempC);
-    uiText(UIF_SMALL, x0 - 12, 19 + 14, tc, inkColor(), 2);
-  }
+  if (tc[0]) uiText(UIF_SMALL, x0 - TGAP, 19 + 14, tc, inkColor(), 2);
   if (pc < 0) return;               // no battery connected
   int x = x0 + tw + (ts ? GAP : 0), y = 22, w = 24, h = 11;
   bool charging = batCharging();
@@ -8920,6 +9069,7 @@ void drawBattery() {
     int fw = (w - 4) * pc / 100;
     if (fw > 0) gfx->fillRect(x + 2, y + 2, fw, h - 4, col);
   }
+  if (pcs[0]) uiText(UIF_SMALL, x + BW + PCG, 19 + 14, pcs, inkColor(), 0);
 }
 
 // Edge hints for the two horizontal swipes off the main screen: right opens the
@@ -9974,6 +10124,7 @@ void drawAvatar(uint8_t which, int x, int y, int s) {
 #define EAT_BITES 4
 void drawEatFood() {
   if (!pet.eating()) return;
+  if (sprt.loaded && sprt.ownFood && sprt.has(SPRT_EAT)) return;   // its own painted bowl: no berry on top
   static const char *const *const ICONS[4] = { SPR_ICON_FOOD, SPR_ICON_BERRY_B,
                                                SPR_ICON_BERRY_G, SPR_ICON_CANDY };
   // 0-3 the free ones; 10 + FoodId a serving from the bag
@@ -11636,7 +11787,9 @@ static StrId furnName(uint8_t f) {
   return T_[f % FURN_COUNT];
 }
 static StrId sceneryName(uint8_t b) {   // in biome order
-  static const StrId T_[SCENERY_COUNT] = { S_SCN_MEADOW, S_SCN_BEACH, S_SCN_FOREST, S_SCN_VOLCANO, S_SCN_MOUNTAIN, S_SCN_SNOW, S_SCN_GRAVEYARD, S_SCN_ROOM };
+  static const StrId T_[SCENERY_COUNT] = { S_SCN_MEADOW, S_SCN_BEACH, S_SCN_FOREST, S_SCN_VOLCANO, S_SCN_MOUNTAIN, S_SCN_SNOW, S_SCN_GRAVEYARD, S_SCN_ROOM,
+                                           S_SCN_HAUNTED, S_SCN_CURSED, S_SCN_DREAM, S_SCN_ASYLUM, S_SCN_CIRCUS, S_SCN_CASTLE, S_SCN_CAMP,
+                                           S_SCN_SWAMP, S_SCN_ABBEY, S_SCN_GHOSTTOWN };
   return T_[b % SCENERY_COUNT];
 }
 void startBath();
@@ -13885,28 +14038,44 @@ static const char *screenTimeoutName(char *buf, size_t n) {
   return buf;
 }
 
-#define MODE_ROW_Y(i) (126 + (i) * 66)
+#define MODE_ROW_Y 108
+#define MODE_ROW_H 60
+// 0 = Classic (an animal never changes by itself), 1..3 = One a day with that many days each
+static uint8_t modeChoice() { return pet.daily() ? pet.dailyCycle : 0; }
+static const char *modeChoiceName(char *b, size_t n, uint8_t c) {
+  if (c == 0) return T(S_NEVER);
+  if (c == 1) return T(S_MODE_DAY1);
+  snprintf(b, n, T(S_MODE_DAYS_FMT), (int)c);
+  return b;
+}
 void renderModePage() {
   settingsTitle(T(S_MODE_TITLE));
-  for (int i = 0; i < 2; i++) {
-    const bool on = pet.gameMode == i;
-    gfx->fillRoundRect(PAR_ROW_X, MODE_ROW_Y(i), PAR_ROW_W, 56, 14, on ? UI_BAR_OK : UI_WHITE);
-    gfx->drawRoundRect(PAR_ROW_X, MODE_ROW_Y(i), PAR_ROW_W, 56, 14, UI_INK);
-    uiTextFit(UIF_MID, CX, MODE_ROW_Y(i) + 37, T(i ? S_MODE_DAILY : S_MODE_CLASSIC), on ? UI_WHITE : UI_INK, 1, PAR_ROW_W - 24);
-  }
-  if (pet.daily()) {
-    uiTextFit(UIF_SMALL, CX, 280, T(S_MODE_HINT), UI_INK, 1, 320);
-    uiText(UIF_TINY, CX, 304, "8:00  -  14:00  -  20:00", UI_TRACK_TEXT, 1);
+  const uint8_t c = modeChoice();
+  char nb[24];
+  gfx->fillRoundRect(PAR_ROW_X, MODE_ROW_Y, PAR_ROW_W, MODE_ROW_H, 16, UI_WHITE);
+  gfx->drawRoundRect(PAR_ROW_X, MODE_ROW_Y, PAR_ROW_W, MODE_ROW_H, 16, UI_INK);
+  uiTextFit(UIF_SMALL, PAR_ROW_X + 16, MODE_ROW_Y + 38, T(S_MODE_EVERY), UI_INK, 0, 150);
+  uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, MODE_ROW_Y + 40, modeChoiceName(nb, sizeof(nb), c), c ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+  if (c == 0) {
+    uiTextFit(UIF_SMALL, CX, 216, T(S_MODE_CLASSIC_DESC), UI_INK, 1, 320);
+    uiTextFit(UIF_TINY, CX, 244, T(S_MODE_CLASSIC_DESC2), UI_TRACK_TEXT, 1, 320);
+  } else {
+    char hb[64];
+    if (c == 1) snprintf(hb, sizeof(hb), "%s", T(S_MODE_HINT));
+    else snprintf(hb, sizeof(hb), T(S_MODE_HINT_FMT), (int)c);
+    uiTextFit(UIF_SMALL, CX, 216, hb, UI_INK, 1, 320);
+    uiTextFit(UIF_TINY, CX, 244, T(S_MODE_EGG), UI_TRACK_TEXT, 1, 320);
+    if (c == 1) uiText(UIF_TINY, CX, 268, "8:00  -  14:00  -  20:00", UI_TRACK_TEXT, 1);
+    else uiTextFit(UIF_TINY, CX, 268, T(S_MODE_EVOS_LONG), UI_TRACK_TEXT, 1, 320);
   }
 }
 
 void modePageTap(int16_t x, int16_t y) {
-  if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W) return;
-  for (int i = 0; i < 2; i++) {
-    if (y < MODE_ROW_Y(i) || y > MODE_ROW_Y(i) + 56 || pet.gameMode == i) continue;
-    pet.setGameMode((uint8_t)i);
-    sfxPlay(SFX_TAP);
-  }
+  if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W || y < MODE_ROW_Y || y > MODE_ROW_Y + MODE_ROW_H) return;
+  const uint8_t next = (uint8_t)((modeChoice() + 1) % (DAILY_CYCLE_MAX + 1));
+  if (next == 0) pet.setGameMode(0);
+  else { if (!pet.daily()) pet.setGameMode(1); pet.setDailyCycle(next); }
+  sfxPlay(SFX_TAP);
 }
 
 void renderCarePage() {

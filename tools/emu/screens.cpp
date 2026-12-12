@@ -160,7 +160,7 @@ int main(int argc, char **argv) {
   placeScene = 20; pump(2); shot("mine"); placeScene = 0;
   clockOpen = true; settingsPage = 6; pump(2); shot("care_page");
   setLang(LANG_ES); pump(2); shot("care_page_es"); setLang(LANG_EN);
-  settingsPage = 7; pet.setGameMode(1); pump(2); shot("mode_page"); pet.setGameMode(0); clockOpen = false; settingsPage = 0;   // SET_MODE
+  settingsPage = 7; pet.setGameMode(1); pet.setDailyCycle(2); pump(2); shot("mode_page"); pet.setDailyCycle(1); pet.setGameMode(0); clockOpen = false; settingsPage = 0;   // SET_MODE
   {   // the box: 1008 slots, a page row to turn one or ten pages
     extern bool boxOpen; extern uint8_t boxPage;
     for (int i = 0; i < 6; i++) { PartyMon m; m.dex = 1 + i * 7; m.level = 12 + i; party.box[60 + i] = m; }

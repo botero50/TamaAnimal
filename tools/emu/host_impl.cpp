@@ -61,6 +61,7 @@ bool SprtMon::load(int16_t dexNum, bool shiny, uint8_t growth) {
   if (!blob) return false;
   if (size < 7 || memcmp(blob, "TPK2", 4) != 0) { unload(); return false; }
 
+  ownFood = false;
   uint8_t nActs = blob[4];
   memcpy(&palCount, blob + 5, 2);
   if (palCount > 256 || (uint32_t)7 + palCount * 2 > size) { unload(); return false; }
@@ -77,6 +78,7 @@ bool SprtMon::load(int16_t dexNum, bool shiny, uint8_t growth) {
     if (nf > 24) { unload(); return false; }
     uint32_t bytes = (uint32_t)nf * 2 + (uint32_t)w * h * nf;
     if (w == 0 || h == 0 || nf == 0 || q + bytes > end) { unload(); return false; }
+    if (id == SPRT_MARK_OWN_FOOD) ownFood = true;
     if (id >= SPRT_NACTS) { q += bytes; continue; }   // an action from a newer card: skip it (as sdmon.cpp)
     SprtAct &a = acts[id];
     a.w = w; a.h = h; a.frames = nf;
@@ -104,6 +106,34 @@ void SprtMon::unload() {
   for (auto &a : acts) { a.w = a.h = a.frames = a.base = 0; a.data = nullptr; }
   loaded = false;
 }
+
+// The painted sceneries, from the scenery folder next to the sprites (build/scenes) when there is one.
+bool PaintedScene::load(uint8_t k) {
+  if (id == (int8_t)k) return true;
+  if (missing == (int8_t)k) return false;
+  unload();
+  char p[300];
+  snprintf(p, sizeof(p), "%s/../../scenes/scn%02u.bin", g_spriteDir.c_str(), (unsigned)k);
+  uint32_t size = 0;
+  uint8_t *b = slurp(p, &size);
+  if (!b || size < 10 || memcmp(b, "TSCN", 4)) { if (b) free(b); missing = (int8_t)k; return false; }
+  uint16_t ww = b[4] | (b[5] << 8), hh = b[6] | (b[7] << 8), nr = b[8] | (b[9] << 8);
+  size_t rb = (size_t)nr * sizeof(SceneRun), pb = (size_t)ww * hh * 2;
+  if (size < 10 + rb + pb) { free(b); missing = (int8_t)k; return false; }
+  runs = nr ? (SceneRun *)malloc(rb) : nullptr;
+  px = (uint16_t *)malloc(pb);
+  if (nr) memcpy(runs, b + 10, rb);
+  memcpy(px, b + 10 + rb, pb);
+  free(b);
+  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1;
+  return true;
+}
+void PaintedScene::unload() {
+  if (px) free(px);
+  if (runs) free(runs);
+  px = nullptr; runs = nullptr; w = h = nRuns = 0; id = -1;
+}
+void PaintedScene::forget() { missing = -1; }
 
 bool SdThumbs::load() {
   data = slurp(g_spriteDir + "/thumbs.bin", &size);
@@ -152,6 +182,8 @@ int g_emuBatPct = 87;   // tests set it
 int batPercent() { return g_emuBatPct; }
 int batSmoothMv() { return 3950; }
 bool batCharging() { return false; }
+int batLogCount() { return 0; }
+bool batLogGet(int, uint16_t *, uint16_t *, uint8_t *, uint8_t *, uint8_t *, uint8_t *) { return false; }
 bool g_emuUsb = false;   // tests set it: the standby clock and self-care need USB power
 bool usbPresent() { return g_emuUsb; }
 bool batShouldShutdown() { return false; }

@@ -108,7 +108,8 @@ int main() {
   printf("      gold rate: champion %.2f, average %.2f, hatchling %.2f\n", gc, ga, gb);
   ck(gc > 0.55f, "a trained high-level cheetah wins gold more than half the time");
   ck(gb < 0.25f, "a level-1 cub rarely wins gold");
-  ck(ga > 0.15f && ga < 0.60f, "an average companion wins gold now and then, not always");
+  // 0.65, not 0.60: Terror (1.9.0) added 20 mostly common rivals, and the average moved from about 0.58 to 0.60
+  ck(ga > 0.15f && ga < 0.65f, "an average companion wins gold now and then, not always");
   ck(gc > ga && ga > gb, "strength shows: champion > average > hatchling");
 
   // ---- the pet: who may compete, what an event pays and costs, records, the save

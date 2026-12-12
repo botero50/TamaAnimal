@@ -103,6 +103,23 @@ int main(){
     ck(nvs().count("party") == 1, "a refused import leaves the save alone");
   }
 
+  // --- a save area too full to take it (a board that ran other firmware first).
+  // It used to answer OK, write nothing and boot a fresh egg.
+  {
+    uint16_t need = saveImportEntries(buf, n);
+    ck(need > 40 && need < 600, "the import knows roughly how many entries it takes");
+    auto before = nvs();
+    bool full = false;
+    ck(!saveImport(buf, n, &full, 630 - 504 - 126) && full,
+       "a full save area refuses, and says it is full");    // what the converted board showed
+    ck(nvs() == before, "without writing anything");
+    ck(saveImport(buf, n, &full, need) && !full, "with just enough room it goes through");
+    // A write that is lost anyway (the stats can be off) still turns OK into a refusal.
+    Preferences::writeBudget() = 10;
+    ck(!saveImport(buf, n, &full) && full, "a lost write is reported, not hidden");
+    Preferences::writeBudget() = -1;
+  }
+
   // --- the real thing: wipe everything, restore, and compare
   pet.factoryReset();
   ck(nvs().empty() || nvs().count("party")==0, "the wipe really emptied NVS");

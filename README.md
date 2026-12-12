@@ -2,8 +2,8 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.8.1-8A2BE2)
-![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes-58B868)
+![Firmware](https://img.shields.io/badge/firmware-v1.9.0-8A2BE2)
+![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaAnimal?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaAnimal/stargazers)
@@ -68,14 +68,14 @@ don't have to send the SD packs first, and you can mix, for example HD Africa wi
 |---|---|---|
 | **Look** | 56 px, drawn by code from shapes, with light, shadow and coloured outlines | 112 px, twice the detail, painted |
 | **Poses** | 18 animations, all drawn | Painted walk, happy, eat, sleep, sad, sick and tired poses, plus the 18 animations made from them |
-| **In the installer** | One pack per region: Africa, Asia, Americas, Legends, Memes | Packs of about 30 animals: Africa 1–5, Asia 1–2, Americas 1–4, Legends 1–2 |
+| **In the installer** | One pack per region: Africa, Asia, Americas, Legends, Memes, Terror | Packs of about 30 animals: Africa 1–5, Asia 1–2, Americas 1–4, Legends 1–2, Memes, Terror |
 | **On the card** | 10–57 MB per region, 160 MB for all of them | About 50 MB per pack, 660 MB for all of them |
 | **Download** | The same as on the card | About 3 MB per pack, 38 MB for all of them (the installer unzips them) |
 
 - **For HD, send all the packs of a region.** A region's eggs and wild animals turn on once its
   first, middle and last animals are on the card. Africa, for example, needs HD Africa 1 to 5.
 - **To switch a region back,** send its other look: the SD pack replaces the HD art and the other way round.
-- **The memes are SD only.**
+- **Memes and Terror have HD too** (1.9.0), one pack each.
 - Both looks run on the same firmware, at the same size on the screen.
 
 ## The animals
@@ -111,7 +111,30 @@ A fifth region of **23 Colombian internet memes**, each drawn as a cartoon perso
 and named after the meme rather than the person: La del Metrocable, Par de Catres, El del Tapabocas (wearing it over the eyes),
 El Fuicioso in Nacional's colours, Yensi mi Amor, El Tormento Tuyo, No Sabe Quién Soy, Hombre con
 Hombre, Felicing, Mucho Risa, El de la Volqueta, Los del Guaro and more, with their own rangers from
-the TransMilenio to the stadium.
+the TransMilenio to the stadium. Since 1.9.0 they also come painted in HD.
+
+<p align="center"><img src="docs/memes-hd.png" alt="Some of the memes painted in HD"></p>
+
+## Terror
+
+<p align="center"><img src="docs/terror.png" alt="The Terror characters painted in HD"></p>
+
+A sixth region (1.9.0) of **27 horror characters**, with knives, axes, hooks and cartoon blood: the
+classic monsters of old novels and folk tales (a vampire count, the patchwork monster, the mummy, the
+werewolf, the headless horseman, the witch, the banshee, a grey ghost nun of legend, the ghost in the
+well, the faceless one), and creepy characters of our own (the broken porcelain doll, the circus clown,
+a cursed ventriloquist dummy, a masked man in a yellow raincoat, the nightmare man, a puppet on a
+tricycle, the girl who crawls out of the television). They are our own designs with our own names,
+not characters from any film. The region has its own rangers, from the cemetery to the Head Ranger,
+its own stamps, and both an SD and an HD pack in the installer; its art, SD included, is painted with
+ComfyUI.
+
+<p align="center"><img src="docs/sceneries.png" alt="The ten painted horror sceneries"></p>
+
+The Terror pack also brings **10 painted sceneries** for the shop: a haunted house, cursed woods, the
+dream world, an asylum, a dark circus, a castle, a lake camp, a swamp, a ruined abbey and a ghost
+town. Their windows and lamps flicker, lightning flashes across the sky and mist drifts along the
+ground.
 
 ## Growing up
 
@@ -173,14 +196,45 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
+## Battery percentage and One a day every 1, 2 or 3 days (1.9.0)
+
+| | |
+|:---:|:---:|
+| <img src="docs/screens/home_battery.png" width="240"> | <img src="docs/screens/mode_page.png" width="240"> |
+| The charge next to the battery icon | Settings, Game mode |
+
+- **The battery as a number:** the home screen shows the charge next to the battery icon (for example
+  87%), so you no longer open Settings to see it. When the row is tight it drops the % sign first, then
+  the temperature's C, and last the number. On the watch the time stays centred and the battery sits to
+  its right.
+- **A steadier battery reading:** the percentage no longer comes from the power chip's own gauge, which
+  jumped (100 to 26 on the charger). It is worked out from the battery voltage, cleaned of spikes and
+  load dips, and moves slowly: at most a point every 15 seconds, and it only starts to fall after the
+  voltage has stayed lower for a minute. While charging it never falls and shows 99 at most until the
+  charge is done. It is kept across restarts. The serial command `BATLOG` prints a row a minute for the
+  last 12 hours, and `python tools/battery_log.py file.txt` sums it up.
+- **One a day every 1, 2 or 3 days:** Settings, Game mode now has one row, *Changes every*: Never
+  (Classic), 1 day, 2 days or 3 days (tap to step through them). With 2 or 3 days the animal stays that
+  long, grows up at 14:00 on the first day and at 14:00 on the second, levels up more slowly (so it ends
+  at the same level) and goes to the box at the 8:00 after its last day. Changing it starts a fresh
+  cycle for the one at home; it never sends it away on the spot. The choice is part of **Save my pet**.
+- **Terror, a sixth region,** and **HD memes**: see [Terror](#terror) and [Memes](#memes).
+- **10 painted sceneries** with flickering lights, lightning and mist, in the shop once the Terror pack
+  is on the card. The graveyard gets lightning at night too.
+- **Eating with a bowl:** an animal painted in HD eats from its own bowl, which now stays put for the
+  whole meal instead of blinking in and out, and the bitten berry is no longer drawn on top of it.
+- **A restore that cannot be stored now says so:** on a board that ran other firmware first, that
+  firmware's old settings can fill the save area. Restoring a save used to answer OK, store nothing and
+  start a fresh egg. Now the board checks for room first and answers `IMPORT NOSPACE`, and the installer
+  explains what to do (install with "Erase device" ticked, then restore again).
+- The HD buttons in the installer are shorter (Africa 1, Africa 2...) so they sit side by side.
+
 ## One a day, a box for 1008 and a dedication (1.8.0 and 1.8.1)
 
 | | |
 |:---:|:---:|
-| <img src="docs/screens/mode_page.png" width="240"> | <img src="docs/screens/box.png" width="240"> |
-| Settings, Game mode | The box: 168 pages |
-| <img src="docs/screens/splash_dedication.png" width="240"> | |
-| A dedication (1.8.1) | |
+| <img src="docs/screens/box.png" width="240"> | <img src="docs/screens/splash_dedication.png" width="240"> |
+| The box: 168 pages | A dedication (1.8.1) |
 
 - **One a day** (Settings, Game mode): a new animal hatches by itself every morning at 8:00. It grows
   up at 14:00 and again at 20:00 (tap it as usual; anything not tapped happens before it leaves) and

@@ -7,6 +7,8 @@ Reads, never writes, the Fauna Pals folder:
     game/art/hd/creatures/NNN_{cub,juvenile,adult}.png   one still per stage (all 385)
     game/art/hd/poses/NNN_{stage}_{pose}.png             finished poses, where they exist
 and the poses tools/gen/hd_poses.py paints with ComfyUI, in build/hd-poses (those come first).
+The Memes and Terror regions are not in Fauna Pals: tools/gen/hd_extra.py paints their stills
+(build/hd-stills) and poses with ComfyUI.
 The 18 actions come from the real pose when there is one (walk, sleep, eat, happy, sad,
 sick, tired), else they are made from the still: a bob, a squash, a tint, and a small
 icon over the head (a tear, a Z, a heart...). As ComfyUI paints more poses, run this again.
@@ -16,7 +18,7 @@ Output:
     web/hd/sprites-hd-<region>-<n>.pak.gz      TPAK bundles, gzipped, at most PER_PACK animals each
 
 The firmware scales a sprite by its idle height, so 112 px art is drawn the same size on
-screen as the 56 px art. Memes (386-408) are not in Fauna Pals and keep the normal art.
+screen as the 56 px art.
 """
 import argparse
 import gzip
@@ -32,13 +34,17 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 FAUNA = os.path.normpath(os.path.join(ROOT, '..', 'FaunaPals'))
 OUT_SD = os.path.join(ROOT, 'build', 'sdcard-hd', 'animals')
 OUT_WEB = os.path.join(ROOT, 'web', 'hd')
-REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385)]
+REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385),
+           ('memes', 386, 408), ('terror', 409, 435)]
+LAST = REGIONS[-1][2]
+EXTRA_STILLS = os.path.join(ROOT, 'build', 'hd-stills')      # tools/gen/hd_extra.py: the Memes and Terror
 PER_PACK = 32
 STAGES = (('c', 'cub'), ('j', 'juvenile'), ('p', 'adult'))
 N = 112
 PAD = 22                      # room above the head for a hop or an icon (those actions are taller)
 
-# --- small pixel icons, drawn at 3x so they read at the paintings' size ---
+# --- small pixel icons, drawn at 3x so they read at the paintings' size (2x when made into 56 px SD art) ---
+ICON_SCALE = 3
 K = None
 ICONS = {
     'tear': (['..b..', '.bbb.', 'bbwbb', 'bbbbb', '.bbb.'], {'b': (70, 140, 235), 'w': (220, 240, 255)}),
@@ -57,7 +63,7 @@ def icon(name):
         for x, ch in enumerate(row):
             if ch in pal:
                 im.putpixel((x, y), pal[ch] + (255,))
-    return im.resize((im.width * 3, im.height * 3), Image.NEAREST)
+    return im.resize((im.width * ICON_SCALE, im.height * ICON_SCALE), Image.NEAREST)
 
 
 def solid(im):
@@ -72,12 +78,14 @@ def load(path):
     return solid(Image.open(path).convert('RGBA')) if os.path.exists(path) else None
 
 
-def canvas(h=N):
+def canvas(h=None):
+    h = N if h is None else h   # read N now: gen_sprites sets it to 56 for the SD files
     return Image.new('RGBA', (N, h))
 
 
-def place(src, h=N, dx=0, dy=0):
+def place(src, h=None, dx=0, dy=0):
     """src (N x N) on a canvas h tall, feet kept at the bottom, moved by dx, dy."""
+    h = N if h is None else h
     c = canvas(h)
     c.paste(src, (dx, h - N + dy), src)
     return c
@@ -115,7 +123,8 @@ def head(src):
     return (sum(xs) // len(xs) if xs else (l + r) // 2), t
 
 
-def with_icon(src, name, h=N + PAD, lift=0, dx=0, dy=0):
+def with_icon(src, name, h=None, lift=0, dx=0, dy=0):
+    h = N + PAD if h is None else h
     c = place(src, h, dx, dy)
     hx, ht = head(src)
     ic = icon(name)
@@ -170,7 +179,7 @@ def actions(still, pose, seed):
         ([f.transpose(Image.FLIP_LEFT_RIGHT) for f in walk_r], 150),               # 1 walk left
         (walk_r, 150),                                                             # 2 walk right
         ([with_icon(sl, 'z'), with_icon(sl, 'z', lift=4)], 650),                   # 3 sleep
-        ([eat, S] if eat else [S, squash(S, 3)], 240),                             # 4 eat
+        ([eat, squash(eat, 2)] if eat else [S, squash(S, 3)], 240),                # 4 eat: the bowl stays, the head dips
         ([place(tint(S, (255, 255, 255), 0.55), dx=0), place(S, dx=0)], 180),      # 5 hurt
         ([S, place(S, dx=3), place(S, dx=1)], 130),                                # 6 attack
         ([happy or squash(S, 0), S], 320),                                         # 7 pose
@@ -190,7 +199,7 @@ def actions(still, pose, seed):
     return acts
 
 
-def tpk2(acts):
+def tpk2(acts, own_food=False):
     frames = [f for fr, _ in acts for f in fr]
     colors = {}
     for f in frames:
@@ -215,24 +224,27 @@ def tpk2(acts):
         pal = sorted(colors)
         idx = {c: i for i, c in enumerate(pal)}
         near = idx.__getitem__
-    out = bytearray(b'TPK2') + bytes([len(acts)]) + struct.pack('<H', len(pal))
+    out = bytearray(b'TPK2') + bytes([len(acts) + (1 if own_food else 0)]) + struct.pack('<H', len(pal))
     out += struct.pack(f'<{len(pal)}H', *[((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3) for r, g, b in pal])
     for act, (fr, ms) in enumerate(acts):
         out += bytes((act, N, fr[0].height, len(fr))) + struct.pack('<H', ms) * len(fr)
         for f in fr:
             assert f.size == (N, fr[0].height), (act, f.size)
             out += bytes(near(c[:3]) if c[3] else 0xFF for c in f.get_flattened_data())
+    if own_food:      # the marker (sdmon.h SPRT_MARK_OWN_FOOD): the eat frames hold their own bowl
+        out += bytes((200, 1, 1, 1)) + struct.pack('<H', 1000) + bytes((0xFF,))
     return bytes(out)
 
 
 def build(num, stage, fauna):
-    still = load(os.path.join(fauna, 'game', 'art', 'hd', 'creatures', f'{num:03d}_{stage}.png'))
+    still = (load(os.path.join(fauna, 'game', 'art', 'hd', 'creatures', f'{num:03d}_{stage}.png'))
+             or load(os.path.join(EXTRA_STILLS, f'{num:03d}_{stage}.png')))
     if still is None:
         return None
     # the poses tools/gen/hd_poses.py painted (and copied from Fauna Pals), else Fauna Pals' chosen ones
     pose = lambda p: (load(os.path.join(ROOT, 'build', 'hd-poses', f'{num:03d}_{stage}_{p}.png'))
                       or load(os.path.join(fauna, 'game', 'art', 'hd', 'poses', f'{num:03d}_{stage}_{p}.png')))
-    return tpk2(actions(still, pose, num))
+    return tpk2(actions(still, pose, num), own_food=pose('eat') is not None)
 
 
 def write_pak(path, entries):
@@ -271,7 +283,7 @@ def main():
     args = ap.parse_args()
     os.makedirs(OUT_SD, exist_ok=True)
     only = [int(x) for x in args.only.split(',')] if args.only else None
-    nums = only or range(1, 386)
+    nums = only or range(1, LAST + 1)
     files = {}
     if args.repack:
         files = {f: open(os.path.join(OUT_SD, f), 'rb').read() for f in os.listdir(OUT_SD) if f.endswith('.bin')}
@@ -302,6 +314,9 @@ def main():
             entries = [('animals/thumbs.bin', thumbs)] + [
                 ('animals/' + f'{pre}{i:03d}.bin', files[f'{pre}{i:03d}.bin'])
                 for i in part for pre, _ in STAGES if f'{pre}{i:03d}.bin' in files]
+            if region == 'terror' and k == 0:
+                import gen_sprites
+                entries += gen_sprites.scenes()      # the painted sceneries go with Terror in both looks
             name = f'sprites-hd-{region}-{k + 1}.pak.gz'
             raw = write_pak(os.path.join(OUT_WEB, name), entries)
             gz = os.path.getsize(os.path.join(OUT_WEB, name))

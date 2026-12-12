@@ -219,8 +219,12 @@ enum PrizeResult : uint8_t { PRZ_OK = 0, PRZ_NO_TICKETS, PRZ_OWNED, PRZ_FULL };
 enum CapsuleResult : uint8_t { CAP_NO_COINS = 0, CAP_LIMIT, CAP_HAT, CAP_DECOR, CAP_FOOD, CAP_SOAP, CAP_SEED, CAP_COINS };
 // Scenery: the main screen's backdrop. The creature's own biome is free; the
 // others are bought once and picked from the bag. A bit per biome (0..6).
-#define SCENERY_COUNT 8
+#define SCENERY_COUNT 18
 #define SCENERY_ROOM 7           // not a biome: the creature's own room, always owned
+// 8..17: the painted Terror sceneries (1.9.0), pictures on the card (/animals/scnNN.bin) that come
+// with the Terror pack, with flickering lights, lightning and fog drawn over them
+#define SCENERY_PAINTED 8
+#define SCENERY_PAINTED_COUNT 10
 // The room's furniture: wall pieces hang in two spots, floor pieces stand in two
 // spots at the back, the rug lies under the creature, wallpapers recolour the wall.
 // Append at the END: a bit each in NVS.
@@ -704,10 +708,10 @@ public:
   uint16_t capWhat = 0;         // what the last capsule gave: the item id, or the coins
   CapsuleResult spinCapsule(bool paid = true);   // paid=false: a prize spin, no coins and no daily limit
   uint8_t capsulesLeft() const { return capDay == today() ? (capSpins < CAPSULES_PER_DAY ? CAPSULES_PER_DAY - capSpins : 0) : CAPSULES_PER_DAY; }
-  uint8_t sceneryOwned = 0;     // bit per biome
+  uint32_t sceneryOwned = 0;    // bit per scenery: "scnO" holds 0-7, "scnX" 8-23
   int8_t sceneryPick = -1;      // the backdrop chosen, -1 = the creature's own
   static uint16_t sceneryPrice(uint8_t b);
-  bool ownsScenery(uint8_t b) const { return b == SCENERY_ROOM || (b < SCENERY_COUNT && (sceneryOwned & (1 << b))); }
+  bool ownsScenery(uint8_t b) const { return b == SCENERY_ROOM || (b < SCENERY_COUNT && (sceneryOwned & (1UL << b))); }
   // the room (phase 13)
   uint16_t furnOwned = 0;       // bit per FurnId
   int8_t furnWallL = -1, furnWallR = -1, furnBackL = -1, furnBackR = -1;
@@ -1115,12 +1119,14 @@ public:
   // "One a day" (daily.h). dailyStep() is called by the screen when nothing is in the way: it keeps the
   // day's level up, and at 8:00 sends the companion to the box and hatches the next one (true then).
   uint8_t gameMode = 0;        // 0 classic, 1 one a day
-  uint32_t dailyDay = 0;       // the day the companion belongs to, 0 = not set
+  uint8_t dailyCycle = 1;      // a new animal every 1, 2 or 3 days
+  uint32_t dailyDay = 0;       // the first day of the companion's cycle, 0 = not set
   uint8_t dailyEvos = 0;       // evolutions done today
   uint16_t lvlBonus = 0;       // levels on top of its age, from one-a-day mode
   bool endedToBox = false;     // endedMon goes to the box, not into the team
   bool daily() const { return gameMode == 1; }
   void setGameMode(uint8_t m);
+  void setDailyCycle(uint8_t days);  // 1..3; restarts the cycle of the one at home
   // a next form to reach: another species, or (for most animals) the next growth stage
   bool canChangeForm() const { return DEX_TBL[speciesId].evolvesTo != 0 || growth < GROW_ADULT; }
   bool dailyStep();

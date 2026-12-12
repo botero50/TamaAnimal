@@ -18,6 +18,8 @@ ANIMALS = json.load(open(os.path.join(HERE, 'animals.json')))
 ANIMALS += json.load(open(os.path.join(HERE, 'legends.json'), encoding='utf-8'))
 # the Memes region (386-408): Colombian internet culture, as animals, under the memes' own nicknames
 ANIMALS += json.load(open(os.path.join(HERE, 'memes.json'), encoding='utf-8'))
+# the Terror region (409-435): classic monsters, folk horror and original creepy characters, all our own designs
+ANIMALS += json.load(open(os.path.join(HERE, 'horror.json'), encoding='utf-8'))   # the Terror region (409-435)
 assert [a['id'] for a in ANIMALS] == list(range(1, len(ANIMALS) + 1))
 # SPIRIT came with the legends; it is last so every older type keeps its number in saves.
 TYPES = ['STRENGTH', 'SPEED', 'AGILITY', 'INTELLIGENCE', 'FLIGHT', 'SWIM', 'DIG', 'HIDE', 'VENOM', 'ARMOR', 'SIZE', 'SOUND', 'PACK', 'SPIRIT']
@@ -119,7 +121,8 @@ PROFILE = {
 TOTAL = {1: 290, 2: 390, 3: 470, 4: 560}
 REGIONS = [('AFRICA', 1, 145, [1, 2, 3]), ('ASIA', 146, 200, [146, 147, 171]), ('AMERICAS', 201, 325, [201, 202, 205]),
            ('LEGENDS', 326, 385, [340, 345, 357]),     # the golden frog, the carnival bull, the hummingbird
-           ('MEMES', 386, 408, [389, 390, 403])]       # El Fuicioso, Yensi mi Amor, Dona Mechas
+           ('MEMES', 386, 408, [389, 390, 403]),      # El Fuicioso, Yensi mi Amor, Dona Mechas
+           ('TERROR', 409, 435, [418, 419, 423])]     # the zombie, the bedsheet ghost, the pumpkin
 ALL_STARTERS = [1, 2, 3, 146, 147, 171, 201, 202, 205]
 CLASSIC = [1, 2, 3, 201, 146]
 
@@ -307,6 +310,11 @@ ROSTER = {
               ('YULY', 'EL RETEN', 'HIDE', 4, 40), ('BRAYAN', 'EL ESTADIO', 'STRENGTH', 5, 44), ('KAREN', 'SUMMIT', 'SPEED', 5, 50),
               ('STIVEN', 'SUMMIT', 'SOUND', 5, 52), ('DAYANA', 'SUMMIT', 'AGILITY', 5, 53), ('ALIRIO', 'SUMMIT', 'INTELLIGENCE', 5, 55),
               ('PILAR', 'HEAD RANGER', 'FLIGHT', 6, 60)],
+    'TERROR': [('VICTOR', 'EL CEMENTERIO', 'SPIRIT', 2, 13), ('ELVIRA', 'LA MANSION', 'HIDE', 3, 18), ('IGOR', 'EL CASTILLO', 'STRENGTH', 3, 23),
+               ('MORTICIA', 'EL PANTANO', 'VENOM', 3, 27), ('RENFIELD', 'LA CRIPTA', 'FLIGHT', 4, 32), ('LENORE', 'EL BOSQUE', 'SOUND', 4, 36),
+               ('EDGAR', 'EL FARO', 'INTELLIGENCE', 4, 41), ('MINA', 'LA ABADIA', 'SPIRIT', 5, 45), ('VLAD', 'SUMMIT', 'SPEED', 5, 51),
+               ('CARMILLA', 'SUMMIT', 'ARMOR', 5, 53), ('ICHABOD', 'SUMMIT', 'AGILITY', 5, 54), ('SALEM', 'SUMMIT', 'PACK', 5, 56),
+               ('MARY', 'HEAD RANGER', 'SPIRIT', 6, 61)],
 }
 
 

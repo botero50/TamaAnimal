@@ -1,0 +1,551 @@
+[
+{
+"id": 409,
+"name": "LA MUNECA ROTA",
+"arch": "person",
+"rarity": 3,
+"biome": 2,
+"type1": "HIDE",
+"type2": "SPIRIT",
+"culture": "Horror",
+"look": {
+"skin": "w",
+"hair": "c",
+"style": "long",
+"col": "w",
+"pants": "w",
+"dress": true,
+"belly": "w",
+"mark": "p",
+"dark": "k"
+},
+"hd": "an original creepy antique porcelain doll girl with a cracked white porcelain face, glassy dark eyes, messy light brown curls, a faded cream lace dress with a pink bow, with dark blood tears running from her cracked eyes and a small bloody kitchen knife in one hand"
+},
+{
+"id": 410,
+"name": "LA MONJA GRIS",
+"arch": "spirit",
+"rarity": 4,
+"biome": 4,
+"type1": "SPIRIT",
+"type2": "SOUND",
+"culture": "Horror",
+"look": {
+"col": "s",
+"dark": "S",
+"belly": "w",
+"mark": "S",
+"face": "w"
+},
+"hd": "a sad translucent grey ghost of an old nun from a legend, in a long grey habit and veil, holding a small lantern, glowing pale blue, with black eyes that weep blood and long bony fingers, eerie and frightening"
+},
+{
+"id": 411,
+"name": "EL CONDE",
+"arch": "person",
+"rarity": 4,
+"biome": 4,
+"type1": "SPIRIT",
+"type2": "INTELLIGENCE",
+"culture": "Horror",
+"look": {
+"skin": "s",
+"hair": "k",
+"style": "slick",
+"col": "k",
+"pants": "k",
+"vest": "R",
+"belly": "k",
+"mark": "k",
+"dark": "k"
+},
+"hd": "an original cartoon vampire count with pale grey skin, slicked black hair, small fangs, a black suit with a high-collared black cape lined in red, with blood dripping from his fangs and his mouth"
+},
+{
+"id": 412,
+"name": "EL COSIDO",
+"arch": "person",
+"rarity": 3,
+"biome": 3,
+"type1": "STRENGTH",
+"type2": "SIZE",
+"culture": "Horror",
+"look": {
+"skin": "t",
+"hair": "k",
+"style": "short",
+"col": "C",
+"pants": "k",
+"belly": "C",
+"mark": "C",
+"dark": "k"
+},
+"hd": "a big gentle patchwork monster stitched together, pale green skin with visible stitches, messy black hair, a too-small brown coat, inspired by the classic novel, holding a big rusty iron pipe, scars and dried blood on his stitches"
+},
+{
+"id": 413,
+"name": "LA MOMIA",
+"arch": "person",
+"rarity": 2,
+"biome": 1,
+"type1": "ARMOR",
+"type2": "SPIRIT",
+"culture": "Horror",
+"look": {
+"skin": "y",
+"hair": "y",
+"style": "bald",
+"col": "y",
+"pants": "y",
+"belly": "y",
+"mark": "Y",
+"dark": "k"
+},
+"hd": "a cute ancient mummy wrapped in old cream-coloured bandages with loose ends, two glowing eyes peeking out, with dark red stains on the old bandages and clawed hands reaching out"
+},
+{
+"id": 414,
+"name": "EL LOBISON",
+"arch": "dog",
+"rarity": 3,
+"biome": 2,
+"type1": "STRENGTH",
+"type2": "PACK",
+"culture": "Horror",
+"look": {
+"col": "C",
+"dark": "k",
+"belly": "c",
+"mark": "k",
+"ear": "point",
+"eyecol": "f"
+},
+"hd": "a shaggy brown werewolf standing on two legs, torn shirt, yellow eyes, big claws, howling at the moon, with bloody fangs and blood on its sharp claws"
+},
+{
+"id": 415,
+"name": "EL JINETE",
+"arch": "person",
+"rarity": 4,
+"biome": 2,
+"type1": "SPEED",
+"type2": "SPIRIT",
+"culture": "Horror",
+"look": {
+"skin": "k",
+"hair": "k",
+"style": "bald",
+"col": "k",
+"pants": "k",
+"vest": "C",
+"belly": "k",
+"mark": "k",
+"dark": "k"
+},
+"hd": "the headless horseman of the old legend: a man in an old dark colonial coat and boots with no head, holding a glowing carved pumpkin, holding a long sword stained with blood in one hand and the glowing pumpkin in the other"
+},
+{
+"id": 416,
+"name": "LA BRUJA",
+"arch": "person",
+"rarity": 2,
+"biome": 2,
+"type1": "INTELLIGENCE",
+"type2": "VENOM",
+"culture": "Horror",
+"look": {
+"skin": "g",
+"hair": "k",
+"style": "long",
+"col": "L",
+"pants": "k",
+"dress": true,
+"hat": "wide",
+"haty": -6,
+"belly": "L",
+"mark": "L",
+"dark": "k"
+},
+"hd": "a cartoon witch with green skin, long black hair, a tall pointed black hat and a purple dress, holding a broom, stirring a bubbling green cauldron, holding a crooked wand, an evil grin"
+},
+{
+"id": 417,
+"name": "EL ESPANTAPAJAROS",
+"arch": "person",
+"rarity": 1,
+"biome": 0,
+"type1": "HIDE",
+"type2": "FLIGHT",
+"culture": "Horror",
+"look": {
+"skin": "c",
+"hair": "f",
+"style": "big",
+"col": "C",
+"pants": "N",
+"hat": "straw",
+"haty": -6,
+"belly": "C",
+"mark": "f",
+"dark": "k"
+},
+"hd": "a creepy scarecrow with a stitched burlap sack face, straw sticking out of its sleeves, a patched brown shirt and a straw hat, holding a rusty sickle, with red glowing eyes in the sack face"
+},
+{
+"id": 418,
+"name": "EL ZOMBI",
+"arch": "person",
+"rarity": 1,
+"biome": 0,
+"type1": "STRENGTH",
+"type2": "VENOM",
+"culture": "Horror",
+"look": {
+"skin": "t",
+"hair": "C",
+"style": "short",
+"col": "b",
+"pants": "N",
+"belly": "b",
+"mark": "b",
+"dark": "k"
+},
+"hd": "a goofy cartoon zombie with grey-green skin, messy hair, a torn blue shirt and ripped trousers, arms stretched forward, with blood around its mouth and on its torn clothes"
+},
+{
+"id": 419,
+"name": "LA SABANA",
+"arch": "spirit",
+"rarity": 1,
+"biome": 0,
+"type1": "SPIRIT",
+"type2": "HIDE",
+"culture": "Horror",
+"look": {
+"col": "w",
+"dark": "s",
+"belly": "w",
+"mark": "s",
+"face": "w"
+},
+"hd": "a classic bedsheet ghost: a white sheet with two dark eye holes, floating, with red glowing eyes in the dark eye holes"
+},
+{
+"id": 420,
+"name": "EL PAYASO",
+"arch": "person",
+"rarity": 3,
+"biome": 0,
+"type1": "SOUND",
+"type2": "AGILITY",
+"culture": "Horror",
+"look": {
+"skin": "w",
+"hair": "o",
+"style": "big",
+"col": "g",
+"pants": "p",
+"stripes": "f",
+"belly": "g",
+"mark": "r",
+"dark": "k"
+},
+"hd": "an original creepy circus clown with white face paint, a red nose, wild orange hair, a green and yellow striped suit, holding a single balloon, with sharp teeth in a bloody grin, holding a small hatchet behind its back"
+},
+{
+"id": 421,
+"name": "EL VAMPIRITO",
+"arch": "bat",
+"rarity": 1,
+"biome": 3,
+"type1": "FLIGHT",
+"type2": "VENOM",
+"culture": "Horror",
+"look": {
+"col": "k",
+"dark": "S",
+"belly": "S",
+"mark": "R",
+"eyecol": "r"
+},
+"hd": "a small black vampire bat with red eyes and tiny fangs, with blood on its fangs"
+},
+{
+"id": 422,
+"name": "LA TEJEDORA",
+"arch": "spider",
+"rarity": 2,
+"biome": 2,
+"type1": "VENOM",
+"type2": "HIDE",
+"culture": "Horror",
+"look": {
+"col": "k",
+"dark": "S",
+"belly": "R",
+"mark": "R"
+},
+"hd": "a giant black spider with a red hourglass mark and many shiny eyes, with a web holding a small bloody bone"
+},
+{
+"id": 423,
+"name": "LA CALABAZA",
+"arch": "wisp",
+"rarity": 1,
+"biome": 0,
+"type1": "SPIRIT",
+"type2": "SPEED",
+"culture": "Horror",
+"look": {
+"col": "o",
+"dark": "O",
+"belly": "f",
+"mark": "C"
+},
+"hd": "a living jack-o-lantern pumpkin with a carved grinning face glowing from inside, small vine arms, with a cruel jagged grin and dripping orange glow"
+},
+{
+"id": 424,
+"name": "EL GOLEM",
+"arch": "person",
+"rarity": 3,
+"biome": 3,
+"type1": "ARMOR",
+"type2": "STRENGTH",
+"culture": "Horror",
+"look": {
+"skin": "C",
+"hair": "C",
+"style": "bald",
+"col": "C",
+"pants": "C",
+"belly": "c",
+"mark": "C",
+"dark": "k"
+},
+"hd": "a big clay golem made of brown mud and stone with glowing symbols on its forehead, with red glowing cracks across its body, holding a big stone club"
+},
+{
+"id": 425,
+"name": "LA PLANIDERA",
+"arch": "spirit",
+"rarity": 2,
+"biome": 1,
+"type1": "SOUND",
+"type2": "SPIRIT",
+"culture": "Horror",
+"look": {
+"col": "l",
+"dark": "L",
+"belly": "w",
+"mark": "L",
+"face": "w"
+},
+"hd": "a wailing banshee spirit of Irish legend, a pale ghostly woman with long flowing white hair and a tattered pale blue gown, screaming with its mouth wide open"
+},
+{
+"id": 426,
+"name": "EL ESQUELETO",
+"arch": "person",
+"rarity": 1,
+"biome": 4,
+"type1": "AGILITY",
+"type2": "ARMOR",
+"culture": "Horror",
+"look": {
+"skin": "w",
+"hair": "w",
+"style": "bald",
+"col": "w",
+"pants": "w",
+"belly": "w",
+"mark": "s",
+"dark": "k"
+},
+"hd": "a friendly cartoon skeleton with white bones, dancing, holding a long scythe"
+},
+{
+"id": 427,
+"name": "EL CUERVO",
+"arch": "bird",
+"rarity": 2,
+"biome": 2,
+"type1": "FLIGHT",
+"type2": "INTELLIGENCE",
+"culture": "Horror",
+"look": {
+"col": "k",
+"dark": "S",
+"belly": "S",
+"mark": "S",
+"beakcol": "S",
+"leg_col": "S",
+"eyecol": "r"
+},
+"hd": "a black raven with glossy feathers and glowing red eyes, with a drop of blood on its beak"
+},
+{
+"id": 428,
+"name": "EL GATO NEGRO",
+"arch": "cat",
+"rarity": 1,
+"biome": 2,
+"type1": "AGILITY",
+"type2": "HIDE",
+"culture": "Horror",
+"look": {
+"col": "k",
+"dark": "S",
+"belly": "S",
+"mark": "k",
+"eyecol": "f",
+"ear": "point"
+},
+"hd": "a black cat with an arched back and glowing yellow eyes, hissing, with bloody claw scratches beside it"
+},
+{
+"id": 429,
+"name": "EL MUNECO MALDITO",
+"arch": "person",
+"rarity": 3,
+"biome": 2,
+"type1": "SOUND",
+"type2": "HIDE",
+"culture": "Horror",
+"look": {
+"skin": "y",
+"hair": "C",
+"style": "slick",
+"col": "R",
+"pants": "k",
+"tie": "k",
+"grin": true,
+"belly": "R",
+"mark": "R",
+"dark": "k"
+},
+"hd": "an original creepy wooden ventriloquist dummy boy with a hinged jaw, painted rosy cheeks, painted arched eyebrows, slicked brown hair, a little red suit jacket with a black bow tie, an unsettling wide painted grin, holding a small bloody kitchen knife"
+},
+{
+"id": 430,
+"name": "EL ENMASCARADO",
+"arch": "person",
+"rarity": 4,
+"biome": 4,
+"type1": "HIDE",
+"type2": "STRENGTH",
+"culture": "Horror",
+"look": {
+"skin": "w",
+"hair": "k",
+"style": "bald",
+"col": "f",
+"pants": "N",
+"belly": "f",
+"mark": "Y",
+"dark": "k"
+},
+"hd": "an original silent masked stranger in a long yellow rain coat with the hood up and rubber boots, wearing a plain smooth white mask with two small eye holes, holding an old lantern, with an iron hook instead of one hand, the hook stained with blood"
+},
+{
+"id": 431,
+"name": "EL PESADILLAS",
+"arch": "person",
+"rarity": 4,
+"biome": 0,
+"type1": "SPIRIT",
+"type2": "INTELLIGENCE",
+"culture": "Horror",
+"look": {
+"skin": "s",
+"hair": "k",
+"style": "short",
+"col": "g",
+"pants": "L",
+"stripes": "L",
+"belly": "g",
+"mark": "L",
+"dark": "k"
+},
+"hd": "an original sleepwalking nightmare phantom with grey skin and dark rings under its eyes, in green and purple striped pajamas and a long floppy nightcap, very long thin fingernails, floating in its sleep, with blood on its long blade-like fingernails"
+},
+{
+"id": 432,
+"name": "OKIKU",
+"arch": "spirit",
+"rarity": 3,
+"biome": 1,
+"type1": "SPIRIT",
+"type2": "SWIM",
+"culture": "Horror",
+"look": {
+"col": "w",
+"dark": "s",
+"belly": "w",
+"mark": "k",
+"face": "w"
+},
+"hd": "Okiku, the ghost of the old Japanese folk tale of the well: a pale ghost girl with very long straight black hair hiding her face, in a plain white kimono, rising from an old stone well, with wet hair and blood dripping from her hidden face"
+},
+{
+"id": 433,
+"name": "NOPPERABO",
+"arch": "person",
+"rarity": 3,
+"biome": 2,
+"type1": "HIDE",
+"type2": "SPIRIT",
+"culture": "Horror",
+"look": {
+"skin": "y",
+"hair": "k",
+"style": "slick",
+"col": "N",
+"pants": "N",
+"belly": "N",
+"mark": "N",
+"dark": "k"
+},
+"hd": "a Noppera-bo from Japanese folklore: a ghost who looks like a polite person in a dark blue kimono, but whose face is completely smooth and blank, with no eyes, nose or mouth, with blood on its kimono sleeves"
+},
+{
+"id": 434,
+"name": "EL TITERE",
+"arch": "person",
+"rarity": 2,
+"biome": 0,
+"type1": "AGILITY",
+"type2": "SOUND",
+"culture": "Horror",
+"look": {
+"skin": "w",
+"hair": "k",
+"style": "short",
+"col": "k",
+"pants": "k",
+"vest": "r",
+"belly": "k",
+"mark": "r",
+"dark": "k"
+},
+"hd": "an original old wooden string marionette hanging from its strings and wooden control bar, with a white painted face, round red painted cheeks, a black and red jester-like suit and jointed wooden limbs, holding a pair of big bloody scissors"
+},
+{
+"id": 435,
+"name": "LA DEL TELEVISOR",
+"arch": "spirit",
+"rarity": 4,
+"biome": 0,
+"type1": "SPIRIT",
+"type2": "INTELLIGENCE",
+"culture": "Horror",
+"look": {
+"col": "b",
+"dark": "k",
+"belly": "w",
+"mark": "k",
+"face": "w"
+},
+"hd": "an original little ghost girl with very long straight black hair over her face and a pale blue pajama, climbing out of the screen of a small old box television full of grey static, with one pale bloody hand reaching out of the screen"
+}
+]

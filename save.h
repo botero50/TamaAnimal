@@ -43,7 +43,19 @@ size_t saveExport(uint8_t *out, size_t cap);
 // half-applied restore over a good save would be worse than no backup at all.
 // Returns false and changes nothing if the blob is not ours, is the wrong
 // version, or fails its checksum. The caller must reload afterwards.
-bool saveImport(const uint8_t *in, size_t n);
+//
+// noSpace (optional) comes back true when the save area is too full to take
+// the backup. A board that ran other firmware keeps that firmware's settings,
+// and a full area refuses writes without any error of its own, so a restore
+// used to answer OK and come back as a fresh egg. Checked before anything is
+// written; a write that still fails turns the answer into false as well.
+//
+// room is how many NVS entries are free to use (-1: unknown, no check). The
+// firmware passes what nvs_get_stats reports, less the page NVS keeps back.
+bool saveImport(const uint8_t *in, size_t n, bool *noSpace = nullptr, int32_t room = -1);
+
+// How many NVS entries writing this blob takes, roughly (on the safe side).
+uint16_t saveImportEntries(const uint8_t *in, size_t n);
 
 // Roughly what saveExport needs, for sizing a buffer.
 size_t saveExportSize();

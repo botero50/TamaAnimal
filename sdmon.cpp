@@ -53,6 +53,7 @@ bool SprtMon::load(int16_t dexNum, bool shiny, uint8_t growth) {
   f.close();
 
   dex = dexNum;                  // what is actually in here, for the tests
+  ownFood = false;
   uint8_t nActs = blob[4];
   memcpy(&palCount, blob + 5, 2);
   if (palCount > 256 || (uint32_t)7 + palCount * 2 > size) { unload(); return false; }
@@ -71,6 +72,7 @@ bool SprtMon::load(int16_t dexNum, bool shiny, uint8_t growth) {
     // checks that ms[] and the frame data fit in the blob (truncated file)
     uint32_t bytes = (uint32_t)nf * 2 + (uint32_t)w * h * nf;
     if (w == 0 || h == 0 || nf == 0 || p + bytes > end) { unload(); return false; }
+    if (id == SPRT_MARK_OWN_FOOD) ownFood = true;
     if (id >= SPRT_NACTS) { p += bytes; continue; }   // an action from a newer card: skip it
     SprtAct &a = acts[id];
     a.w = w;
@@ -238,6 +240,39 @@ void sdCopyClear() {
     if (SD_MMC.exists(path)) SD_MMC.remove(path);
   }
 }
+
+bool PaintedScene::load(uint8_t k) {
+  if (id == (int8_t)k) return true;
+  if (missing == (int8_t)k) return false;          // looked already: not on the card
+  unload();
+  auto fail = [&](File *f) { if (f) f->close(); unload(); missing = (int8_t)k; return false; };
+  if (!sdReady) { missing = (int8_t)k; return false; }
+  char path[28];
+  snprintf(path, sizeof(path), "/animals/scn%02u.bin", (unsigned)k);
+  File f = SD_MMC.open(path, FILE_READ);
+  if (!f) return fail(nullptr);
+  uint8_t hd[10];
+  if (f.read(hd, 10) != 10 || memcmp(hd, "TSCN", 4)) return fail(&f);
+  uint16_t ww = hd[4] | (hd[5] << 8), hh = hd[6] | (hd[7] << 8), nr = hd[8] | (hd[9] << 8);
+  if (!ww || !hh || ww > 480 || hh > 520 || nr > 4000) return fail(&f);
+  px = (uint16_t *)ps_malloc((size_t)ww * hh * 2);
+  runs = nr ? (SceneRun *)ps_malloc((size_t)nr * sizeof(SceneRun)) : nullptr;
+  if (!px || (nr && !runs)) return fail(&f);
+  size_t rb = (size_t)nr * sizeof(SceneRun), pb = (size_t)ww * hh * 2;
+  if ((rb && (size_t)f.read((uint8_t *)runs, rb) != rb) || (size_t)f.read((uint8_t *)px, pb) != pb) return fail(&f);
+  f.close();
+  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1;
+  return true;
+}
+
+void PaintedScene::unload() {
+  if (px) free(px);
+  if (runs) free(runs);
+  px = nullptr; runs = nullptr; w = h = nRuns = 0;
+  id = -1;
+}
+
+void PaintedScene::forget() { missing = -1; }   // a pack was just sent: look on the card again
 
 bool nvsUsage(uint16_t *used, uint16_t *total) {
   nvs_stats_t st;

@@ -19,6 +19,21 @@ struct SdMon {
   void unload();
 };
 
+// A painted scenery (the Terror sceneries, tools/gen/hd_scenes.py): a full-screen RGB565 picture on
+// the card, /animals/scnNN.bin, plus the runs of pixels that are lights, so they can flicker.
+// "TSCN", u16 w, u16 h, u16 runs, runs x { u16 y, u16 x, u16 n, u8 group, u8 0 }, then w*h pixels.
+struct SceneRun { uint16_t y, x, n; uint8_t group, pad; };
+struct PaintedScene {
+  int8_t id = -1;            // which one is loaded; -1 none
+  int8_t missing = -1;       // looked for this one and it was not on the card
+  uint16_t w = 0, h = 0, nRuns = 0;
+  uint16_t *px = nullptr;    // PSRAM
+  SceneRun *runs = nullptr;
+  bool load(uint8_t k);
+  void unload();
+  void forget();
+};
+
 // actions of the SPRT sprites (TPK2 format)
 enum : uint8_t {
   SPRT_IDLE = 0, SPRT_WALKL, SPRT_WALKR, SPRT_SLEEP, SPRT_EAT, SPRT_HURT,
@@ -27,6 +42,9 @@ enum : uint8_t {
   SPRT_SAD, SPRT_SICK, SPRT_TIRED, SPRT_HUNGRY, SPRT_DIRTY, SPRT_HAPPY,
   SPRT_NACTS
 };
+// Not an action: a 1x1 marker a sprite file carries when its EAT frames show their own food (the HD
+// paintings hold a bowl), so the game does not draw the bitten berry over them. Older firmware skips it.
+#define SPRT_MARK_OWN_FOOD 200
 
 struct SprtAct {
   uint8_t w = 0, h = 0, frames = 0;
@@ -47,6 +65,7 @@ struct SprtMon {
   uint16_t pal[256];
   uint8_t *blob = nullptr;
   SprtAct acts[SPRT_NACTS];
+  bool ownFood = false;      // its EAT frames show the food (SPRT_MARK_OWN_FOOD)
 
   bool load(int16_t dexNum, bool shiny = false, uint8_t growth = 2);   // growth: 0 cub, 1 juvenile, 2 adult
   void unload();

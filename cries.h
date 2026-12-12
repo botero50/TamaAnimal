@@ -371,7 +371,7 @@ static const CryBase CRY_BASE_TBL[CRY_BASES] = {
 };
 
 struct CryMon { uint16_t base; int16_t pitch; uint16_t tempo; };
-#define CRY_DEX 408
+#define CRY_DEX 435
 
 static const CryMon CRY_MON[CRY_DEX] = {
   { 0, 30, 249 },  // 1 LION
@@ -782,4 +782,31 @@ static const CryMon CRY_MON[CRY_DEX] = {
   { 11, 68, 267 },  // 406 LA DE LA TORTURA
   { 11, 97, 272 },  // 407 CHISTE SABATINO
   { 11, 63, 272 },  // 408 PELEA TRANSMILENIO
+  { 11, -26, 324 },  // 409 LA MUNECA ROTA
+  { 14, -45, 256 },  // 410 LA MONJA GRIS
+  { 11, -12, 324 },  // 411 EL CONDE
+  { 11, -3, 275 },  // 412 EL COSIDO
+  { 11, 53, 260 },  // 413 LA MOMIA
+  { 1, -61, 234 },  // 414 EL LOBISON
+  { 11, -86, 298 },  // 415 EL JINETE
+  { 11, -10, 205 },  // 416 LA BRUJA
+  { 11, 41, 262 },  // 417 EL ESPANTAPAJAROS
+  { 11, -5, 292 },  // 418 EL ZOMBI
+  { 14, 62, 312 },  // 419 LA SABANA
+  { 11, 26, 248 },  // 420 EL PAYASO
+  { 15, 43, 303 },  // 421 EL VAMPIRITO
+  { 9, -18, 270 },  // 422 LA TEJEDORA
+  { 14, 51, 303 },  // 423 LA CALABAZA
+  { 11, -36, 255 },  // 424 EL GOLEM
+  { 14, 10, 214 },  // 425 LA PLANIDERA
+  { 11, 84, 324 },  // 426 EL ESQUELETO
+  { 7, 23, 312 },  // 427 EL CUERVO
+  { 0, -5, 281 },  // 428 EL GATO NEGRO
+  { 11, 4, 302 },  // 429 EL MUNECO MALDITO
+  { 11, -125, 259 },  // 430 EL ENMASCARADO
+  { 11, -102, 268 },  // 431 EL PESADILLAS
+  { 14, 3, 298 },  // 432 OKIKU
+  { 11, -24, 323 },  // 433 NOPPERABO
+  { 11, 20, 217 },  // 434 EL TITERE
+  { 14, -97, 203 },  // 435 LA DEL TELEVISOR
 };

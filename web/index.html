@@ -38,7 +38,7 @@
 <body>
 <div class="wrap">
   <h1>🦁 Tamanimals <small id="fwver"></small></h1>
-  <p class="sub">A virtual pet with <span id="dexn">hundreds of</span> real animals from Africa, Asia and the Americas, and the creatures of myth and legend, for the Waveshare ESP32-S3-Touch-AMOLED-1.75 (and, experimental, the 2.06 watch).
+  <p class="sub">A virtual pet with <span id="dexn">hundreds of</span> real animals from Africa, Asia and the Americas, the creatures of myth and legend, Colombian memes and spooky Terror characters, for the Waveshare ESP32-S3-Touch-AMOLED-1.75 (and, experimental, the 2.06 watch).
      Install it from your browser — no Arduino, no drivers.</p>
 
   <p class="unsupported" id="unsupported">
@@ -118,28 +118,31 @@
       <button id="autom" data-region="americas" disabled>⬇️ Americas (125 animals, ~49 MB)</button>
       <button id="autol" data-region="legends" disabled>⬇️ Legends (60 myths and legends, ~24 MB)</button>
       <button id="autome" data-region="memes" disabled>⬇️ Memes (23 Colombian memes, ~10 MB)</button>
+      <button id="autot" data-region="terror" disabled>⬇️ Terror (27 horror characters and 10 sceneries, ~16 MB)</button>
     </div>
     <h3>✨ HD animals (instead of SD)</h3>
-    <p class="note">Painted versions of the 385 animals and legends, twice the detail of the
+    <p class="note">Painted versions of all the animals, legends, memes and Terror characters, twice the detail of the
        drawn (SD) ones above. <b>You only need one look per region</b>: send either its SD pack above
        or its HD packs here; you don't need the SD pack first, and you can mix regions.
        For HD, send <b>all the packs of a region</b> (Africa 1 to 5, for example), one at a time: its eggs
        and wild animals turn on once they are all on the card. To go back, send that region's SD pack.
-       The memes are SD only. Each pack is about 50 MB on the card, so it takes about as long as a region.</p>
+       Each pack is about 50 MB on the card (46 to 54 MB), so it takes about as long as a region; Memes (about 40 MB) and Terror (about 51 MB, with its 10 sceneries) are one pack each.</p>
     <div class="row">
-      <button data-region="hd-africa-1" disabled>⬇️ Africa 1 (animals 1–29, ~49 MB)</button>
-      <button data-region="hd-africa-2" disabled>⬇️ Africa 2 (animals 30–58, ~49 MB)</button>
-      <button data-region="hd-africa-3" disabled>⬇️ Africa 3 (animals 59–87, ~49 MB)</button>
-      <button data-region="hd-africa-4" disabled>⬇️ Africa 4 (animals 88–116, ~49 MB)</button>
-      <button data-region="hd-africa-5" disabled>⬇️ Africa 5 (animals 117–145, ~49 MB)</button>
-      <button data-region="hd-asia-1" disabled>⬇️ Asia 1 (animals 146–173, ~47 MB)</button>
-      <button data-region="hd-asia-2" disabled>⬇️ Asia 2 (animals 174–200, ~46 MB)</button>
-      <button data-region="hd-americas-1" disabled>⬇️ Americas 1 (animals 201–232, ~54 MB)</button>
-      <button data-region="hd-americas-2" disabled>⬇️ Americas 2 (animals 233–264, ~54 MB)</button>
-      <button data-region="hd-americas-3" disabled>⬇️ Americas 3 (animals 265–296, ~54 MB)</button>
-      <button data-region="hd-americas-4" disabled>⬇️ Americas 4 (animals 297–325, ~49 MB)</button>
-      <button data-region="hd-legends-1" disabled>⬇️ Legends 1 (animals 326–355, ~51 MB)</button>
-      <button data-region="hd-legends-2" disabled>⬇️ Legends 2 (animals 356–385, ~51 MB)</button>
+      <button data-region="hd-africa-1" disabled>⬇️ Africa 1</button>
+      <button data-region="hd-africa-2" disabled>⬇️ Africa 2</button>
+      <button data-region="hd-africa-3" disabled>⬇️ Africa 3</button>
+      <button data-region="hd-africa-4" disabled>⬇️ Africa 4</button>
+      <button data-region="hd-africa-5" disabled>⬇️ Africa 5</button>
+      <button data-region="hd-asia-1" disabled>⬇️ Asia 1</button>
+      <button data-region="hd-asia-2" disabled>⬇️ Asia 2</button>
+      <button data-region="hd-americas-1" disabled>⬇️ Americas 1</button>
+      <button data-region="hd-americas-2" disabled>⬇️ Americas 2</button>
+      <button data-region="hd-americas-3" disabled>⬇️ Americas 3</button>
+      <button data-region="hd-americas-4" disabled>⬇️ Americas 4</button>
+      <button data-region="hd-legends-1" disabled>⬇️ Legends 1</button>
+      <button data-region="hd-legends-2" disabled>⬇️ Legends 2</button>
+      <button data-region="hd-memes-1" disabled>⬇️ Memes</button>
+      <button data-region="hd-terror-1" disabled>⬇️ Terror</button>
     </div>
     <p class="note">Have your own <code>.bin</code> files? <label style="cursor:pointer;text-decoration:underline">pick them manually<input id="files" type="file" accept=".bin" multiple disabled hidden></label></p>
     <p class="note">🎨 Every sprite is drawn by code. See <a href="https://github.com/botero50/TamaAnimal#regenerating-the-content" target="_blank">how to change or regenerate them</a>.</p>
@@ -485,6 +488,7 @@ document.getElementById('petgo').onclick = async () => {
       const l = await line(30000);   // writing a full box takes a while
       if (l === null) { slog('No answer from the board. Try again.'); return; }
       if (l === 'IMPORT OK') { slog('Restored! The board restarts by itself.'); done = true; return; }
+      if (l === 'IMPORT NOSPACE') { slog('The board\'s save area is full, so the save was not restored. This happens on a board that ran other firmware before: its old settings fill the space. Back up anything you need from that firmware, then install with "Erase device" ticked and restore this save again.'); return; }
       if (l.startsWith('IMPORT ')) { slog('The board refused the save (' + l + '). Nothing was changed.'); return; }
     }
   });

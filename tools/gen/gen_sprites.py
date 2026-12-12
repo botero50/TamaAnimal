@@ -27,12 +27,74 @@ ANIMALS = json.load(open(os.path.join(HERE, 'animals.json')))
 # the legends (Colombia at the heart, then the Americas and the world's best-known myths) carry their own look
 ANIMALS += json.load(open(os.path.join(HERE, 'legends.json'), encoding='utf-8'))
 ANIMALS += json.load(open(os.path.join(HERE, 'memes.json'), encoding='utf-8'))   # the Memes region (386-408)
-REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385), ('memes', 386, 408)]
+ANIMALS += json.load(open(os.path.join(HERE, 'horror.json'), encoding='utf-8'))   # the Terror region (409-435)
+REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385), ('memes', 386, 408), ('terror', 409, 435)]
 MONS = os.path.join(ROOT, 'build', 'sdcard', 'mons')
 WEB = os.path.join(ROOT, 'web')
 
 
+HD_STILLS = os.path.join(ROOT, 'build', 'hd-stills')
+HD_POSES = os.path.join(ROOT, 'build', 'hd-poses')
+PAINTED_FROM = 409     # the Terror region is drawn from its ComfyUI paintings (tools/gen/hd_extra.py), made small
+
+
+def painted(a):
+    return a['id'] >= PAINTED_FROM and all(
+        os.path.exists(os.path.join(HD_STILLS, f'{a["id"]:03d}_{age}.png')) for age in ('cub', 'juvenile', 'adult'))
+
+
+def shrink(path, px):
+    """A 112 px painting made px wide: averaged down, then hard-edged again."""
+    from PIL import Image
+    if not os.path.exists(path):
+        return None
+    im = Image.open(path).convert('RGBA').resize((px, px), Image.BOX)
+    im.putalpha(im.getchannel('A').point(lambda v: 255 if v >= 110 else 0))
+    return im
+
+
+def painted_sprite(a, stage):
+    """The SD file made from the HD paintings: the same 18 actions as tools/gen/hd_fauna.py builds, at 56 px."""
+    import hd_fauna as hf
+    age = {'p': 'adult', 'j': 'juvenile', 'c': 'cub'}[stage]
+    hf.N, hf.PAD, hf.ICON_SCALE = 56, 11, 2
+    still = shrink(os.path.join(HD_STILLS, f'{a["id"]:03d}_{age}.png'), 56)
+    pose = lambda p: shrink(os.path.join(HD_POSES, f'{a["id"]:03d}_{age}_{p}.png'), 56)
+    return hf.tpk2(hf.actions(still, pose, a['id']), own_food=pose('eat') is not None)
+
+
+def painted_thumb(a, size=40):
+    im = shrink(os.path.join(HD_STILLS, f'{a["id"]:03d}_adult.png'), 112)
+    box = im.getchannel('A').getbbox()
+    if box:                                        # the figure fills the thumbnail, as the drawn ones do
+        im = im.crop(box)
+    k = (size - 2) / max(im.size)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), 1)   # BOX
+    from PIL import Image
+    out = Image.new('RGBA', (size, size))
+    out.paste(im, ((size - im.width) // 2, size - 1 - im.height))
+    a_ = out.getchannel('A').point(lambda v: 255 if v >= 110 else 0)
+    q = out.convert('RGB').quantize(64, dither=Image.Dither.NONE)
+    pal = q.getpalette()[:64 * 3]
+    used = sorted({q.getpixel((x, y)) for y in range(size) for x in range(size) if a_.getpixel((x, y))})
+    idx = {v: i for i, v in enumerate(used)}
+    rgb = [tuple(pal[3 * v:3 * v + 3]) for v in used]
+    blob = struct.pack('<3B', size, size, len(used))
+    blob += struct.pack(f'<{len(used)}H', *[((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3) for r, g, b in rgb])
+    blob += bytes(idx[q.getpixel((x, y))] if a_.getpixel((x, y)) else 0xFF for y in range(size) for x in range(size))
+    return blob
+
+
+def scenes():
+    """The ten painted Terror sceneries (tools/gen/hd_scenes.py) travel with the Terror packs."""
+    d = os.path.join(ROOT, 'build', 'scenes')
+    names = sorted(f for f in os.listdir(d) if f.startswith('scn') and f.endswith('.bin')) if os.path.isdir(d) else []
+    return [('animals/' + f, open(os.path.join(d, f), 'rb').read()) for f in names]
+
+
 def thumb(a):
+    if painted(a):
+        return painted_thumb(a)
     return hdlib.thumb_hd(a['name'], a['arch'], a.get('look'))
 
 
@@ -53,7 +115,7 @@ def main():
     # three files per animal: c = cub, j = juvenile, p = adult (the firmware falls back to p)
     for a in ANIMALS:
         for stage, prefix in sl.STAGE_PREFIX.items():
-            data = hdlib.tpk2_hd(a['name'], a['arch'], stage, a.get('look'))
+            data = painted_sprite(a, prefix) if painted(a) else hdlib.tpk2_hd(a['name'], a['arch'], stage, a.get('look'))
             name = f'{prefix}{a["id"]:03d}.bin'
             with open(os.path.join(MONS, name), 'wb') as f:
                 f.write(data)
@@ -69,6 +131,8 @@ def main():
         f.write(th)
     for region, lo, hi in REGIONS:
         entries = [('animals/thumbs.bin', th)] + [('animals/' + files[(i, pre)][0], files[(i, pre)][1]) for i in range(lo, hi + 1) for pre in 'pjc']
+        if region == 'terror':
+            entries += scenes()
         out = os.path.join(WEB, f'sprites-{region}.pak')
         with open(out, 'wb') as o:
             o.write(b'TPAK' + struct.pack('<H', len(entries)))

@@ -23,7 +23,8 @@ int main(){
   ck(!strcmp(dexName(206), "CHIGUIRO"), "Spanish: the capybara by its Colombian name");
   ck(!strcmp(dexName(366), "PIE GRANDE"), "Spanish: Bigfoot is PIE GRANDE");
   ck(!strcmp(dexName(329), DEX_TBL[329].name), "a legend with a Spanish name keeps it");
-  ck(!strcmp(dexName(DEX_COUNT), DEX_TBL[DEX_COUNT].name), "the Memes keep their nicknames");
+  ck(!strcmp(dexName(400), DEX_TBL[400].name), "the Memes keep their nicknames");
+  ck(!strcmp(dexName(DEX_COUNT), DEX_TBL[DEX_COUNT].name), "and Terror its own Spanish names");
   ck(!strcmp(dexName(DEX_TBL[202]), "GUACAMAYO"), "looked up from a table entry too");
   // every free animal (1-325) has a Spanish name the board's font can draw, and fits
   int missing = 0, unfit = 0;
