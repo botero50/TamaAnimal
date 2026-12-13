@@ -61,7 +61,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.10.2"
+#define FW_VERSION "1.10.4"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -378,6 +378,10 @@ uint8_t boardPage = 0;
 bool mailOpen = false;       // the letter of the day
 uint8_t mailShown = 0;       // which letter is on screen
 float gAccX = 0, gAccY = 0, gAccZ = 1;  // the last accelerometer sample
+float gAccX0 = 0, gAccY0 = 0;             // how the board sat when a tilt game began: level is relative to it
+// the tilt since the game began, with a small dead zone so a board resting on its stand stays still
+static float tiltX() { float v = gAccX - gAccX0; return fabsf(v) < 0.04f ? 0 : v - (v > 0 ? 0.04f : -0.04f); }
+static float tiltY() { float v = gAccY - gAccY0; return fabsf(v) < 0.04f ? 0 : v - (v > 0 ? 0.04f : -0.04f); }
 bool gAccFresh = false;
 bool shopOpen = false;
 bool bagOpen = false;
@@ -4467,9 +4471,14 @@ static bool drawPainted(uint8_t k, uint32_t now) {
   if (fx.lightning && drawLightning(now, HORIZON - 40, k)) return true;
   gfx->draw16bitRGBBitmap((466 - gPainted.w) / 2, 0, gPainted.px, gPainted.w, gPainted.h);
   int ox = (466 - gPainted.w) / 2;
-  for (uint16_t i = 0; i < gPainted.nRuns; i++) {
+  // The flickering lights. The bright spots found in the pictures are real lamps only in the haunted
+  // house's windows, the asylum's door and the circus bulbs; elsewhere they were the moon, stairs,
+  // sky and puddles on the ground, which flickered like interference. So only those three flicker,
+  // and only above the ground.
+  const bool lamps = k == 0 || k == 3 || k == 4;
+  for (uint16_t i = 0; lamps && i < gPainted.nRuns; i++) {
     const SceneRun &r = gPainted.runs[i];
-    if (r.y >= gPainted.h || !lightOff(r.group, now)) continue;
+    if (r.y >= gPainted.h || r.y >= 280 || !lightOff(r.group, now)) continue;
     const uint16_t *row = gPainted.px + (size_t)r.y * gPainted.w;
     for (uint16_t j = 0; j < r.n && r.x + j < gPainted.w; j++)
       gfx->drawPixel(ox + r.x + j, r.y, lerp565(row[r.x + j], C565(0x10, 0x0c, 0x18), 2, 3));
@@ -5069,6 +5078,7 @@ void render() {
     }
     char reg[24];
     snprintf(reg, sizeof(reg), T(S_GUIDE_FMT), pet.registeredCount(), DEX_COUNT);
+    gDarkBg = false;   // the lower panel, as below
     gfx->fillRect(0, 312, 466, 154, gNight ? UI_BG_NIGHT : UI_BG_DAY);
     uiText(UIF_SMALL, CX, 344 + 14, reg, inkColor(), 1);
 
@@ -5101,11 +5111,13 @@ void render() {
     drawPoops();
     drawSweep();
     drawLightsOff();
-    { WView v(WTOP_DY); drawStepPlate(); }
+    { WView v(WTOP_DY); const bool dk = gDarkBg; gDarkBg = false; drawStepPlate(); gDarkBg = dk; }   // a white plate: the day ink
 #ifdef TP_WATCH_LAYOUT
     if (!pet.ceremony && !confirmUntil && !pet.awaitingStarter()) drawGymDial(inkColor());   // over the scenery, which hid it
 #endif
-    // lower panel: clean base for bars and buttons over the landscape
+    // lower panel: clean base for bars and buttons over the landscape. It is the day/night panel
+    // colour whatever the scenery, so its labels go back to the ink for it.
+    gDarkBg = false;
     gfx->fillRect(0, 312, 466, 154, gNight ? UI_BG_NIGHT : UI_BG_DAY);
     {
       WView v(WBOT_DY);   // the watch: bars, buttons and arrow sit lower, in the bottom band
@@ -10332,7 +10344,8 @@ uint32_t fpNextBeat = 0;
 uint8_t fpBeats = 0;
 StrId fpJudge = S_GOOD;
 // hide and seek
-uint8_t fpBushSlot[3] = { 0, 1, 2 };   // position (0-2) of each bush
+uint8_t fpBushSlot[5] = { 0, 1, 2, 3, 4 };   // position of each bush
+uint8_t fpBushN = 3;                   // 3 bushes, a 4th from 6 points, a 5th from 14
 uint8_t fpHideBush = 0;                // the bush it is under
 uint8_t fpSwapA = 0, fpSwapB = 1, fpSwapsLeft = 0;
 uint32_t fpSwapStart = 0, fpSwapMs = 500;
@@ -11018,23 +11031,28 @@ static void danceRender(uint32_t now) {
 
 // ---------- 8: hide and seek ----------
 
-static const int16_t FP_SLOT_X[3] = { 113, 233, 353 };
+// the slots spread over the glass: 3 bushes 120 px apart, 4 at 96, 5 at 80 (and a little smaller)
+static int16_t fpSlotX(uint8_t slot) { const int gap = fpBushN == 3 ? 120 : fpBushN == 4 ? 96 : 80; return CX + (2 * slot - (fpBushN - 1)) * gap / 2; }
+static int fpBushScale() { return fpBushN == 3 ? 256 : fpBushN == 4 ? 210 : 176; }   // /256
 #define FP_BUSH_Y 268
 
+// Each round is quicker and longer: more swaps, faster swaps, and more bushes as the score grows.
 static void hideRound() {
+  const uint8_t n = fpScore >= 14 ? 5 : fpScore >= 6 ? 4 : 3;
+  if (n != fpBushN) { fpBushN = n; for (uint8_t b = 0; b < 5; b++) fpBushSlot[b] = b; }
   fpPhase = FP_PH_SHOW;
   fpPick = -1;
-  fpHideBush = random(3);
+  fpHideBush = random(fpBushN);
   fpPhaseUntil = millis() + 1100;
   uint8_t swaps = 3 + fpScore / 2;
-  fpSwapsLeft = swaps > 11 ? 11 : swaps;
-  uint32_t cut = (uint32_t)fpScore * 28;
-  fpSwapMs = cut > 300 ? 220 : 520 - cut;
+  fpSwapsLeft = swaps > 12 ? 12 : swaps;
+  uint32_t cut = (uint32_t)fpScore * 30;
+  fpSwapMs = cut > 360 ? 160 : 520 - cut;   // 520 ms a swap at first, 160 ms at 12 points
 }
 
 static void hideNextSwap(uint32_t now) {
-  fpSwapA = random(3);
-  do { fpSwapB = random(3); } while (fpSwapB == fpSwapA);
+  fpSwapA = random(fpBushN);
+  do { fpSwapB = random(fpBushN); } while (fpSwapB == fpSwapA);
   fpSwapStart = now;
 }
 
@@ -11044,17 +11062,18 @@ static int hideBushX(uint8_t b, uint32_t now, int *lift) {
     float t = (float)(now - fpSwapStart) / fpSwapMs;
     if (t > 1) t = 1;
     uint8_t other = b == fpSwapA ? fpSwapB : fpSwapA;
-    int x0 = FP_SLOT_X[fpBushSlot[b]], x1 = FP_SLOT_X[fpBushSlot[other]];
+    int x0 = fpSlotX(fpBushSlot[b]), x1 = fpSlotX(fpBushSlot[other]);
     *lift = (int)(sinf(t * 3.1416f) * 30) * (b == fpSwapA ? -1 : 1);
     return x0 + (int)((x1 - x0) * t);
   }
-  return FP_SLOT_X[fpBushSlot[b]];
+  return fpSlotX(fpBushSlot[b]);
 }
 
 static void hideTap(int16_t x, int16_t y) {
   if (fpPhase != FP_PH_PLAY || y < FP_BUSH_Y - 60 || y > FP_BUSH_Y + 50) return;
-  for (uint8_t b = 0; b < 3; b++) {
-    if (abs(x - FP_SLOT_X[fpBushSlot[b]]) > 52) continue;
+  const int reach = fpBushN == 3 ? 52 : fpBushN == 4 ? 46 : 39;
+  for (uint8_t b = 0; b < fpBushN; b++) {
+    if (abs(x - fpSlotX(fpBushSlot[b])) > reach) continue;
     fpPick = b;
     fpGood = (b == fpHideBush);
     if (fpGood) fpPoint(1); else sfxPlay(SFX_DENY);
@@ -11064,12 +11083,12 @@ static void hideTap(int16_t x, int16_t y) {
   }
 }
 
-static void drawBush(int x, int y) {
+static void drawBush(int x, int y, int k = 256) {
   uint16_t g1 = C565(0x3c, 0x8a, 0x4c), g2 = C565(0x58, 0xb8, 0x68);
-  gfx->fillCircle(x - 28, y + 6, 26, g1);
-  gfx->fillCircle(x + 28, y + 6, 26, g1);
-  gfx->fillCircle(x, y - 12, 32, g2);
-  gfx->fillCircle(x - 12, y - 18, 8, C565(0x8f, 0xd6, 0xb4));
+  gfx->fillCircle(x - 28 * k / 256, y + 6 * k / 256, 26 * k / 256, g1);
+  gfx->fillCircle(x + 28 * k / 256, y + 6 * k / 256, 26 * k / 256, g1);
+  gfx->fillCircle(x, y - 12 * k / 256, 32 * k / 256, g2);
+  gfx->fillCircle(x - 12 * k / 256, y - 18 * k / 256, 8 * k / 256, C565(0x8f, 0xd6, 0xb4));
 }
 
 static void hideRender(uint32_t now) {
@@ -11090,14 +11109,14 @@ static void hideRender(uint32_t now) {
   drawGameScene();
   fpHeader(MINI_HIDE, S_HIDE_HINT);
   if (fpPhase == FP_PH_SHOW || fpPhase == FP_PH_REVEAL) {  // peeks over its bush
-    fpDrawPet(FP_SLOT_X[fpBushSlot[fpHideBush]], FP_BUSH_Y - 34, SPRT_IDLE, 2);
+    fpDrawPet(fpSlotX(fpBushSlot[fpHideBush]), FP_BUSH_Y - 34, SPRT_IDLE, 2);
   }
-  for (uint8_t b = 0; b < 3; b++) {
+  for (uint8_t b = 0; b < fpBushN; b++) {
     int lift;
     int x = hideBushX(b, now, &lift);
-    drawBush(x, FP_BUSH_Y + lift);
+    drawBush(x, FP_BUSH_Y + lift, fpBushScale());
     if (fpPhase == FP_PH_REVEAL && b == fpPick && !fpGood)
-      gfx->drawCircle(x, FP_BUSH_Y, 50, UI_BAR_BAD);
+      gfx->drawCircle(x, FP_BUSH_Y, 50 * fpBushScale() / 256, UI_BAR_BAD);
   }
   fpFeedback(170);
   gfx->flush();
@@ -11162,6 +11181,7 @@ void startFunPackGame(uint8_t g) {
   fpPhase = FP_PH_PLAY;
   fpPhaseUntil = 0;
   fpPick = -1;
+  gAccX0 = gAccFresh ? gAccX : 0; gAccY0 = gAccFresh ? gAccY : 0;   // the tilt games start level as the board sits
   switch (g) {
     case MINI_LR: lrRound(); break;
     case MINI_HL: fpCard = 1 + random(9); hlRound(); break;
@@ -11188,7 +11208,8 @@ void startFunPackGame(uint8_t g) {
       fpNextBeat = now + FP_DANCE_TRAVEL_MS + 400;
       break;
     case MINI_HIDE:
-      for (uint8_t b = 0; b < 3; b++) fpBushSlot[b] = b;
+      fpBushN = 3;
+      for (uint8_t b = 0; b < 5; b++) fpBushSlot[b] = b;
       hideRound();
       break;
     case MINI_MEMORY: memStart(); break;
@@ -15151,20 +15172,21 @@ void alarmPageTap(int16_t x, int16_t y) {
 // ---------- memory: find the pairs ----------
 
 #define MEM_COLS 4
-#define MEM_ROWS 3
-#define MEM_CARDS (MEM_COLS * MEM_ROWS)
+#define MEM_ROWS_MAX 4
+uint8_t memRows = 3;              // 3 rows on the first board, 4 on every board after it
+#define MEM_CARDS (MEM_COLS * memRows)
 #define MEM_W 70
-#define MEM_H 58
+#define MEM_H (memRows == 3 ? 58 : 50)
 #define MEM_X(c) (CX - 2 * 76 + (c) * 76 + 3)
-#define MEM_Y(r) (132 + (r) * 66)
+#define MEM_Y(r) (memRows == 3 ? 132 + (r) * 66 : 120 + (r) * 56)
 #define MEM_GAME_MS 60000UL
-int16_t memDex[MEM_CARDS];
-uint8_t memState[MEM_CARDS];      // 0 face down, 1 face up (being looked at), 2 matched
+int16_t memDex[MEM_COLS * MEM_ROWS_MAX];
+uint8_t memState[MEM_COLS * MEM_ROWS_MAX];      // 0 face down, 1 face up (being looked at), 2 matched
 int8_t memFirst = -1, memSecond = -1;
 uint32_t memHideAt = 0;
 
-static void memDeal() {
-  int16_t picks[MEM_CARDS / 2];
+void memDeal() {
+  int16_t picks[MEM_COLS * MEM_ROWS_MAX / 2];
   for (int i = 0; i < MEM_CARDS / 2; i++) {
     int16_t d = 0;
     for (int t = 0; t < 60 && !d; t++) {
@@ -15182,7 +15204,7 @@ static void memDeal() {
   memHideAt = 0;
 }
 
-void memStart() { memDeal(); fpEndAt = millis() + MEM_GAME_MS; }
+void memStart() { memRows = 3; memDeal(); fpEndAt = millis() + MEM_GAME_MS; }
 
 static void memTap(int16_t x, int16_t y) {
   if (memSecond >= 0) return;                              // two are up: wait
@@ -15199,8 +15221,8 @@ static void memTap(int16_t x, int16_t y) {
       fpPoint(2);
       bool all = true;
       for (int k = 0; k < MEM_CARDS; k++) if (memState[k] != 2) all = false;
-      if (all) { fpPoint(4); memDeal(); }                  // the whole board: a bonus, a new deal
-    } else memHideAt = millis() + 700;
+      if (all) { fpPoint(4); memRows = MEM_ROWS_MAX; memDeal(); }   // the whole board: a bonus, and a bigger deal
+    } else memHideAt = millis() + (memRows == 3 ? 700 : 520);   // a shorter look on the big board
     return;
   }
 }
@@ -15307,7 +15329,9 @@ static void simRender(uint32_t now) {
 #define FLY_X 150
 #define FLY_TOP 104
 #define FLY_BOTTOM 372
-#define FLY_GAP 118
+#define FLY_GAP_MAX 118
+static int16_t flyGapH[3];         // each pipe's opening, set when it appears: 118 px, down to 86
+static int16_t flyNextGap() { int g = FLY_GAP_MAX - (fpScore > 16 ? 32 : fpScore * 2); return (int16_t)g; }
 #define FLY_PIPES 3
 #define FLY_PIPE_W 46
 float flyY = 230, flyV = 0;
@@ -15319,7 +15343,8 @@ uint32_t flyLastMs = 0, flySafeUntil = 0;
 static void flyResetPipes(uint32_t now) {
   for (int i = 0; i < FLY_PIPES; i++) {
     flyPipeX[i] = 420 + i * 170;
-    flyGapY[i] = (int16_t)(FLY_TOP + 40 + random(FLY_BOTTOM - FLY_TOP - FLY_GAP - 80));
+    flyGapH[i] = flyNextGap();
+    flyGapY[i] = (int16_t)(FLY_TOP + 40 + random(FLY_BOTTOM - FLY_TOP - flyGapH[i] - 80));
     flyPassed[i] = false;
   }
   flyY = 230; flyV = 0;
@@ -15348,7 +15373,8 @@ static void flyRender(uint32_t now) {
       float far = 0;
       for (int k = 0; k < FLY_PIPES; k++) if (flyPipeX[k] > far) far = flyPipeX[k];
       flyPipeX[i] = far + 170;
-      flyGapY[i] = (int16_t)(FLY_TOP + 40 + random(FLY_BOTTOM - FLY_TOP - FLY_GAP - 80));
+      flyGapH[i] = flyNextGap();
+    flyGapY[i] = (int16_t)(FLY_TOP + 40 + random(FLY_BOTTOM - FLY_TOP - flyGapH[i] - 80));
       flyPassed[i] = false;
     }
     if (!flyPassed[i] && flyPipeX[i] + FLY_PIPE_W < FLY_X - 14) { flyPassed[i] = true; fpPoint(1); }
@@ -15356,7 +15382,7 @@ static void flyRender(uint32_t now) {
   // a crash: the floor, the ceiling or a trunk
   bool hit = flyY < FLY_TOP || flyY > FLY_BOTTOM;
   for (int i = 0; i < FLY_PIPES && !hit; i++)
-    if (FLY_X + 14 > flyPipeX[i] && FLY_X - 14 < flyPipeX[i] + FLY_PIPE_W && (flyY - 12 < flyGapY[i] || flyY + 12 > flyGapY[i] + FLY_GAP)) hit = true;
+    if (FLY_X + 14 > flyPipeX[i] && FLY_X - 14 < flyPipeX[i] + FLY_PIPE_W && (flyY - 12 < flyGapY[i] || flyY + 12 > flyGapY[i] + flyGapH[i])) hit = true;
   if (hit && !safe) {
     fpLoseLife(MINI_FLAPPY);
     if (fpOverUntil) return;
@@ -15367,8 +15393,8 @@ static void flyRender(uint32_t now) {
     int x = (int)flyPipeX[i];
     gfx->fillRect(x, FLY_TOP - 20, FLY_PIPE_W, flyGapY[i] - FLY_TOP + 20, C565(0x7e, 0x55, 0x30));
     gfx->fillRect(x - 4, flyGapY[i] - 12, FLY_PIPE_W + 8, 12, C565(0x3c, 0x8a, 0x4c));
-    gfx->fillRect(x, flyGapY[i] + FLY_GAP, FLY_PIPE_W, FLY_BOTTOM + 40 - flyGapY[i] - FLY_GAP, C565(0x7e, 0x55, 0x30));
-    gfx->fillRect(x - 4, flyGapY[i] + FLY_GAP, FLY_PIPE_W + 8, 12, C565(0x3c, 0x8a, 0x4c));
+    gfx->fillRect(x, flyGapY[i] + flyGapH[i], FLY_PIPE_W, FLY_BOTTOM + 40 - flyGapY[i] - flyGapH[i], C565(0x7e, 0x55, 0x30));
+    gfx->fillRect(x - 4, flyGapY[i] + flyGapH[i], FLY_PIPE_W + 8, 12, C565(0x3c, 0x8a, 0x4c));
   }
   if (!safe || (now / 120) % 2) fpThumb(pet.isEgg() ? 16 : pet.speciesId, FLY_X, (int)flyY, 1, false);
   fpHeader(MINI_FLAPPY, S_FLAPPY_HINT);
@@ -15377,22 +15403,24 @@ static void flyRender(uint32_t now) {
 
 // ---------- tilt maze: roll the berry to the flag ----------
 
-#define MZ_N 7
-#define MZ_CELL 35
-#define MZ_X0 (CX - MZ_N * MZ_CELL / 2)
+#define MZ_NMAX 9
+uint8_t mzN = 5;                  // 5x5 at first, one bigger for every maze solved, up to 9x9
+int mzCell = 49;                  // the board stays 245 px: the cells shrink as the maze grows
+#define MZ_X0 (CX - mzN * mzCell / 2)
 #define MZ_Y0 114
 #define MZ_GAME_MS 60000UL
 #define MZ_BALL_R 9
-uint8_t mzWalls[MZ_N][MZ_N];      // bit 0 right wall, bit 1 bottom wall
+uint8_t mzWalls[MZ_NMAX][MZ_NMAX];      // bit 0 right wall, bit 1 bottom wall
 float mzBX, mzBY, mzVX, mzVY;
 uint32_t mzLastMs = 0;
 // gAccX / gAccY / gAccFresh: the last accelerometer sample, kept by the loop
 
 // a perfect maze by depth-first carving from the top left
-static void mzBuild() {
-  for (int y = 0; y < MZ_N; y++) for (int x = 0; x < MZ_N; x++) mzWalls[y][x] = 3;
-  bool seen[MZ_N][MZ_N] = {};
-  int8_t stack[MZ_N * MZ_N][2];
+void mzBuild() {
+  for (int y = 0; y < mzN; y++) for (int x = 0; x < mzN; x++) mzWalls[y][x] = 3;
+  mzCell = 245 / mzN;
+  bool seen[MZ_NMAX][MZ_NMAX] = {};
+  int8_t stack[MZ_NMAX * MZ_NMAX][2];
   int sp = 0;
   stack[sp][0] = 0; stack[sp][1] = 0; sp++;
   seen[0][0] = true;
@@ -15402,7 +15430,7 @@ static void mzBuild() {
     const int DX[4] = { 1, -1, 0, 0 }, DY[4] = { 0, 0, 1, -1 };
     for (int d = 0; d < 4; d++) {
       int nx = cx + DX[d], ny = cy + DY[d];
-      if (nx >= 0 && ny >= 0 && nx < MZ_N && ny < MZ_N && !seen[ny][nx]) opts[n++] = d;
+      if (nx >= 0 && ny >= 0 && nx < mzN && ny < mzN && !seen[ny][nx]) opts[n++] = d;
     }
     if (!n) { sp--; continue; }
     int d = opts[random(n)], nx = cx + DX[d], ny = cy + DY[d];
@@ -15413,31 +15441,31 @@ static void mzBuild() {
     seen[ny][nx] = true;
     stack[sp][0] = (int8_t)nx; stack[sp][1] = (int8_t)ny; sp++;
   }
-  mzBX = MZ_X0 + MZ_CELL / 2; mzBY = MZ_Y0 + MZ_CELL / 2;
+  mzBX = MZ_X0 + mzCell / 2; mzBY = MZ_Y0 + mzCell / 2;
   mzVX = mzVY = 0;
 }
 
-void mazeStart() { mzBuild(); fpEndAt = millis() + MZ_GAME_MS; mzLastMs = millis(); }
+void mazeStart() { mzN = 5; mzBuild(); fpEndAt = millis() + MZ_GAME_MS; mzLastMs = millis(); }
 
-static bool mzWallRight(int cx, int cy) { return cx >= MZ_N - 1 || (mzWalls[cy][cx] & 1); }
-static bool mzWallDown(int cx, int cy) { return cy >= MZ_N - 1 || (mzWalls[cy][cx] & 2); }
+static bool mzWallRight(int cx, int cy) { return cx >= mzN - 1 || (mzWalls[cy][cx] & 1); }
+static bool mzWallDown(int cx, int cy) { return cy >= mzN - 1 || (mzWalls[cy][cx] & 2); }
 
 // moves the berry one axis at a time, stopping at walls of its cell
 static void mzMove(float dx, float dy) {
-  int cx = (int)((mzBX - MZ_X0) / MZ_CELL), cy = (int)((mzBY - MZ_Y0) / MZ_CELL);
-  float left = MZ_X0 + cx * MZ_CELL, top = MZ_Y0 + cy * MZ_CELL;
+  int cx = (int)((mzBX - MZ_X0) / mzCell), cy = (int)((mzBY - MZ_Y0) / mzCell);
+  float left = MZ_X0 + cx * mzCell, top = MZ_Y0 + cy * mzCell;
   float nx = mzBX + dx;
-  if (dx > 0 && nx + MZ_BALL_R > left + MZ_CELL && mzWallRight(cx, cy)) { nx = left + MZ_CELL - MZ_BALL_R; mzVX = 0; }
+  if (dx > 0 && nx + MZ_BALL_R > left + mzCell && mzWallRight(cx, cy)) { nx = left + mzCell - MZ_BALL_R; mzVX = 0; }
   if (dx < 0 && nx - MZ_BALL_R < left && (cx == 0 || mzWallRight(cx - 1, cy))) { nx = left + MZ_BALL_R; mzVX = 0; }
   // never cut a corner: stay inside the row while crossing into the next cell
-  if (nx > left + MZ_CELL || nx < left) mzBY = top + MZ_CELL / 2 + (mzBY - top - MZ_CELL / 2) * 0.5f;
+  if (nx > left + mzCell || nx < left) mzBY = top + mzCell / 2 + (mzBY - top - mzCell / 2) * 0.5f;
   mzBX = nx;
-  cx = (int)((mzBX - MZ_X0) / MZ_CELL);
-  left = MZ_X0 + cx * MZ_CELL;
+  cx = (int)((mzBX - MZ_X0) / mzCell);
+  left = MZ_X0 + cx * mzCell;
   float ny = mzBY + dy;
-  if (dy > 0 && ny + MZ_BALL_R > top + MZ_CELL && mzWallDown(cx, cy)) { ny = top + MZ_CELL - MZ_BALL_R; mzVY = 0; }
+  if (dy > 0 && ny + MZ_BALL_R > top + mzCell && mzWallDown(cx, cy)) { ny = top + mzCell - MZ_BALL_R; mzVY = 0; }
   if (dy < 0 && ny - MZ_BALL_R < top && (cy == 0 || mzWallDown(cx, cy - 1))) { ny = top + MZ_BALL_R; mzVY = 0; }
-  if (ny > top + MZ_CELL || ny < top) mzBX = left + MZ_CELL / 2 + (mzBX - left - MZ_CELL / 2) * 0.5f;
+  if (ny > top + mzCell || ny < top) mzBX = left + mzCell / 2 + (mzBX - left - mzCell / 2) * 0.5f;
   mzBY = ny;
 }
 
@@ -15454,26 +15482,27 @@ static void mazeRender(uint32_t now) {
     float dx = tXl - mzBX, dy = tYl - mzBY, d = sqrtf(dx * dx + dy * dy);
     if (d > 6) { ax = dx / d * 0.0016f; ay = dy / d * 0.0016f; }
   } else if (gAccFresh) {
-    ax = -gAccX * 0.0022f;                                   // tilt towards a side: it rolls that way
-    ay = gAccY * 0.0022f;
+    ax = -tiltX() * 0.0022f;                                 // tilt towards a side: it rolls that way
+    ay = tiltY() * 0.0022f;
   }
   mzVX = (mzVX + ax * dt) * 0.96f;
   mzVY = (mzVY + ay * dt) * 0.96f;
   for (int k = 0; k < 4; k++) mzMove(mzVX * dt / 4, mzVY * dt / 4);   // small steps: no tunnelling
-  int cx = (int)((mzBX - MZ_X0) / MZ_CELL), cy = (int)((mzBY - MZ_Y0) / MZ_CELL);
-  if (cx == MZ_N - 1 && cy == MZ_N - 1) { fpPoint(1); sfxPlay(SFX_MEDAL); mzBuild(); }   // the flag: a new maze
+  int cx = (int)((mzBX - MZ_X0) / mzCell), cy = (int)((mzBY - MZ_Y0) / mzCell);
+  if (cx == mzN - 1 && cy == mzN - 1) { fpPoint(1); sfxPlay(SFX_MEDAL); if (mzN < MZ_NMAX) mzN++; mzBuild(); }   // the flag: a new, bigger maze
   drawGameScene();
   fpHeader(MINI_MAZE, S_MAZE_HINT);
-  gfx->fillRect(MZ_X0, MZ_Y0, MZ_N * MZ_CELL, MZ_N * MZ_CELL, C565(0xf0, 0xe4, 0xc0));
+  gfx->fillRect(MZ_X0, MZ_Y0, mzN * mzCell, mzN * mzCell, C565(0xf0, 0xe4, 0xc0));
   uint16_t wall = C565(0x7e, 0x55, 0x30);
-  gfx->fillRect(MZ_X0 - 3, MZ_Y0 - 3, MZ_N * MZ_CELL + 6, 3, wall);
-  gfx->fillRect(MZ_X0 - 3, MZ_Y0, 3, MZ_N * MZ_CELL + 3, wall);
-  for (int y = 0; y < MZ_N; y++) for (int x = 0; x < MZ_N; x++) {
-    int px = MZ_X0 + x * MZ_CELL, py = MZ_Y0 + y * MZ_CELL;
-    if (mzWalls[y][x] & 1) gfx->fillRect(px + MZ_CELL - 2, py - 2, 4, MZ_CELL + 4, wall);
-    if (mzWalls[y][x] & 2) gfx->fillRect(px - 2, py + MZ_CELL - 2, MZ_CELL + 4, 4, wall);
+  gfx->fillRect(MZ_X0 - 3, MZ_Y0 - 3, mzN * mzCell + 6, 3, wall);
+  gfx->fillRect(MZ_X0 - 3, MZ_Y0, 3, mzN * mzCell + 3, wall);
+  for (int y = 0; y < mzN; y++) for (int x = 0; x < mzN; x++) {
+    int px = MZ_X0 + x * mzCell, py = MZ_Y0 + y * mzCell;
+    if (mzWalls[y][x] & 1) gfx->fillRect(px + mzCell - 2, py - 2, 4, mzCell + 4, wall);
+    if (mzWalls[y][x] & 2) gfx->fillRect(px - 2, py + mzCell - 2, mzCell + 4, 4, wall);
   }
-  drawMap(SPR_PLACE_FLAG, 16, MZ_X0 + (MZ_N - 1) * MZ_CELL + 3, MZ_Y0 + (MZ_N - 1) * MZ_CELL + 3, 2, false);
+  { const int fs = mzCell >= 38 ? 2 : 1, fo = (mzCell - 16 * fs) / 2;   // the flag fits its cell
+    drawMap(SPR_PLACE_FLAG, 16, MZ_X0 + (mzN - 1) * mzCell + fo, MZ_Y0 + (mzN - 1) * mzCell + fo, fs, false); }
   gfx->fillCircle((int)mzBX, (int)mzBY, MZ_BALL_R, UI_BAR_BAD);
   gfx->drawCircle((int)mzBX, (int)mzBY, MZ_BALL_R, UI_INK);
   gfx->fillCircle((int)mzBX - 3, (int)mzBY - 3, 2, UI_WHITE);
@@ -15872,7 +15901,7 @@ static void balloonRender(uint32_t now) {
   uint32_t dt = now - balLastMs; if (dt > 60) dt = 60; balLastMs = now;
   if (fpReached(now, balSpawnAt)) {
     for (int i = 0; i < BAL_MAX; i++) if (!bal[i].alive) {
-      bal[i] = { (float)(110 + random(246)), 400.0f, 0.06f + fpScore * 0.002f + random(30) / 1000.0f, (uint8_t)random(4), random(100) < 18, true };
+      bal[i] = { (float)(110 + random(246)), 400.0f, 0.06f + fpScore * 0.002f + random(30) / 1000.0f, (uint8_t)random(4), random(100) < 18 + (fpScore > 40 ? 14 : fpScore / 3), true };
       break;
     }
     balSpawnAt = now + 650 - (fpScore > 40 ? 300 : fpScore * 7);
@@ -15910,6 +15939,7 @@ uint32_t raceLastMs = 0, raceWaitUntil = 0;
 static void raceNew(uint32_t now) {
   raceMe = 0; raceRival = 0;
   raceRivalV = 0.010f + fpScore * 0.0015f;                 // each rival a little quicker
+  if (raceRivalV > 0.028f) raceRivalV = 0.028f;            // ...up to a pace a fast shaker can beat
   int16_t d = 0;
   for (int t = 0; t < 40 && !d; t++) { int16_t c = (int16_t)(1 + random(DEX_COUNT)); if (regionAvailable(regionOfDex(c)) && thumbs.get(c)) d = c; }
   raceRivalDex = d ? d : 19;
@@ -15969,12 +15999,12 @@ static void catchRender(uint32_t now) {
   uint32_t dt = now - ctLastMs; if (dt > 60) dt = 60; ctLastMs = now;
   // steer: a held finger, or the tilt
   if (wasPressed) ctBallX += (tXl - ctBallX) * 0.25f;
-  else if (gAccFresh) ctBallX += -gAccX * 0.9f * dt;
+  else if (gAccFresh) ctBallX += -tiltX() * 0.9f * dt;
   if (ctBallX < 90) ctBallX = 90;
   if (ctBallX > 376) ctBallX = 376;
   if (fpReached(now, ctSpawnAt)) {
     for (int i = 0; i < CT_MAX; i++) if (!ct[i].alive) {
-      bool bad = random(100) < 22;
+      bool bad = random(100) < 22 + (fpScore > 39 ? 13 : fpScore / 3);
       int16_t d = DEX_FISH_A;
       if (!bad) for (int t = 0; t < 30; t++) { int16_t c = (int16_t)(1 + random(DEX_COUNT)); if (regionAvailable(regionOfDex(c)) && thumbs.get(c)) { d = c; break; } }
       ct[i] = { (float)(100 + random(266)), 100.0f, 0.08f + fpScore * 0.003f, bad ? (int16_t)FP_DEX_DANGER : d, bad, true };
@@ -16010,23 +16040,39 @@ static void catchRender(uint32_t now) {
 
 // ---------- balance: keep the berry on the seesaw ----------
 
-float blAngle = 0, blPos = 0, blVel = 0, blWind = 0;
+// Physics in seconds, in small steps, so the frame rate changes nothing. The berry's place runs -1..1
+// along the board; tilting gives up to 0.42 /s^2 of pull. The wind starts as a breeze and grows with
+// the score, but always stays weaker than a full tilt (0.30 at most), so it can always be beaten.
+float blAngle = 0, blPos = 0, blVel = 0, blWind = 0, blWindTo = 0;
 uint32_t blLastMs = 0, blSecondAt = 0, blWindAt = 0;
+#define BL_G 1.25f
 
-static void balanceReset(uint32_t now) { blAngle = 0; blPos = 0; blVel = 0; blWind = 0; blLastMs = now; blSecondAt = now + 1000; blWindAt = now + 2000; }
+static float blWindMax() { float w = 0.06f + fpScore * 0.006f; return w > 0.30f ? 0.30f : w; }
+static void balanceReset(uint32_t now) { blAngle = 0; blPos = 0; blVel = 0; blWind = 0; blWindTo = 0; blLastMs = now; blSecondAt = now + 1000; blWindAt = now + 2500; }
 void balanceStart() { balanceReset(millis()); }
 static void balanceTap(int16_t, int16_t) {}
 
 static void balanceRender(uint32_t now) {
-  uint32_t dt = now - blLastMs; if (dt > 60) dt = 60; blLastMs = now;
+  uint32_t dt = now - blLastMs; if (dt > 100) dt = 100; blLastMs = now;
   float target = 0;                                        // the board follows the tilt, or the finger's side
-  if (wasPressed) target = (tXl - CX) / 200.0f * 0.35f;
-  else if (gAccFresh) target = -gAccX * 0.35f;
-  blAngle += (target - blAngle) * 0.15f;
-  if (fpReached(now, blWindAt)) { blWind = (random(200) - 100) / 100000.0f * (1 + fpScore / 10); blWindAt = now + 1500 + random(2000); }
-  blVel += (sinf(blAngle) * 0.0012f + blWind) * dt;
-  blVel *= 0.995f;
-  blPos += blVel * dt;
+  if (wasPressed) target = (tXl - CX) / 150.0f * 0.35f;
+  else if (gAccFresh) target = -tiltX() * 0.9f;
+  if (target > 0.35f) target = 0.35f;
+  if (target < -0.35f) target = -0.35f;
+  if (fpReached(now, blWindAt)) {                          // a new gust, eased in
+    const float m = blWindMax();
+    blWindTo = (random(2001) - 1000) / 1000.0f * m;
+    blWindAt = now + (fpScore < 20 ? 3000 : 2000) + random(2000);
+  }
+  for (uint32_t left = dt; left; ) {
+    const uint32_t step = left > 20 ? 20 : left; left -= step;
+    const float h = step / 1000.0f;
+    blAngle += (target - blAngle) * (h * 8.0f > 1 ? 1 : h * 8.0f);
+    blWind += (blWindTo - blWind) * h * 1.5f;
+    blVel += (sinf(blAngle) * BL_G + blWind) * h;
+    blVel -= blVel * 0.6f * h;                             // a little rolling friction
+    blPos += blVel * h;
+  }
   if (fabsf(blPos) > 1.0f) {                               // it rolled off
     fpLoseLife(MINI_BALANCE);
     if (fpOverUntil) return;
@@ -16042,6 +16088,13 @@ static void balanceRender(uint32_t now) {
   gfx->fillCircle(bx, by, 14, UI_BAR_BAD);
   gfx->drawCircle(bx, by, 14, UI_INK);
   gfx->fillCircle(bx - 4, by - 5, 3, UI_WHITE);
+  if (fabsf(blWind) > 0.03f) {                             // the wind, shown as an arrow over the board
+    const int dir = blWind > 0 ? 1 : -1, len = 20 + (int)(fabsf(blWind) * 140);
+    const int wy = 200 + (int)(sinf(now * 0.004f) * 3);
+    gfx->drawFastHLine(CX - dir * len / 2, wy, len, fpInk());
+    gfx->drawLine(CX + dir * len / 2, wy, CX + dir * (len / 2 - 8), wy - 6, fpInk());
+    gfx->drawLine(CX + dir * len / 2, wy, CX + dir * (len / 2 - 8), wy + 6, fpInk());
+  }
   fpHeader(MINI_BALANCE, S_BALANCE_HINT);
   gfx->flush();
 }
@@ -16121,12 +16174,14 @@ static void typeQuizRender(uint32_t now) {
 #define SL_Y0 128
 #define SL_GAME_MS 120000UL
 uint8_t slTile[SL_N * SL_N];       // 0 = the gap
+uint8_t slSolvedN = 0;             // puzzles solved this game: each is shuffled more
 uint16_t slMoves = 0;
 
 static void slShuffle() {
   for (int i = 0; i < SL_N * SL_N; i++) slTile[i] = (uint8_t)((i + 1) % (SL_N * SL_N));
   int gap = SL_N * SL_N - 1, last = -1;
-  for (int k = 0; k < 60; k++) {                           // random legal slides: always solvable
+  const int moves = 12 + slSolvedN * 16 > 80 ? 80 : 12 + slSolvedN * 16;   // 12 slides, then 28, 44... up to 80
+  for (int k = 0; k < moves; k++) {                        // random legal slides: always solvable
     int opts[4], n = 0, gx = gap % SL_N, gy = gap / SL_N;
     if (gx > 0) opts[n++] = gap - 1;
     if (gx < SL_N - 1) opts[n++] = gap + 1;
@@ -16136,10 +16191,13 @@ static void slShuffle() {
     do { pick = opts[random(n)]; } while (pick == last && n > 1);
     slTile[gap] = slTile[pick]; slTile[pick] = 0; last = gap; gap = pick;
   }
+  int wrong = 0;                                           // a short shuffle can wander back home: then again
+  for (int i = 0; i < SL_N * SL_N - 1; i++) if (slTile[i] != i + 1) wrong++;
+  if (wrong < 3) { slShuffle(); return; }
   slMoves = 0;
 }
 
-void slideStart() { slShuffle(); fpEndAt = millis() + SL_GAME_MS; }
+void slideStart() { slSolvedN = 0; slShuffle(); fpEndAt = millis() + SL_GAME_MS; }
 
 static bool slSolved() { for (int i = 0; i < SL_N * SL_N - 1; i++) if (slTile[i] != i + 1) return false; return true; }
 
@@ -16154,7 +16212,7 @@ static void slideTap(int16_t x, int16_t y) {
     if ((k == 0 && cx == 0) || (k == 1 && cx == SL_N - 1)) continue;
     slTile[j] = slTile[i]; slTile[i] = 0; slMoves++;
     sfxPlay(SFX_TAP);
-    if (slSolved()) { fpPoint(5); sfxPlay(SFX_MEDAL); slShuffle(); }
+    if (slSolved()) { fpPoint(5); sfxPlay(SFX_MEDAL); slSolvedN++; slShuffle(); }
     return;
   }
 }
@@ -16185,10 +16243,11 @@ static void slideRender(uint32_t now) {
 #define BB_X0 (CX - BB_COLS * 21)
 #define BB_Y0 132
 int8_t bbCell[BB_ROWS][BB_COLS];   // -1 empty, else a colour
-static const uint16_t BB_COL[4] = { C565(0xe8, 0x50, 0x3a), C565(0x4f, 0x93, 0xc4), C565(0xff, 0xcb, 0x05), C565(0x58, 0xb8, 0x68) };
+static const uint16_t BB_COL[5] = { C565(0xe8, 0x50, 0x3a), C565(0x4f, 0x93, 0xc4), C565(0xff, 0xcb, 0x05), C565(0x58, 0xb8, 0x68), C565(0xb0, 0x68, 0xe0) };
+uint8_t bbColours = 4;             // 4 on the first board, 5 (purple too) on every board after a clear
 
-static void bbFill() { for (int r = 0; r < BB_ROWS; r++) for (int c = 0; c < BB_COLS; c++) bbCell[r][c] = (int8_t)random(4); }
-void bubblesStart() { bbFill(); }
+void bbFill() { for (int r = 0; r < BB_ROWS; r++) for (int c = 0; c < BB_COLS; c++) bbCell[r][c] = (int8_t)random(bbColours); }
+void bubblesStart() { bbColours = 4; bbFill(); }
 
 static int bbFlood(int r, int c, int8_t col, bool mark[BB_ROWS][BB_COLS]) {
   if (r < 0 || c < 0 || r >= BB_ROWS || c >= BB_COLS || mark[r][c] || bbCell[r][c] != col) return 0;
@@ -16225,7 +16284,7 @@ static void bubblesTap(int16_t x, int16_t y) {
   fpPoint((uint8_t)(n * (n - 1) / 2 > 40 ? 40 : n * (n - 1) / 2));
   bool empty = true;
   for (int cc = 0; cc < BB_COLS; cc++) if (bbCell[BB_ROWS - 1][cc] >= 0) empty = false;
-  if (empty) { fpPoint(20); bbFill(); }                    // a clear board: a bonus and a new one
+  if (empty) { fpPoint(20); bbColours = 5; bbFill(); }    // a clear board: a bonus and a harder one
   else if (!bbAnyMove()) fpFinish(MINI_BUBBLES);
 }
 

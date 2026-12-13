@@ -165,7 +165,7 @@ def screens(raws):
     for p in sorted(glob.glob(os.path.join(raws, '*.raw'))):
         name = os.path.splitext(os.path.basename(p))[0]
         shots[name] = raw_to_rgb(p)
-        if not name.startswith('fx_'):     # the animation frames only go into docs/habitats-alive.gif
+        if not name.startswith(('fx_', 'all_', 'gm_')):   # gif frames and review shots stay in build/
             png(os.path.join(out, name + '.png'), 320, 320, round_rgba(shots[name], 320))
     print(len(shots), 'screens')
     return shots

@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.10.2-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.10.4-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -200,7 +200,24 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
-## Every animal in its own place, regions to choose, and growing up by itself (1.10.0 and 1.10.1)
+## Games that get harder as you go (1.10.4)
+
+- **Hide and seek** swaps faster every round (520 ms a swap down to 160 ms) and more times; a
+  **4th bush** joins at 6 points and a **5th** at 14.
+- **Balance** was rebuilt: the physics no longer depend on the frame rate (the berry used to cross the
+  whole board in one frame), the wind starts as a breeze, grows with the score and is always weaker
+  than a full tilt (an arrow shows it), and the tilt is measured from how the board sat when the game
+  began, so a board on its stand stays level. **Catch** and the **tilt maze** use the same calibration.
+- **Memory** deals 16 cards after the first board, with a shorter look; the **maze** starts at 5x5
+  and grows by one for every maze solved, up to 9x9; **Flappy flight**'s gap narrows from 118 to 86 px;
+  the **slide puzzle** is shuffled more each time; **bubbles** add a fifth colour after a clear board;
+  **balloons** and **catch** bring more bombs and dangers; the **race** rival speeds up to a pace that
+  can still be beaten.
+- The terror sceneries flicker only their real lamps (the haunted house's windows, the asylum's door,
+  the circus bulbs): elsewhere the bright spots were the moon, stairs and puddles, which flickered like
+  interference.
+
+## Every animal in its own place, regions to choose, and growing up by itself (1.10.0 to 1.10.3)
 
 <p align="center"><img src="docs/habitats.png" alt="Animals on their own painted habitats: the savanna, the Amazon, a river bed, the polar ice, a bamboo forest, the paramo, a Scottish loch, a volcano, a Colombian street, a Mayan temple, a ghostly abbey, and the Regions page"></p>
 
@@ -218,7 +235,7 @@ Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, 
   over the still picture. (1.10.1 also shifted rows of the picture for wind and water; on the glass
   that tore the pixel art, so 1.10.2 keeps only the particles.) The terror sceneries' mist is now a
   soft translucent haze where it can be seen, and a dark place (terror, the deep sea, a cave) writes
-  the time, the name and the mood in the light ink. The firmware draws them (`habfx.h`), so nothing more is
+  the time, the name and the mood in the light ink (only those: the lower panel and the white plates keep their dark ink, fixed in 1.10.3). The firmware draws them (`habfx.h`), so nothing more is
   read from the card; they stop when the battery saver turns the power down.
 
 <p align="center"><img src="docs/habitats-alive.gif" alt="Six habitats moving: the savanna, under the river, the snow, a volcano, a Japanese shrine and the carnival"></p>

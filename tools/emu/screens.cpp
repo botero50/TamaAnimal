@@ -194,6 +194,24 @@ int main(int argc, char **argv) {
       emuSetMillis((millis() / 15000 + 1) * 15000 + 2500);   // the birds are crossing
       for (int f = 0; f < 8; f++) { pump(1); snprintf(nm, sizeof(nm), "fx_%s_%d", FXN[i], f); shot(nm); skip(200); }
     }
+    // GAMES=1: the minigames at their harder levels, for a review by eye
+    if (getenv("GAMES")) {
+      extern uint16_t fpScore; extern uint8_t fpPhase, fpBushN, memRows, mzN, bbColours; extern bool fpGood; extern uint32_t fpPhaseUntil;
+      extern uint8_t memState[]; void memDeal(); void mzBuild(); void bbFill();
+      for (int lvl = 0; lvl < 3; lvl++) {          // hide and seek: 3, 4 and 5 bushes, mid-shuffle and showing
+        closeAll(); startFunPackGame(MINI_HIDE); pump(2);
+        fpScore = lvl == 0 ? 0 : lvl == 1 ? 7 : 15; fpPhase = 2; fpGood = true; fpPhaseUntil = millis(); pump(2);
+        snprintf(nm, sizeof(nm), "gm_hide_%d_show", lvl); shot(nm);
+        skip(1200); pump(1); skip(90); pump(1); snprintf(nm, sizeof(nm), "gm_hide_%d_swap", lvl); shot(nm);
+      }
+      closeAll(); startFunPackGame(MINI_MEMORY); pump(2); memRows = 4; memDeal(); memState[0] = memState[5] = 1; pump(2); shot("gm_memory16");
+      closeAll(); startFunPackGame(MINI_MAZE); pump(2); mzN = 9; mzBuild(); pump(2); shot("gm_maze9");
+      closeAll(); startFunPackGame(MINI_BUBBLES); pump(2); bbColours = 5; bbFill(); pump(2); shot("gm_bubbles5");
+      closeAll(); startFunPackGame(MINI_FLAPPY); pump(2); fpScore = 16; skip(6000); pump(2); shot("gm_flappy16");
+      closeAll(); startFunPackGame(MINI_BALANCE); pump(2); fpScore = 40;
+      for (int f = 0; f < 4; f++) { skip(1500); pump(1); snprintf(nm, sizeof(nm), "gm_balance_%d", f); shot(nm); }
+      closeAll(); fpOpen = false; pump(2);
+    }
     // FXALL=1: every habitat and every painted terror scenery, by day and by night, for a review by eye
     if (getenv("FXALL")) {
       for (int k = 0; k < HABITAT_FIRST + HABITAT_COUNT; k++) {
