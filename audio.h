@@ -48,7 +48,11 @@ void audioBegin();          // init ES8311 + I2S + amplifier + audio task
 void sfxPlay(uint8_t id);   // queues an effect (does not block the loop)
 // Queues a species' cry. Silent for a species with none (everything past Africa),
 // so callers do not need to check.
-void audioCry(int16_t dex);
+// The creature's call. Its recorded voice from the card (/animals/vNNN.snd, made by
+// tools/gen/gen_voices.py) when there is one, else the synthesised call. Returns false when it
+// makes no sound: a voice file with no samples marks a silent animal (the giraffe), and some have
+// no call at all; the caller then plays the heart chime.
+bool audioCry(int16_t dex);
 // Quiet nights: effects and cries are dropped while this is on. Music is not, so
 // the alarm always rings.
 void audioSetQuiet(bool on);

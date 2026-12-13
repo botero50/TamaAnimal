@@ -317,6 +317,8 @@ def main():
             if region == 'terror' and k == 0:
                 import gen_sprites
                 entries += gen_sprites.scenes()      # the painted sceneries go with Terror in both looks
+            import gen_sprites
+            entries += gen_sprites.voices(part[0], part[-1])
             name = f'sprites-hd-{region}-{k + 1}.pak.gz'
             raw = write_pak(os.path.join(OUT_WEB, name), entries)
             gz = os.path.getsize(os.path.join(OUT_WEB, name))

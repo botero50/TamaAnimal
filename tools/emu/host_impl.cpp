@@ -5,6 +5,7 @@
 #include "rtcbat.h"
 #include "imu.h"
 #include "audio.h"
+#include "cry.h"
 #include "linknow.h"
 #include <cstdio>
 #include <string>
@@ -214,7 +215,7 @@ bool cryHas(int16_t d) { return d >= 1 && d <= DEX_COUNT; }   // every animal ha
 void audioSetQuiet(bool) {}
 // remembers the last request so tests can see which creature was asked to cry
 int16_t g_emuLastCry = 0; int g_emuCryCount = 0;
-void audioCry(int16_t dex) { g_emuLastCry = dex; g_emuCryCount++; }
+bool audioCry(int16_t dex) { g_emuLastCry = dex; g_emuCryCount++; return cryHas(dex); }
 // no radio here; the protocol itself is exercised by tests/link_test.cpp
 struct Link;
 // No radio here at all, which is why lossy_test drives Link directly instead

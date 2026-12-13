@@ -92,6 +92,13 @@ def scenes():
     return [('animals/' + f, open(os.path.join(d, f), 'rb').read()) for f in names]
 
 
+def voices(lo, hi):
+    """Each creature's voice (tools/gen/gen_voices.py) travels with its sprites, in both looks."""
+    d = os.path.join(ROOT, 'build', 'voices')
+    return [('animals/' + f'v{i:03d}.snd', open(os.path.join(d, f'v{i:03d}.snd'), 'rb').read())
+            for i in range(lo, hi + 1) if os.path.exists(os.path.join(d, f'v{i:03d}.snd'))]
+
+
 def thumb(a):
     if painted(a):
         return painted_thumb(a)
@@ -133,6 +140,7 @@ def main():
         entries = [('animals/thumbs.bin', th)] + [('animals/' + files[(i, pre)][0], files[(i, pre)][1]) for i in range(lo, hi + 1) for pre in 'pjc']
         if region == 'terror':
             entries += scenes()
+        entries += voices(lo, hi)
         out = os.path.join(WEB, f'sprites-{region}.pak')
         with open(out, 'wb') as o:
             o.write(b'TPAK' + struct.pack('<H', len(entries)))

@@ -7,6 +7,9 @@
 #include <Wire.h>
 #include <ESP_I2S.h>
 #include <Preferences.h>
+#include <SD_MMC.h>
+
+extern bool sdReady;   // sdmon.cpp
 
 // ---------------------------------------------------------------------------
 // Tamanimals audio: ES8311 codec (DAC -> PA amplifier -> speaker) over I2S.
@@ -24,6 +27,12 @@ static bool gReady = false;
 static bool gOn = true;
 static QueueHandle_t gQ = nullptr;
 static QueueHandle_t gCryQ = nullptr;   // dex numbers; a cry needs 16 bits, an effect id does not
+// A recorded voice: mu-law bytes in PSRAM, read from the card by the game's task (which owns the
+// card) and handed over; the audio task plays it and frees it.
+struct VoiceClip { uint8_t *data; uint32_t n; };
+static QueueHandle_t gVoiceQ = nullptr;
+static int16_t gMuLaw[256];        // a byte -> its sample at full volume
+#define VOICE_MAX (16000 * 3)      // 3 s at most
 
 // ---- codec I2C ----
 static bool esW(uint8_t reg, uint8_t val) {
@@ -260,6 +269,28 @@ static void audioTask(void *) {
     bool wantAudio = (m != MUS_NONE) || gSyn.busy();
     if (!gOn || !gReady) { gSyn.allOff(); m = MUS_NONE; wantAudio = false; }
 
+    // A recorded voice cuts across everything, like a cry.
+    VoiceClip vc;
+    if (gVoiceQ && xQueueReceive(gVoiceQ, &vc, 0) == pdTRUE) {
+      if (gOn && gReady) {
+        if (!ampOn) { digitalWrite(PA, HIGH); delay(6); ampOn = true; }
+        gSyn.allOff();
+        const int32_t vol = gVol;
+        for (uint32_t i = 0; i < vc.n; i += 256) {
+          size_t n = vc.n - i > 256 ? 256 : vc.n - i;
+          for (size_t k = 0; k < n; k++) {
+            int16_t s = (int16_t)((int32_t)gMuLaw[vc.data[i + k]] * vol / 100);
+            buf[k * 2] = s; buf[k * 2 + 1] = s;
+          }
+          i2s.write((uint8_t *)buf, n * 4);
+        }
+        pump(40);
+        playing = MUS_NONE;
+      }
+      free(vc.data);
+      continue;
+    }
+
     // A cry is played like an effect: it takes all three voices until it ends.
     int16_t cryDex;
     if (xQueueReceive(gCryQ, &cryDex, 0) == pdTRUE) {
@@ -395,6 +426,13 @@ void audioBegin() {
   gReady = true;
   gQ = xQueueCreate(8, sizeof(uint8_t));
   gCryQ = xQueueCreate(2, sizeof(int16_t));
+  gVoiceQ = xQueueCreate(1, sizeof(VoiceClip));
+  // mu-law as tools/gen/gen_voices.py writes it: a byte b stands for c = b/255*2-1 on the log scale
+  for (int b = 0; b < 256; b++) {
+    float c = b / 255.0f * 2 - 1;
+    float y = (c < 0 ? -1 : 1) * (powf(256.0f, fabsf(c)) - 1) / 255.0f;
+    gMuLaw[b] = (int16_t)(y * 27000);   // a voice at its peak about as loud as one synth voice
+  }
   xTaskCreatePinnedToCore(audioTask, "audio", 4096, nullptr, 1, nullptr, 0);
   sfxPlay(SFX_HATCH);  // boot jingle (confirms it sounds)
 }
@@ -406,8 +444,37 @@ void sfxPlay(uint8_t id) {
   if (gReady && gOn && !gQuiet && gQ) xQueueSend(gQ, &id, 0);  // dropped if the queue is full
 }
 
-void audioCry(int16_t dex) {
-  if (gReady && gOn && !gQuiet && gCryQ && cryHas(dex)) xQueueSend(gCryQ, &dex, 0);
+// -1 no voice on the card, 0 a silent animal, 1 its voice is queued
+static int8_t voiceQueue(int16_t dex) {
+  if (!sdReady || !gVoiceQ || dex < 1 || dex > 999) return -1;
+  char path[24];
+  snprintf(path, sizeof(path), "/animals/v%03d.snd", (int)dex);
+  if (!SD_MMC.exists(path)) return -1;
+  File f = SD_MMC.open(path, FILE_READ);
+  if (!f) return -1;
+  uint8_t h[10];
+  if (f.read(h, 10) != 10 || memcmp(h, "TVOX", 4) != 0) { f.close(); return -1; }
+  uint32_t n;
+  memcpy(&n, h + 6, 4);
+  uint16_t rate = h[4] | (h[5] << 8);
+  if (rate == 0) { f.close(); return -1; }   // "use the synthesised call" (replaces a voice an older pack left)
+  if (n == 0) { f.close(); return 0; }       // a silent animal
+  if (n > VOICE_MAX) n = VOICE_MAX;
+  uint8_t *b = (uint8_t *)ps_malloc(n);
+  if (!b) { f.close(); return -1; }
+  bool ok = f.read(b, n) == n;
+  f.close();
+  VoiceClip c = { b, n };
+  if (!ok || xQueueSend(gVoiceQ, &c, 0) != pdTRUE) { free(b); return ok ? 1 : -1; }
+  return 1;
+}
+
+bool audioCry(int16_t dex) {
+  if (!gReady || !gOn || gQuiet) return true;    // nothing would sound anyway
+  int8_t v = voiceQueue(dex);
+  if (v >= 0) return v == 1;
+  if (gCryQ && cryHas(dex)) { xQueueSend(gCryQ, &dex, 0); return true; }
+  return false;
 }
 
 void audioSetEnabled(bool on) {

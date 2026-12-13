@@ -60,7 +60,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.9.0"
+#define FW_VERSION "1.9.1"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -2963,11 +2963,10 @@ void onTap(int16_t x, int16_t y) {
     if (!pet.sleeping) {
       // the creature answers a pet now and then; every tap would be a racket
       static uint32_t lastCryAt = 0;
-      // An animal without a call must not stay silent on its first pet
-      if (!cryHas(pet.speciesId)) sfxPlay(SFX_HEART);
-      else if (!lastCryAt || millis() - lastCryAt > PET_CRY_GAP_MS) {
+      // A silent animal (or one without a call) answers with the heart chime instead
+      if (!lastCryAt || millis() - lastCryAt > PET_CRY_GAP_MS) {
         lastCryAt = millis() ? millis() : 1;
-        audioCry(pet.speciesId);
+        if (!audioCry(pet.speciesId)) sfxPlay(SFX_HEART);
       } else sfxPlay(SFX_HEART);
     }
   }
