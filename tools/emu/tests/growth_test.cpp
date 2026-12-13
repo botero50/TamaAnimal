@@ -33,7 +33,7 @@ static void cared(Pet &p) { p.fullness = p.joy = p.energy = p.hygiene = 90; p.ca
 
 int main() {
   Pet p;
-  p.begin();
+  p.begin(); p.setGameMode(0);
   p.dbgHatchAs(1, false);
   cared(p);
   ck(p.growth == GROW_CUB, "an animal hatches as a cub");
@@ -68,7 +68,7 @@ int main() {
 
   // the delays evolution had
   {
-    Pet q; q.begin(); q.dbgHatchAs(2, false); cared(q);
+    Pet q; q.begin(); q.setGameMode(0); q.dbgHatchAs(2, false); cared(q);
     q.careMistakes = 3;
     atLevel(q, GROW_JUV_LEVEL + 2);
     ck(!q.canEvolveNow(), "care mistakes delay growing up");
@@ -78,18 +78,18 @@ int main() {
 
   // saves
   {
-    Pet a; a.begin(); a.dbgHatchAs(3, false); cared(a);
+    Pet a; a.begin(); a.setGameMode(0); a.dbgHatchAs(3, false); cared(a);
     atLevel(a, GROW_JUV_LEVEL); a.evolve();   // growing up saves
-    Pet b; b.begin();
+    Pet b; b.begin(); b.setGameMode(0);
     ck(b.speciesId == 3 && b.growth == GROW_JUV, "the stage survives a restart");
     Preferences pr; pr.begin("tamanimals", false); pr.remove("grow"); pr.end();
-    Pet c; c.begin();
+    Pet c; c.begin(); c.setGameMode(0);
     ck(c.growth == GROW_ADULT, "a save from before growth stages loads as an adult");
   }
 
   // the team
   {
-    Pet a; a.begin(); a.dbgHatchAs(4, false); cared(a);
+    Pet a; a.begin(); a.setGameMode(0); a.dbgHatchAs(4, false); cared(a);
     a.release();                                 // a farewell banks it, the way the firmware does
     gNow += CEREMONY_MS + 1000;
     a.update(gNow);

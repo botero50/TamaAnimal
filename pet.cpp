@@ -55,7 +55,7 @@ void Pet::begin() {
   memset(dexReg, 0, sizeof(dexReg));
   memset(dexShinyReg, 0, sizeof(dexShinyReg));
   for (int i = 0; i < REGION_COUNT; i++) eggByRegion[i] = 0;
-  gameMode = 0; dailyCycle = 1; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
+  gameMode = 1; dailyCycle = 1; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
   if (!prefs.getBool("init", false)) {
     prefs.putBool("init", true);
     newEgg();
@@ -561,14 +561,30 @@ uint8_t Pet::eggRarity() const {
 
 uint16_t gRegionArt = 0xFFFF;   // everything, until the SD narrows it
 
+uint16_t gRegionOff = 0;         // regions the player switched off in Settings (a bit each)
+
+// The regions in play: their pack is on the card and the player has not switched them off. Switching
+// off every region with a pack would leave nothing to hatch, so then the switches are ignored.
+static uint16_t regionsInPlay() {
+  uint16_t art = gRegionArt & (uint16_t)~(1u << REGION_ALL);
+  uint16_t on = art & (uint16_t)~gRegionOff;
+  return on ? on : art;
+}
+
 bool regionAvailable(uint8_t r) {
   if (r >= REGION_COUNT) return false;
-  if (r == REGION_ALL) {                       // the mixed pool: any pack will do
-    for (uint8_t i = 0; i < REGION_COUNT; i++)
-      if (i != REGION_ALL && (gRegionArt & (uint16_t)(1u << i))) return true;
-    return false;
-  }
-  return (gRegionArt & (uint16_t)(1u << r)) != 0;
+  if (r == REGION_ALL) return regionsInPlay() != 0;   // the mixed pool: any region will do
+  return (regionsInPlay() & (uint16_t)(1u << r)) != 0;
+}
+
+bool regionHasPack(uint8_t r) { return r < REGION_COUNT && r != REGION_ALL && (gRegionArt & (uint16_t)(1u << r)); }
+
+void setRegionOn(uint8_t r, bool on) {
+  if (r >= REGION_COUNT || r == REGION_ALL) return;
+  if (on) gRegionOff &= (uint16_t)~(1u << r);
+  else gRegionOff |= (uint16_t)(1u << r);
+  Preferences p;
+  if (p.begin("tamanimals", false)) { p.putUShort("roff", gRegionOff); p.end(); }
 }
 
 uint8_t regionOfDex(int16_t d) {
@@ -3807,7 +3823,7 @@ void Pet::load() {
   eggShiny = prefs.getBool("eshy", false);
   starterPick = prefs.getBool("stpk", false);
   evoPen = prefs.getUChar("evop", 0);
-  gameMode = prefs.getUChar("gmod", 0) == 1 ? 1 : 0;
+  gameMode = prefs.getUChar("gmod", 1) == 1 ? 1 : 0;   // One a day, every day, is the default
   dailyCycle = dailyCycleClamp(prefs.getUChar("dlen", 1));
   dailyDay = prefs.getUInt("dday", 0);
   dailyEvos = prefs.getUChar("devo", 0);
@@ -3885,6 +3901,7 @@ void Pet::load() {
   loadBlob(prefs, "badgX", badgesX, sizeof(badgesX));
   loadBlob(prefs, "badhX", badgesHardX, sizeof(badgesHardX));
   region = prefs.getUChar("reg", REGION_ALL);
+  gRegionOff = prefs.getUShort("roff", 0);   // Settings > Regions
   // A save from the Africa-only build has neither key; getBytes leaves the
   // array at its zeroed initialiser, which is exactly "nothing remembered".
   loadBlob(prefs, "eggR", eggByRegion, sizeof(eggByRegion));

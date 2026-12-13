@@ -155,7 +155,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Cambia cada", "1 dia", "%d dias", "Un animal nuevo cada %d dias", "Crece a las 14:00, dias 1 y 2",
     "Tu animal crece contigo", "Nunca cambia solo", "Llega como huevo a las 8:00",
     // the painted Terror sceneries
-    "CASA EMBRUJADA", "BOSQUE MALDITO", "MUNDO DE SUENOS", "MANICOMIO", "CIRCO OSCURO", "CASTILLO", "CAMPAMENTO", "PANTANO", "ABADIA", "PUEBLO FANTASMA", },
+    "CASA EMBRUJADA", "BOSQUE MALDITO", "MUNDO DE SUENOS", "MANICOMIO", "CIRCO OSCURO", "CASTILLO", "CAMPAMENTO", "PANTANO", "ABADIA", "PUEBLO FANTASMA", "FONDO POR DEFECTO", "REGIONES", "Las regiones de donde nacen los animales", },
   // ---------------- EN ----------------
   {
     "Growing up!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -305,7 +305,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Changes every", "1 day", "%d days", "A new animal every %d days", "Grows up at 14:00, days 1 and 2",
     "Your animal grows with you", "It never changes by itself", "Arrives as an egg at 8:00",
     // the painted Terror sceneries
-    "HAUNTED HOUSE", "CURSED WOODS", "DREAM WORLD", "ASYLUM", "DARK CIRCUS", "CASTLE", "LAKE CAMP", "SWAMP", "RUINED ABBEY", "GHOST TOWN", },
+    "HAUNTED HOUSE", "CURSED WOODS", "DREAM WORLD", "ASYLUM", "DARK CIRCUS", "CASTLE", "LAKE CAMP", "SWAMP", "RUINED ABBEY", "GHOST TOWN", "DEFAULT BACKGROUND", "REGIONS", "The regions animals hatch from", },
   // ---------------- FR ----------------
   {
     "Il grandit !", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -454,7 +454,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Change tous les", "1 jour", "%d jours", "Un nouvel animal tous les %d jours", "Grandit a 14:00, jours 1 et 2",
     "Ton animal grandit avec toi", "Il ne change jamais seul", "Arrive en oeuf a 8:00",
     // the painted Terror sceneries
-    "MAISON HANTEE", "BOIS MAUDIT", "MONDE DES REVES", "ASILE", "CIRQUE NOIR", "CHATEAU", "CAMP DU LAC", "MARAIS", "ABBAYE", "VILLE FANTOME", },
+    "MAISON HANTEE", "BOIS MAUDIT", "MONDE DES REVES", "ASILE", "CIRQUE NOIR", "CHATEAU", "CAMP DU LAC", "MARAIS", "ABBAYE", "VILLE FANTOME", "FOND PAR DEFAUT", "REGIONS", "Les regions d'ou naissent les animaux", },
   // ---------------- DE ----------------
   {
     "Es waechst!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -603,7 +603,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Wechsel alle", "1 Tag", "%d Tage", "Alle %d Tage ein neues Tier", "Waechst um 14:00, Tag 1 und 2",
     "Dein Tier waechst mit dir", "Es wechselt nie von allein", "Kommt um 8:00 als Ei",
     // the painted Terror sceneries
-    "SPUKHAUS", "FLUCHWALD", "TRAUMWELT", "IRRENANSTALT", "DUNKLER ZIRKUS", "SCHLOSS", "SEECAMP", "SUMPF", "ABTEI", "GEISTERSTADT", },
+    "SPUKHAUS", "FLUCHWALD", "TRAUMWELT", "IRRENANSTALT", "DUNKLER ZIRKUS", "SCHLOSS", "SEECAMP", "SUMPF", "ABTEI", "GEISTERSTADT", "STANDARD-HINTERGRUND", "REGIONEN", "Regionen, aus denen Tiere schlupfen", },
   // ---------------- IT ----------------
   {
     "Sta crescendo!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -752,7 +752,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Cambia ogni", "1 giorno", "%d giorni", "Un nuovo animale ogni %d giorni", "Cresce alle 14:00, giorni 1 e 2",
     "Il tuo animale cresce con te", "Non cambia mai da solo", "Arriva come uovo alle 8:00",
     // the painted Terror sceneries
-    "CASA STREGATA", "BOSCO MALEDETTO", "MONDO DEI SOGNI", "MANICOMIO", "CIRCO OSCURO", "CASTELLO", "CAMPEGGIO", "PALUDE", "ABBAZIA", "CITTA FANTASMA", },
+    "CASA STREGATA", "BOSCO MALEDETTO", "MONDO DEI SOGNI", "MANICOMIO", "CIRCO OSCURO", "CASTELLO", "CAMPEGGIO", "PALUDE", "ABBAZIA", "CITTA FANTASMA", "SFONDO PREDEFINITO", "REGIONI", "Le regioni da cui nascono gli animali", },
   // ---------------- PT ----------------
   {
     "Crescendo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -901,7 +901,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Muda a cada", "1 dia", "%d dias", "Um animal novo a cada %d dias", "Cresce as 14:00, dias 1 e 2",
     "Seu animal cresce com voce", "Nunca muda sozinho", "Chega como ovo as 8:00",
     // the painted Terror sceneries
-    "CASA ASSOMBRADA", "FLORESTA MALDITA", "MUNDO DOS SONHOS", "MANICOMIO", "CIRCO SOMBRIO", "CASTELO", "ACAMPAMENTO", "PANTANO", "ABADIA", "CIDADE FANTASMA", },
+    "CASA ASSOMBRADA", "FLORESTA MALDITA", "MUNDO DOS SONHOS", "MANICOMIO", "CIRCO SOMBRIO", "CASTELO", "ACAMPAMENTO", "PANTANO", "ABADIA", "CIDADE FANTASMA", "FUNDO PADRAO", "REGIOES", "As regioes de onde nascem os animais", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1052,7 +1052,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "更换周期", "1天", "%d天", "每%d天一只新动物", "第1天和第2天14:00长大",
     "动物陪你一起成长", "它不会自己更换", "早上8:00以蛋的形式出现",
     // the painted Terror sceneries
-    "鬼屋", "诅咒森林", "梦境", "疯人院", "暗黑马戏团", "城堡", "湖边营地", "沼泽", "废墟修道院", "鬼城", },
+    "鬼屋", "诅咒森林", "梦境", "疯人院", "暗黑马戏团", "城堡", "湖边营地", "沼泽", "废墟修道院", "鬼城", "默认背景", "地区", "动物从这些地区出生", },
   // ---------------- KO ----------------
   {
     "자라는 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1202,7 +1202,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "교체 주기", "1일", "%d일", "%d일마다 새 동물", "1일차, 2일차 14:00 성장",
     "동물이 함께 자라요", "저절로 바뀌지 않아요", "8:00에 알로 찾아와요",
     // the painted Terror sceneries
-    "유령의 집", "저주받은 숲", "꿈의 세계", "정신병원", "어둠의 서커스", "성", "호수 캠프", "늪", "폐허 수도원", "유령 마을", },
+    "유령의 집", "저주받은 숲", "꿈의 세계", "정신병원", "어둠의 서커스", "성", "호수 캠프", "늪", "폐허 수도원", "유령 마을", "기본 배경", "지역", "동물이 태어나는 지역", },
 };
 
 // Medal names in their three lengths [language][medal].

@@ -252,6 +252,8 @@ enum StrId : uint16_t {
   S_MODE_CLASSIC_DESC, S_MODE_CLASSIC_DESC2, S_MODE_EGG,
   // the painted Terror sceneries (SCENERY_PAINTED..)
   S_SCN_HAUNTED, S_SCN_CURSED, S_SCN_DREAM, S_SCN_ASYLUM, S_SCN_CIRCUS, S_SCN_CASTLE, S_SCN_CAMP, S_SCN_SWAMP, S_SCN_ABBEY, S_SCN_GHOSTTOWN,
+  // the Default background (each creature's own habitat) and the region switches
+  S_SCN_DEFAULT, S_REGIONS_TITLE, S_REGIONS_HINT,
   STR_COUNT
 };
 

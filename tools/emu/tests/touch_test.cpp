@@ -123,6 +123,7 @@ int main(int argc, char **argv) {
   if (argc > 1) emuSetTimeScale((uint32_t)atoi(argv[1]));
   printf("--- time scale x%u ---\n", emuTimeScale());
   setup();
+  pet.setGameMode(0);   // these check the Classic rules (One a day is the default now)
   pump(4);
 
   if (!pet.awaitingStarter()) { printf("FAIL: not on the starter screen\n"); return 1; }
@@ -552,7 +553,7 @@ int main(int argc, char **argv) {
     click(357, 376);                       // the category list's next page
     click(233, 138 + 2 * 56 + 25);         // page 2, row 2: category 6, SCENERY
     if (shopCat != 6) { printf("FAIL: SCENERY did not open (cat %d)\n", shopCat); return 1; }
-    click(233, 146 + 54 + 24);             // row 1: the beach
+    click(233, 146 + 2 * 54 + 24);         // row 2: the beach (row 0 is the free Default background)
     click(163, 307);                       // BUY
     if (!pet.ownsScenery(1)) { printf("FAIL: the beach was not bought\n"); return 1; }
     click(20, 233); click(20, 233);

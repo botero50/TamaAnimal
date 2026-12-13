@@ -182,6 +182,7 @@ int main() {
   helperTests();
   fileTests();
   setup();
+  pet.setGameMode(0);   // these check the Classic rules (One a day is the default now)
   pumpMs(120);
   click(233, 108 + 30);               // first boot: Africa
   pumpMs(60);

@@ -232,7 +232,7 @@ def main():
     sprite_gif(os.path.join(DOCS, 'legends.gif'), [(n, legends[n]['arch'], 2, None, legends[n]['look']) for n in myth], cols=6, scale=2)
 
     shots = screens(capture())
-    tour(shots, ['main_cub', 'card_growth', 'grow_dialog', 'main_juvenile', 'main_adult', 'card_growth'], os.path.join(DOCS, 'tour-growth.gif'))
+    tour(shots, ['main_cub', 'card_growth', 'main_juvenile', 'main_adult', 'card_growth'], os.path.join(DOCS, 'tour-growth.gif'))
     tour(shots, ['main_adult', 'guide_africa', 'ranger_ladder', 'battle_ranger', 'battle_wild', 'map', 'shop', 'game_whois'], os.path.join(DOCS, 'tour-play.gif'))
     tour(shots, ['guide_regions', 'guide_legends', 'guide_legend_detail', 'ranger_legends', 'battle_legend'], os.path.join(DOCS, 'tour-legends.gif'))
     tour(shots, ['mood_happy', 'mood_hungry', 'mood_dirty', 'mood_tired', 'mood_sad', 'mood_sick'], os.path.join(DOCS, 'tour-moods.gif'), delay=120)

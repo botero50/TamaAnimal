@@ -241,14 +241,17 @@ void sdCopyClear() {
   }
 }
 
-bool PaintedScene::load(uint8_t k) {
-  if (id == (int8_t)k) return true;
+bool PaintedScene::load(uint8_t k, bool atNight) {
+  const bool hab = k >= 10;                         // HABITAT_FIRST (habitats.h)
+  if (!hab) atNight = false;                         // the Terror sceneries are night already
+  if (id == (int8_t)k && night == atNight) return true;
   if (missing == (int8_t)k) return false;          // looked already: not on the card
   unload();
   auto fail = [&](File *f) { if (f) f->close(); unload(); missing = (int8_t)k; return false; };
   if (!sdReady) { missing = (int8_t)k; return false; }
   char path[28];
-  snprintf(path, sizeof(path), "/animals/scn%02u.bin", (unsigned)k);
+  if (hab) snprintf(path, sizeof(path), "/animals/hab%02u.bin", (unsigned)(k - 10));
+  else snprintf(path, sizeof(path), "/animals/scn%02u.bin", (unsigned)k);
   File f = SD_MMC.open(path, FILE_READ);
   if (!f) return fail(nullptr);
   uint8_t hd[10];
@@ -261,7 +264,14 @@ bool PaintedScene::load(uint8_t k) {
   size_t rb = (size_t)nr * sizeof(SceneRun), pb = (size_t)ww * hh * 2;
   if ((rb && (size_t)f.read((uint8_t *)runs, rb) != rb) || (size_t)f.read((uint8_t *)px, pb) != pb) return fail(&f);
   f.close();
-  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1;
+  if (atNight) {                                     // the daylight picture, dimmed toward a night blue once
+    for (size_t i = 0; i < (size_t)ww * hh; i++) {
+      const uint16_t c = px[i];
+      const uint16_t r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+      px[i] = (uint16_t)(((r * 2 / 5 + 1) << 11) | ((g * 2 / 5 + 3) << 5) | (b / 2 + 6));
+    }
+  }
+  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1; night = atNight;
   return true;
 }
 

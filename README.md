@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.9.1-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.10.0-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -18,7 +18,7 @@ a computer, no Arduino or drivers needed.
 <table>
 <tr>
 <td align="center" width="50%"><img src="docs/tour-play.gif" width="300" alt="Playing: the main screen, the field guide, the rangers, battles, the map, the shop and a minigame"></td>
-<td align="center" width="50%"><img src="docs/tour-growth.gif" width="300" alt="Growing up: a lion cub, its card, the grow-up question, then the juvenile and the adult"></td>
+<td align="center" width="50%"><img src="docs/tour-growth.gif" width="300" alt="Growing up: a lion cub, its card, then the juvenile and the adult"></td>
 </tr>
 <tr>
 <td align="center"><b>Play</b>: care, explore, battle and collect</td>
@@ -69,14 +69,15 @@ don't have to send the SD packs first, and you can mix, for example HD Africa wi
 | **Look** | 56 px, drawn by code from shapes, with light, shadow and coloured outlines | 112 px, twice the detail, painted |
 | **Poses** | 18 animations, all drawn | Painted walk, happy, eat, sleep, sad, sick and tired poses, plus the 18 animations made from them |
 | **In the installer** | One pack per region: Africa, Asia, Americas, Legends, Memes, Terror | Packs of about 30 animals: Africa 1–5, Asia 1–2, Americas 1–4, Legends 1–2, Memes, Terror |
-| **On the card** | 10–60 MB per region, 187 MB for all of them | About 50 MB per pack, 760 MB for all of them |
-| **Download** | The same as on the card | About 3.5 MB per pack, 53 MB for all of them (the installer unzips them) |
+| **On the card** | 10–67 MB per region, 216 MB for all of them | About 55 MB per pack, 810 MB for all of them |
+| **Download** | The same as on the card | About 4 MB per pack, 59 MB for all of them (the installer unzips them) |
 
 - **For HD, send all the packs of a region.** A region's eggs and wild animals turn on once its
   first, middle and last animals are on the card. Africa, for example, needs HD Africa 1 to 5.
 - **To switch a region back,** send its other look: the SD pack replaces the HD art and the other way round.
 - **Memes and Terror have HD too** (1.9.0), one pack each.
-- **Both looks carry the voices** (1.9.1): the same calls come with the SD and the HD packs.
+- **Both looks carry the voices** (1.9.1) **and the habitats** (1.10.0): the same calls and painted
+  places come with the SD and the HD packs.
 - Both looks run on the same firmware, at the same size on the screen.
 
 ## The animals
@@ -143,14 +144,16 @@ ground.
 
 Every animal hatches as a **cub**, becomes a **juvenile** at level 16 and an **adult** at level 36, if
 it is well looked after: all its needs must be at 40 or more. Care mistakes, and retiring the
-previous pet early, make it grow up later. You can always say "Not yet".
+previous pet early, make it grow up later. Since 1.10.0 there is no button and no question: when its
+time comes it simply grows up, on the main screen, so you see the change. In One a day it grows by the
+clock.
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="docs/screens/main_cub.png" width="240"> | <img src="docs/screens/main_juvenile.png" width="240"> | <img src="docs/screens/main_adult.png" width="240"> |
 | A cub at level 10 | A juvenile at level 16 | An adult at level 36 |
-| <img src="docs/screens/card_growth.png" width="240"> | <img src="docs/screens/grow_button.png" width="240"> | <img src="docs/screens/grow_dialog.png" width="240"> |
-| The card says when it grows up | Ready to grow up | Grow up, or not yet |
+| <img src="docs/screens/card_growth.png" width="240"> | | |
+| The card says when it grows up | | |
 
 ## Moods
 
@@ -197,6 +200,31 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
+## Every animal in its own place, regions to choose, and growing up by itself (1.10.0)
+
+<p align="center"><img src="docs/habitats.png" alt="Animals on their own painted habitats: the savanna, the Amazon, a river bed, the polar ice, a bamboo forest, the paramo, a Scottish loch, a volcano, a Colombian street, a Mayan temple, a ghostly abbey, and the Regions page"></p>
+
+- **A painted place for every creature.** 36 habitats painted with ComfyUI: the savanna, a rocky kopje,
+  the Sahara, a red canyon, the jungle, the Amazon, a temperate forest, bamboo, high mountains, the
+  Colombian paramo with its frailejones, the arctic snow, the polar ice, the open ocean, the deep sea,
+  under a river, an African river, a lake, a wetland, the rocky coast, the sky among the clouds, the
+  grassland, the Mongolian steppe, a cave, the ice age, a prehistoric land, a Mayan temple, a Greek
+  temple, Egypt, a Norse fjord, a Japanese shrine, a volcano, the Colombian countryside, a Scottish loch,
+  a Colombian city street, the Barranquilla carnival and the underworld. Each of the 435 creatures has
+  its own (`tools/gen/habitats.py`): the lion lives in the savanna, the river dolphin under the river,
+  the penguin on the ice, the memes in the city. The Terror characters live in its ten painted sceneries.
+- **Default background:** the first row of the shop's and the bag's Scenery, free and chosen from the
+  start. With it, every new animal arrives in its own place. Pick any other scenery to keep that one
+  for every animal; pick Default background again to go back. At night the picture dims to the dark.
+- **Regions** (Settings): switch each region on or off. Eggs, trips and visitors only come from the
+  regions that are on, so you can play only with Africa, or only Legends and Terror. Switching all of
+  them off is ignored. A region whose pack is not on the card shows dim.
+- **No evolve button:** animals just grow up when their time comes.
+- **One a day, a new animal every day,** is now the game mode of a new game (Settings, Game mode).
+  An existing save keeps the mode it had.
+- **More voices:** 10 memes, Terror characters and legends that had kept the synthesised call now have
+  their own.
+
 ## Real voices (1.9.1)
 
 Pet an animal and it answers with **its own call**: the lion roars, the elephant trumpets, the hyena
@@ -205,10 +233,10 @@ giggles, the tree frog croaks, the macaw squawks, the Llorona sobs and the clown
 - **186 are real recordings**, from Wikimedia Commons and iNaturalist, all under a free licence (public
   domain, CC0, CC BY or CC BY-SA); the extinct animals and the legends use a living relative's call,
   pitched deeper for a bigger beast. Who recorded each one is in [docs/voices-credits.md](docs/voices-credits.md).
-- **167 were made with Stable Audio Open** in ComfyUI on our own computer, from a description of the sound:
+- **177 were made with Stable Audio Open** in ComfyUI on our own computer, from a description of the sound:
   the spirits, the memes, Terror, and the animals with no free recording whose made call CLAP (a model
   that compares a sound with words) was sure about. Never anyone's real voice.
-- **66 keep their synthesised call**, where neither a recording nor a made call sounded right, and the
+- **56 keep their synthesised call**, where neither a recording nor a made call sounded right, and the
   16 that make no sound (the giraffes, the scorpion, the fish, the chameleon, the pangolins and some
   lizards) answer with the heart chime.
 
@@ -350,8 +378,9 @@ Every animal, sprite, stamp, avatar, background, tune and call is generated by c
 | `python tools/gen/watch_shots.py` | Every screen in the 2.06 watch layout, as the full 410×502 glass, in `build/watch-shots/` |
 | `python tools/gen/hd_poses.py` | The painted HD poses, with ComfyUI (needs the Fauna Pals paintings and a GPU) |
 | `python tools/gen/hd_fauna.py` | `web/hd/sprites-hd-*.pak.gz`, the HD packs, from the paintings and poses |
+| `python tools/gen/habitats.py` | `habitats.h` (where each creature lives) and the 36 painted habitats in `build/habitats/`, with ComfyUI |
 | `python tools/gen/sound_prompts.py` | `tools/gen/sounds.json`, the words that describe each creature's call (null: silent) |
-| `fetch_voices.py`, `gen_voices.py`, `rate_voices.py`, `merge_voices.py` | The voices in `build/voices/`: free recordings from Commons and iNaturalist, calls made with Stable Audio Open, all checked by CLAP; run with ComfyUI's Python, then `gen_voices.py --pack` |
+| `fetch_voices.py`, `gen_voices.py`, `rate_voices.py`, `merge_voices.py`, `fix_voices.py` | The voices in `build/voices/`: free recordings from Commons and iNaturalist, calls made with Stable Audio Open, all checked by CLAP; run with ComfyUI's Python, then `gen_voices.py --pack` |
 | `python tools/gen/make_hd_docs.py` | `docs/sd-vs-hd.png` and `docs/hd-animals.gif` |
 | `python tools/gen/preview.py sheet.png` | A contact sheet of the animals, to check the art by eye |
 

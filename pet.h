@@ -225,6 +225,9 @@ enum CapsuleResult : uint8_t { CAP_NO_COINS = 0, CAP_LIMIT, CAP_HAT, CAP_DECOR, 
 // with the Terror pack, with flickering lights, lightning and fog drawn over them
 #define SCENERY_PAINTED 8
 #define SCENERY_PAINTED_COUNT 10
+// Not a stored pick: the bag's "Default background" row, which is sceneryPick -1 (each creature's own
+// painted habitat, habitats.h). Free, always owned, and what every new save starts with.
+#define SCENERY_DEFAULT 31
 // The room's furniture: wall pieces hang in two spots, floor pieces stand in two
 // spots at the back, the rug lies under the creature, wallpapers recolour the wall.
 // Append at the END: a bit each in NVS.
@@ -455,7 +458,10 @@ static_assert(REGION_COUNT <= 16, "gRegionArt needs a bit per region");
 
 // Is this region playable? REGION_ALL is available while ANY real region is --
 // it is the mixed pool and must not vanish because one pack is missing.
-bool regionAvailable(uint8_t r);
+bool regionAvailable(uint8_t r);    // its pack is on the card and it is switched on (Settings > Regions)
+extern uint16_t gRegionOff;          // the regions switched off, a bit each (NVS "roff")
+bool regionHasPack(uint8_t r);       // its pack is on the card, switched on or not
+void setRegionOn(uint8_t r, bool on);
 
 // Which region a dex number belongs to, or REGION_ALL if somehow none. The
 // regions tile the dex exactly once (dexdata_test pins that), so this is a
@@ -1118,7 +1124,7 @@ public:
   void caress();  // pet the creature
   // "One a day" (daily.h). dailyStep() is called by the screen when nothing is in the way: it keeps the
   // day's level up, and at 8:00 sends the companion to the box and hatches the next one (true then).
-  uint8_t gameMode = 0;        // 0 classic, 1 one a day
+  uint8_t gameMode = 1;        // 0 classic, 1 one a day (the default)
   uint8_t dailyCycle = 1;      // a new animal every 1, 2 or 3 days
   uint32_t dailyDay = 0;       // the first day of the companion's cycle, 0 = not set
   uint8_t dailyEvos = 0;       // evolutions done today

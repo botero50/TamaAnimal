@@ -30,6 +30,7 @@
 #include "link.h"
 #include "linknow.h"
 #include "backs.h"
+#include "habitats.h"
 #include "wild.h"
 #include "badges.h"
 #include "avatars.h"
@@ -60,7 +61,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.9.1"
+#define FW_VERSION "1.10.0"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -282,7 +283,7 @@ char partyBannerName[14] = "";
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_ABOUT, SET_PAGES };
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_PAGES };
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
@@ -1222,10 +1223,14 @@ void loop() {
 
   // plays a sound when the creature becomes ready to evolve
   // (includes the case of reaching it on waking). canEvolveNow is false while asleep.
-  static bool wasEvoReady = false;
-  bool evoReady = pet.wantEvolveButton();
-  if (evoReady && !wasEvoReady) sfxPlay(SFX_MEDAL);
-  wasEvoReady = evoReady;
+  // There is no evolve button any more: an animal simply grows up when its time comes,
+  // on the main screen with the screen on, so the player sees the change.
+  if (pet.canEvolveNow() && !screenOff && !choiceKind && !gameOpen &&
+      uiCurrentScreen() == SCR_MAIN && !pet.evolving()) {
+    int16_t old = pet.speciesId; uint8_t oldGrowth = pet.growth;
+    pet.evolve(); evoSprt.load(old, pet.shiny, oldGrowth);
+    audioCry(pet.speciesId);
+  }
   // gloomy warning when the creature is about to run away from neglect
   static bool wasRunReady = false;
   bool runReady = pet.canRunawayNow();
@@ -2919,11 +2924,7 @@ void onTap(int16_t x, int16_t y) {
     return;
   }
   // evolution button: opens the evolve/keep dialog
-  if (pet.wantEvolveButton() && x >= EVO_BTN_X && x <= EVO_BTN_X + EVO_BTN_W &&
-      y >= EVO_BTN_Y && y <= EVO_BTN_Y + EVO_BTN_H) {
-    choiceKind = 1; choiceUntil = millis() + 12000;
-    return;
-  }
+
   // ending buttons (same box): direct runaway; farewell opens a dialog.
   //
   // The runaway does NOT ask, deliberately. A pet you have to authorise to
@@ -2998,6 +2999,10 @@ uint16_t lerp565(uint16_t a, uint16_t b, int i, int n) {
 }
 
 // biome of the live creature (eggs are always meadow) unless overridden
+// the Default background: the creature's own painted place, when it has hatched and its file is on the card
+static bool ownPlaceShown() {
+  return !pet.isEgg() && pet.speciesId >= 1 && pet.speciesId <= (int16_t)(sizeof(HABITAT_OF) - 1);
+}
 static uint8_t sceneBiome() {
   if (gBiomeOverride >= 0) return (uint8_t)gBiomeOverride;
   if (pet.sceneryPick >= 0 && pet.sceneryPick < BIOME_COUNT) return (uint8_t)pet.sceneryPick;
@@ -4418,6 +4423,11 @@ static bool lightOff(uint8_t g, uint32_t now) {
 
 // Draws painted scenery k; false if its picture is not on the card (the caller falls back).
 static bool drawPainted(uint8_t k, uint32_t now) {
+  if (k >= HABITAT_FIRST) {                       // a creature's own habitat: a daylight picture, dimmed at night
+    if (k >= HABITAT_FIRST + HABITAT_COUNT || !gPainted.load(k, gNight)) return false;
+    gfx->draw16bitRGBBitmap((466 - gPainted.w) / 2, 0, gPainted.px, gPainted.w, gPainted.h);
+    return true;
+  }
   if (k >= SCENERY_PAINTED_COUNT || !gPainted.load(k)) return false;
   const PaintedFx &fx = PAINTED_FX[k];
   if (fx.lightning && drawLightning(now, HORIZON - 40, k)) return true;
@@ -4990,6 +5000,8 @@ void render() {
   if (pet.sceneryPick == SCENERY_ROOM && !pet.ceremony) drawRoom(gNight);
   else if (pet.sceneryPick >= SCENERY_PAINTED && !pet.ceremony &&
            drawPainted((uint8_t)(pet.sceneryPick - SCENERY_PAINTED), millis())) {}   // its own weather: storm, mist
+  else if (pet.sceneryPick < 0 && !pet.ceremony && ownPlaceShown() &&
+           drawPainted(HABITAT_OF[pet.speciesId], millis())) {}   // the Default background: where it lives
   else {
     if (pet.sceneryPick < SCENERY_PAINTED && gPainted.px) gPainted.unload();   // 434 KB of PSRAM back
     drawScene(pet.sceneryPick >= SCENERY_PAINTED ? BIOME_GRAVEYARD : sceneBiome(), millis(), gNight);   // not on the card yet: the graveyard
@@ -5069,8 +5081,7 @@ void render() {
     drawCelebration();
     {
       WView v(WBOT_DY);
-      if (pet.wantEvolveButton()) drawEvolveButton();        // red CTA: evolve
-      else if (pet.canRunawayNow()) drawRunawayButton();     // gloomy CTA: runaway (neglect)
+      if (pet.canRunawayNow()) drawRunawayButton();     // gloomy CTA: runaway (neglect)
       else if (pet.wantFarewellButton()) drawFarewellButton();  // golden CTA: farewell
     }
   }
@@ -5813,6 +5824,8 @@ void renderClock() {
     renderCarePage();
   } else if (settingsPage == SET_MODE) {
     renderModePage();
+  } else if (settingsPage == SET_REGIONS) {
+    renderRegionsPage();
   } else {
     settingsTitle(T(S_ABOUT));
     drawLogo(196);
@@ -5975,6 +5988,8 @@ void clockTap(int16_t x, int16_t y) {
     carePageTap(x, y);
   } else if (settingsPage == SET_MODE) {
     modePageTap(x, y);
+  } else if (settingsPage == SET_REGIONS) {
+    regionsPageTap(x, y);
   } else if (settingsPage == SET_ABOUT) {
     if (y >= 290 && y <= 326 && x >= CX - 130 && x <= CX + 130) { wifiSetNySnow(!weatherNySnow()); sfxPlay(SFX_TAP); }
   }
@@ -11786,6 +11801,7 @@ static StrId furnName(uint8_t f) {
   return T_[f % FURN_COUNT];
 }
 static StrId sceneryName(uint8_t b) {   // in biome order
+  if (b == SCENERY_DEFAULT) return S_SCN_DEFAULT;
   static const StrId T_[SCENERY_COUNT] = { S_SCN_MEADOW, S_SCN_BEACH, S_SCN_FOREST, S_SCN_VOLCANO, S_SCN_MOUNTAIN, S_SCN_SNOW, S_SCN_GRAVEYARD, S_SCN_ROOM,
                                            S_SCN_HAUNTED, S_SCN_CURSED, S_SCN_DREAM, S_SCN_ASYLUM, S_SCN_CIRCUS, S_SCN_CASTLE, S_SCN_CAMP,
                                            S_SCN_SWAMP, S_SCN_ABBEY, S_SCN_GHOSTTOWN };
@@ -11798,22 +11814,23 @@ bool feedFromBag(uint8_t f);   // defined with the food menu
 // everything there is in a category (the bag) ...
 static uint8_t catCountAll(uint8_t c) {
   return c == CAT_HATS ? HAT_COUNT + ACC_COUNT : c == CAT_TOYS ? DEC_TOY_COUNT : c == CAT_DECOR ? DEC_COUNT - DEC_TOY_COUNT
-       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 + FRUIT_KINDS : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // GARDEN: the seeds and the training fruits
+       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT + 1 : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 + FRUIT_KINDS : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // GARDEN: the seeds and the training fruits
 }
 // ... and what the shop sells: the arcade prizes are won, never bought
 static uint8_t catCount(uint8_t c) {
   return c == CAT_HATS ? HAT_SHOP_COUNT + ACC_COUNT : c == CAT_TOYS ? DEC_TOY_COUNT : c == CAT_DECOR ? DEC_SHOP_COUNT - DEC_TOY_COUNT
-       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // CARE: soap, brush; GARDEN: seeds
+       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT + 1 : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // CARE: soap, brush; GARDEN: seeds
 }
 static uint8_t catPages(uint8_t c) { return (catCount(c) + SHOP_PER_PAGE - 1) / SHOP_PER_PAGE; }
 // the catalogue id (HatId or DecorId) of item i in category c
 static uint8_t catItem(uint8_t c, uint8_t i) {
+  if (c == CAT_SCENE) return i == 0 ? SCENERY_DEFAULT : i - 1;   // the Default background first
   if (c == CAT_HATS && i >= HAT_SHOP_COUNT) return HAT_COUNT + (i - HAT_SHOP_COUNT);   // past the shop's hats: the accessories
   if (c == CAT_GARDEN) return 2;                          // the seeds are care item 2
   return c == CAT_DECOR ? DEC_TOY_COUNT + i : i;
 }
 // the bag lists everything owned, prizes included
-static uint8_t bagItem(uint8_t c, uint8_t i) { return c == CAT_GARDEN ? 2 + i : c == CAT_DECOR ? DEC_TOY_COUNT + i : i; }
+static uint8_t bagItem(uint8_t c, uint8_t i) { return c == CAT_SCENE ? (i == 0 ? SCENERY_DEFAULT : i - 1) : c == CAT_GARDEN ? 2 + i : c == CAT_DECOR ? DEC_TOY_COUNT + i : i; }
 
 static StrId decorName(uint8_t d) {
   static const StrId T_[DEC_COUNT] = {
@@ -11845,7 +11862,7 @@ static StrId catName(uint8_t c, uint8_t id) {
 static uint16_t catPrice(uint8_t c, uint8_t id) {
   if (c == CAT_BALLS) return WILD_BALL_PRICE[id % WILD_BALL_KINDS];
   if (CARE_LIKE(c)) return id == 0 ? SOAP_PRICE : id == 1 ? BRUSH_PRICE : SEED_PRICE;
-  if (c == CAT_SCENE) return Pet::sceneryPrice(id);
+  if (c == CAT_SCENE) return id == SCENERY_DEFAULT ? 0 : Pet::sceneryPrice(id);
   if (c == CAT_FURN) return Pet::furnPrice(id);
   if (c == CAT_HATS && id >= HAT_COUNT) return Pet::accPrice(id - HAT_COUNT);
   return c == CAT_HATS ? Pet::hatPrice(id) : c == CAT_FOOD ? Pet::foodInfo(id).price : Pet::decorPrice(id);
@@ -11856,14 +11873,14 @@ static bool catOwned(uint8_t c, uint8_t id) {
   if (c == CAT_BALLS) return pet.wildBalls[id % WILD_BALL_KINDS] > 0;
   if (c == CAT_GARDEN && id >= 3) return pet.fruitCount[(id - 3) % FRUIT_KINDS] > 0;
   if (CARE_LIKE(c)) return id == 0 ? pet.soapCount > 0 : id == 1 ? pet.brushOwned : pet.seedCount > 0;
-  if (c == CAT_SCENE) return pet.ownsScenery(id);
+  if (c == CAT_SCENE) return id == SCENERY_DEFAULT || pet.ownsScenery(id);
   if (c == CAT_FURN) return pet.ownsFurn(id);
   if (c == CAT_HATS && id >= HAT_COUNT) return pet.ownsAcc(id - HAT_COUNT);
   return c == CAT_HATS ? pet.ownsHat(id) : c == CAT_FOOD ? pet.foodCount[id] > 0 : pet.ownsDecor(id);
 }
 static bool catInUse(uint8_t c, uint8_t id) {
   if (c == CAT_BALLS) return false;
-  if (c == CAT_SCENE) return pet.sceneryPick == (int8_t)id;
+  if (c == CAT_SCENE) return id == SCENERY_DEFAULT ? pet.sceneryPick < 0 : pet.sceneryPick == (int8_t)id;
   if (c == CAT_FURN) return pet.furnPlaced(id);
   if (c == CAT_HATS && id >= HAT_COUNT) return pet.wearingAcc(id - HAT_COUNT);
   return c == CAT_HATS ? pet.hatOn == (int8_t)id : (c == CAT_FOOD || CARE_LIKE(c)) ? false : pet.hasDecorOut(id);
@@ -11903,7 +11920,7 @@ static void catUse(uint8_t c, uint8_t id) {
   }
   if (c == CAT_HATS && id >= HAT_COUNT) pet.wearAcc(id - HAT_COUNT);
   else if (c == CAT_HATS) pet.wearHat(pet.hatOn == (int8_t)id ? -1 : (int8_t)id);
-  else if (c == CAT_SCENE) pet.pickScenery((int8_t)id);   // again: back to its own
+  else if (c == CAT_SCENE) pet.pickScenery(id == SCENERY_DEFAULT ? -1 : (int8_t)id);   // again: back to the Default background
   else if (c == CAT_FURN) pet.placeFurn(id);              // and off to the room to see it
   else if (c == CAT_FOOD) { if (feedFromBag(id)) bagOpen = false; }   // eat it, and watch
   else if (CARE_LIKE(c)) {                                             // use it now
@@ -14077,6 +14094,39 @@ void modePageTap(int16_t x, int16_t y) {
   sfxPlay(SFX_TAP);
 }
 
+// Settings > Regions: a switch per region, two columns of three. Eggs, trips and visitors only come
+// from the regions that are on (pet.cpp, regionAvailable). A region without its pack is shown dim.
+#define RGN_ROW_Y(i) (110 + (i) * 48)
+#define RGN_ROW_H 40
+#define RGN_COL_W 146
+static void regionCell(uint8_t r, int16_t *x, int16_t *y) {
+  const uint8_t i = r < REGION_ALL ? r : 0;
+  *x = PAR_ROW_X + (i % 2) * (RGN_COL_W + 8);
+  *y = RGN_ROW_Y(i / 2);
+}
+void renderRegionsPage() {
+  settingsTitle(T(S_REGIONS_TITLE));
+  for (uint8_t r = 0; r < REGION_ALL; r++) {
+    int16_t x, y;
+    regionCell(r, &x, &y);
+    const bool on = !(gRegionOff & (1u << r)), pack = regionHasPack(r);
+    gfx->fillRoundRect(x, y, RGN_COL_W, RGN_ROW_H, 14, on ? (pack ? UI_BAR_OK : UI_TRACK_TEXT) : UI_WHITE);
+    gfx->drawRoundRect(x, y, RGN_COL_W, RGN_ROW_H, 14, UI_INK);
+    uiTextFit(UIF_SMALL, x + RGN_COL_W / 2, y + 27, REGIONS[r].name, on ? UI_INK : UI_TRACK_TEXT, 1, RGN_COL_W - 16);
+  }
+  uiTextFit(UIF_TINY, CX, RGN_ROW_Y(3) + 14, T(S_REGIONS_HINT), UI_TRACK_TEXT, 1, 300);
+}
+void regionsPageTap(int16_t x, int16_t y) {
+  for (uint8_t r = 0; r < REGION_ALL; r++) {
+    int16_t cx, cy;
+    regionCell(r, &cx, &cy);
+    if (x < cx || x > cx + RGN_COL_W || y < cy || y > cy + RGN_ROW_H) continue;
+    setRegionOn(r, (gRegionOff & (1u << r)) != 0);
+    sfxPlay(SFX_TAP);
+    return;
+  }
+}
+
 void renderCarePage() {
   settingsTitle(T(S_CARE_TITLE));
   for (int i = 0; i < CARE_ROWS; i++) {
@@ -14244,7 +14294,7 @@ static StrId pickTalk() {
   c.birthday = pet.birthdayMonths() > 0;
   c.event = pet.eventToday();
   c.bondHigh = pet.bond >= 80;
-  c.evolve = pet.wantEvolveButton();
+  c.evolve = false;   // it grows by itself now, there is nothing to ask for
   c.joy = pet.joy;
   return talkPick(c, talkRnd);
 }

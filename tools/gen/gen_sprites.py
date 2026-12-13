@@ -92,6 +92,12 @@ def scenes():
     return [('animals/' + f, open(os.path.join(d, f), 'rb').read()) for f in names]
 
 
+def habitats(lo, hi):
+    """The painted places creatures lo..hi live in (tools/gen/habitats.py), the Default background."""
+    import habitats as hb
+    return hb.pack_files(lo, hi)
+
+
 def voices(lo, hi):
     """Each creature's voice (tools/gen/gen_voices.py) travels with its sprites, in both looks."""
     d = os.path.join(ROOT, 'build', 'voices')
@@ -140,7 +146,7 @@ def main():
         entries = [('animals/thumbs.bin', th)] + [('animals/' + files[(i, pre)][0], files[(i, pre)][1]) for i in range(lo, hi + 1) for pre in 'pjc']
         if region == 'terror':
             entries += scenes()
-        entries += voices(lo, hi)
+        entries += voices(lo, hi) + habitats(lo, hi)
         out = os.path.join(WEB, f'sprites-{region}.pak')
         with open(out, 'wb') as o:
             o.write(b'TPAK' + struct.pack('<H', len(entries)))

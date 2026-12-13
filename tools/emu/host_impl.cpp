@@ -109,12 +109,16 @@ void SprtMon::unload() {
 }
 
 // The painted sceneries, from the scenery folder next to the sprites (build/scenes) when there is one.
-bool PaintedScene::load(uint8_t k) {
-  if (id == (int8_t)k) return true;
+// The habitats (k >= 10) from build/habitats, dimmed at night like on the board.
+bool PaintedScene::load(uint8_t k, bool atNight) {
+  const bool hab = k >= 10;
+  if (!hab) atNight = false;
+  if (id == (int8_t)k && night == atNight) return true;
   if (missing == (int8_t)k) return false;
   unload();
   char p[300];
-  snprintf(p, sizeof(p), "%s/../../scenes/scn%02u.bin", g_spriteDir.c_str(), (unsigned)k);
+  if (hab) snprintf(p, sizeof(p), "%s/../../habitats/hab%02u.bin", g_spriteDir.c_str(), (unsigned)(k - 10));
+  else snprintf(p, sizeof(p), "%s/../../scenes/scn%02u.bin", g_spriteDir.c_str(), (unsigned)k);
   uint32_t size = 0;
   uint8_t *b = slurp(p, &size);
   if (!b || size < 10 || memcmp(b, "TSCN", 4)) { if (b) free(b); missing = (int8_t)k; return false; }
@@ -126,7 +130,12 @@ bool PaintedScene::load(uint8_t k) {
   if (nr) memcpy(runs, b + 10, rb);
   memcpy(px, b + 10 + rb, pb);
   free(b);
-  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1;
+  if (atNight)
+    for (size_t i = 0; i < (size_t)ww * hh; i++) {
+      const uint16_t c = px[i], r = (c >> 11) & 31, g = (c >> 5) & 63, bl = c & 31;
+      px[i] = (uint16_t)(((r * 2 / 5 + 1) << 11) | ((g * 2 / 5 + 3) << 5) | (bl / 2 + 6));
+    }
+  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1; night = atNight;
   return true;
 }
 void PaintedScene::unload() {

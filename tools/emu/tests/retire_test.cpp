@@ -57,7 +57,7 @@ int main(){
 
   // --- a young creature can be retired, and it really is banked
   {
-    Pet p; Party q; p.begin(); q.begin();
+    Pet p; Party q; p.begin(); p.setGameMode(0); q.begin();
     young(p, 4, 21);                        // a animal, nowhere near 3 days
     ck(!p.canFarewellNow(), "a young creature is not offered a farewell");
     ck(p.canRetireNow(), "but it can be retired on demand");
@@ -81,7 +81,7 @@ int main(){
 
   // --- retiring one that HAS earned its farewell is free
   {
-    Pet p; Party q; p.begin(); q.begin();
+    Pet p; Party q; p.begin(); p.setGameMode(0); q.begin();
     p.dbgHatchAs(6, false);                 // animal: final form
     p.ageMinutes = FAREWELL_AGE_MIN + 60;
     p.fullness=p.joy=p.energy=p.hygiene=100;
@@ -100,7 +100,7 @@ int main(){
 
   // --- it does not compound
   {
-    Pet p; Party q; p.begin(); q.begin();
+    Pet p; Party q; p.begin(); p.setGameMode(0); q.begin();
     // Tests share one NVS store within a process, so this Party loads whatever
     // the EARNED-retire block above banked. Start from a known-empty one or the
     // "none of the three was banked" check below reads the previous block's
@@ -118,7 +118,7 @@ int main(){
 
   // --- a normal farewell clears a debt inherited from before
   {
-    Pet p; Party q; p.begin(); q.begin();
+    Pet p; Party q; p.begin(); p.setGameMode(0); q.begin();
     young(p, 4, 10);
     p.startRetire(); finish(p, q);
     ck(p.evoPenalty() == EVO_PENALTY_LEVELS, "debt taken on");
@@ -131,7 +131,7 @@ int main(){
 
   // --- what cannot be retired
   {
-    Pet p; Party q; p.begin(); q.begin();
+    Pet p; Party q; p.begin(); p.setGameMode(0); q.begin();
     p.newEgg();
     ck(!p.canRetireNow(), "an egg cannot be retired");
     young(p, 4, 10);
@@ -144,10 +144,10 @@ int main(){
 
   // --- and it survives a reload, debt included
   {
-    Pet p; Party q; p.begin(); q.begin();
+    Pet p; Party q; p.begin(); p.setGameMode(0); q.begin();
     young(p, 7, 12);
     p.startRetire(); finish(p, q);
-    Pet again; again.begin();
+    Pet again; again.begin(); again.setGameMode(0);
     ck(again.evoPenalty() == EVO_PENALTY_LEVELS, "the debt is persisted");
     ck(again.isEgg(), "and so is the egg it came with");
   }

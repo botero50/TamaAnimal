@@ -511,6 +511,7 @@ static void dedicationTests() {
 
 int main() {
   setup();
+  pet.setGameMode(0);   // these check the Classic rules (One a day is the default now)
   pumpMs(120);
   click(233, 108 + 30);
   pumpMs(60);

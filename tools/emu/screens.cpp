@@ -74,6 +74,7 @@ static void careFor(int level) {
 int main(int argc, char **argv) {
   if (argc > 1) gOut = argv[1];
   setup();
+  pet.setGameMode(0);   // the tour shows the Classic rules (One a day is the default now)
   drawSplash(); shot("splash");
   { void dedSet(const char *, const char *); dedSet("MARIA", "Happy birthday!|Love, Dad"); drawSplash(); shot("splash_dedication"); dedSet("", ""); }
   pump(3); shot("region");
@@ -89,9 +90,7 @@ int main(int argc, char **argv) {
   pump(80); shot("main_cub");
   cardOpen = true; cardPage = 3; pump(2); shot("card_growth");
   closeAll();
-  careFor(16); pump(3); shot("grow_button");
-  choiceKind = 1; choiceUntil = millis() + 12000; pump(2); shot("grow_dialog");
-  closeAll();
+  careFor(16); pump(3);
   pet.evolve(); pump(2); skip(EVOLVE_ANIM_MS + 500); pump(4); shot("main_juvenile");
   careFor(36); pet.evolve(); pump(2); skip(EVOLVE_ANIM_MS + 500); pump(4); shot("main_adult");
   cardOpen = true; cardPage = 0; pump(2); shot("card_profile");
@@ -170,6 +169,19 @@ int main(int argc, char **argv) {
   }
   setLang(LANG_ZH); cardOpen = true; cardPage = 3; pump(2); shot("card_growth_zh");
   setLang(LANG_KO); pump(2); shot("card_growth_ko");
-  setLang(LANG_EN);
+  setLang(LANG_EN); closeAll();
+  // 1.10.0: Settings > Regions and the Default background, each creature in its own place
+  clockOpen = true; settingsPage = 8; setRegionOn(4, false); pump(2); shot("regions_page");
+  setLang(LANG_ES); pump(2); shot("regions_page_es"); setLang(LANG_EN); setRegionOn(4, true); clockOpen = false; settingsPage = 0;
+  {
+    static const int16_t HAB[] = { 1, 236, 202, 323, 147, 208, 367, 376, 386, 342, 207, 410 };
+    static const char *const NAME[] = { "hab_savanna", "hab_freshwater", "hab_amazon", "hab_polar", "hab_bamboo", "hab_paramo",
+                                         "hab_loch", "hab_volcano", "hab_city", "hab_temple", "hab_amazon2", "hab_terror" };
+    pet.sceneryPick = -1;
+    for (int i = 0; i < 12; i++) {
+      pet.dbgHatchAs(HAB[i], false); pet.growth = GROW_ADULT; careFor(36); ensureMon(); pump(8);
+      skip(12000); pump(2); pet.newMedal = 0; pet.lastSeenEpoch = (pet.lastSeenEpoch / 86400) * 86400 + 13 * 3600; pump(2); shot(NAME[i]);   // by day, no banner
+    }
+  }
   return 0;
 }

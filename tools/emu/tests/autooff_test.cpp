@@ -44,6 +44,7 @@ static void fresh() {                 // the screen on, just touched
 
 int main() {
   setup();
+  pet.setGameMode(0);   // these check the Classic rules (One a day is the default now)
   pet.dbgHatchAs(1, false);
 
   fresh();

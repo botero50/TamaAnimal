@@ -31,7 +31,7 @@ static uint32_t atHour(int h){ return (uint32_t)h * 3600 + 90; }
 // built after another one slept would LOAD that sleep -- which is correct
 // behaviour and a wrong starting point for the next test.
 static void fresh(Pet &p, int hour){
-  p.begin();
+  p.begin(); p.setGameMode(0);
   p.dbgHatchAs(147,false);
   p.sleeping = false;
   p.sleepAuto = SLEEP_NONE;
@@ -231,7 +231,7 @@ int main(){
 
   // --- an egg is not something you put to sleep
   {
-    Pet p; p.begin(); p.newEgg();
+    Pet p; p.begin(); p.setGameMode(0); p.newEgg();
     p.setScreenOff(true);
     ck(!p.sleeping, "an egg does not sleep");
   }
