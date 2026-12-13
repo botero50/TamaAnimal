@@ -61,7 +61,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.10.1"
+#define FW_VERSION "1.10.2"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -2983,7 +2983,9 @@ bool gNight = false;  // real night, by the RTC hour: set by render(). Sleeping 
 static uint16_t nameOnSky(uint16_t accent) {
   return lerp565(accent, RGB565_BLACK, 11, 20);
 }
-uint16_t inkColor() { return gNight ? UI_INK_NIGHT : UI_INK; }
+// a painted terror scenery is dark by day too: the header reads in the night ink over it
+bool gDarkBg = false;
+uint16_t inkColor() { return gNight || gDarkBg ? UI_INK_NIGHT : UI_INK; }
 
 // ---------- background scene: type biome + real RTC time ----------
 
@@ -4384,16 +4386,28 @@ static bool drawLightning(uint32_t now, int skyBottom, uint8_t seed) {
 }
 
 // Mist drifting along the bottom: every other pixel in a few thin bands, so the picture shows through.
-static void drawMist(uint32_t now, int y0, int y1, uint16_t col) {
-  for (int y = y0; y < y1; y += 2) {
-    int band = (y - y0) / 6;
-    int shift = (int)((now / (70 + band * 23)) % 466);
-    int len = 150 + volNoise(band, 98) % 120;
+#include "habfx.h"
+// Mist over a painted scenery: soft translucent wisps drifting across the ground, blended into the
+// picture (no dot pattern, which read as a stripe on the glass), from about the middle of the picture
+// down to where the lower panel starts.
+static void drawMist(const uint16_t *px, int w, int h, uint32_t now, uint16_t col) {
+  const int ox = (466 - w) / 2, y0 = h * 52 / 100, y1 = h * 67 / 100 < 312 ? h * 67 / 100 : 312;
+  if (y1 <= y0 || w > 466) return;
+  static uint16_t line[466];
+  for (int y = y0; y < y1; y++) {
+    memcpy(line, px + (size_t)y * w, (size_t)w * 2);
+    const int vw = (y - y0) * 256 * 2 / (y1 - y0) > 256 ? 256 : (y - y0) * 256 * 2 / (y1 - y0);   // fades in at the top
     for (int r = 0; r < 2; r++) {
-      int start = (r * 233 + shift + volNoise(band, 99) % 200) % 466 - 60;
-      for (int x = start + (y & 2 ? 1 : 0); x < start + len; x += 2)
-        if (x >= 0 && x < 466) gfx->drawPixel(x, y, col);
+      const int len = 190 + r * 70;
+      const int bend = 36 * hfxSin(y * 14 + r * 400) / 256;                 // wavy edges, no steps between rows
+      const int start = (int)((now / (120 + r * 50) + r * 233 + bend + 2000) % (uint32_t)(w + len)) - len;
+      for (int x = start < 0 ? 0 : start; x < start + len && x < w; x++) {
+        const int d = x - start, tri = d < len / 2 ? d : len - d;          // thickest in the middle
+        const int a = tri * 2 * vw / len;                                    // 0..256
+        line[x] = lerp565(line[x], col, a * 3, 256 * 8);                     // at most 3/8 of the mist colour
+      }
     }
+    gfx->draw16bitRGBBitmap(ox, y, line, w, 1);
   }
 }
 
@@ -4422,12 +4436,25 @@ static bool lightOff(uint8_t g, uint32_t now) {
 }
 
 // Draws painted scenery k; false if its picture is not on the card (the caller falls back).
-#include "habfx.h"
 static const uint16_t HABITAT_FX[HABITAT_COUNT] = HABITAT_FX_TABLE;
 
 static bool drawPainted(uint8_t k, uint32_t now) {
   if (k >= HABITAT_FIRST) {                       // a creature's own habitat: a daylight picture, dimmed at night
     if (k >= HABITAT_FIRST + HABITAT_COUNT || !gPainted.load(k, gNight)) return false;
+    {   // a dark place (the deep sea, a cave) reads in the night ink, like a terror scenery
+      static uint8_t darkK = 0xFF; static bool darkNight = false, dark = false;
+      if (darkK != k || darkNight != gNight) {
+        uint32_t sum = 0, n = 0;
+        for (int y = 20; y < 110 && y < gPainted.h; y += 3)
+          for (int x = 100; x < gPainted.w - 100; x += 5, n++) {
+            const uint16_t c = gPainted.px[(size_t)y * gPainted.w + x];
+            sum += ((c >> 11) << 3) * 3 + (((c >> 5) & 63) << 2) * 6 + ((c & 31) << 3);   // luma x10
+          }
+        dark = n && sum / n < 1150;  // darker than about 115 of 255
+        darkK = k; darkNight = gNight;
+      }
+      gDarkBg = dark;
+    }
     // alive: wind, water and a few particles (habfx.h); still when the battery is low
     const uint16_t fx = gPowerLevel == PL_NORMAL ? HABITAT_FX[k - HABITAT_FIRST] : 0;
     hfxPicture(gPainted.px, gPainted.w, gPainted.h, fx, now);
@@ -4435,6 +4462,7 @@ static bool drawPainted(uint8_t k, uint32_t now) {
     return true;
   }
   if (k >= SCENERY_PAINTED_COUNT || !gPainted.load(k)) return false;
+  gDarkBg = true;
   const PaintedFx &fx = PAINTED_FX[k];
   if (fx.lightning && drawLightning(now, HORIZON - 40, k)) return true;
   gfx->draw16bitRGBBitmap((466 - gPainted.w) / 2, 0, gPainted.px, gPainted.w, gPainted.h);
@@ -4446,7 +4474,7 @@ static bool drawPainted(uint8_t k, uint32_t now) {
     for (uint16_t j = 0; j < r.n && r.x + j < gPainted.w; j++)
       gfx->drawPixel(ox + r.x + j, r.y, lerp565(row[r.x + j], C565(0x10, 0x0c, 0x18), 2, 3));
   }
-  if (fx.mist) drawMist(now, gPainted.h * 64 / 100, gPainted.h * 80 / 100, fx.mistCol);
+  if (fx.mist) drawMist(gPainted.px, gPainted.w, gPainted.h, now, fx.mistCol);
   if (fx.lightning) drawLightning(now, HORIZON - 40, k);   // the bolt over the picture
   return true;
 }
@@ -5001,6 +5029,7 @@ void render() {
   }
   int h = sceneHour();
   gNight = h < 6 || h >= 20;   // by the clock only: a creature asleep at noon sleeps in daylight
+  gDarkBg = false;             // drawPainted() sets it for a dark terror scenery
   // drawScene covers the full 466x466: no fillScreen(BLACK) beforehand so
   // that an overlapping DMA flush never captures half-painted black (anti-flicker)
   if (pet.sceneryPick == SCENERY_ROOM && !pet.ceremony) drawRoom(gNight);
@@ -5057,7 +5086,7 @@ void render() {
     char name[28];
     const char *base = pet.nick[0] ? pet.nick : dexName(d);
     snprintf(name, sizeof(name), T(S_NAME_FMT), pet.shiny ? "*" : "", base, pet.level());
-    drawHeader(name, gNight ? UI_INK_NIGHT : nameOnSky(d.accent), statusMsg());
+    drawHeader(name, gNight || gDarkBg ? UI_INK_NIGHT : nameOnSky(d.accent), statusMsg());
     { WView v(WTOP_DY); drawStreakBadge(); }
     drawTopBar();
     drawDecor();

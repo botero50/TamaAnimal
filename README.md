@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.10.1-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.10.2-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -213,9 +213,12 @@ Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, 
   a Colombian city street, the Barranquilla carnival and the underworld. Each of the 435 creatures has
   its own (`tools/gen/habitats.py`): the lion lives in the savanna, the river dolphin under the river,
   the penguin on the ice, the memes in the city. The Terror characters live in its ten painted sceneries.
-- **Alive** (1.10.1): the wind sways the trees and the grass, the water ripples, and birds, bubbles,
-  snow, falling leaves, cherry petals, fireflies at night, embers, blowing sand, motes of light and
-  carnival confetti drift over the picture. The firmware draws them (`habfx.h`), so nothing more is
+- **Alive** (1.10.1, cleaned up in 1.10.2): seeds on the wind, birds, bubbles, snow, falling leaves,
+  cherry petals, fireflies at night, embers, blowing sand, motes of light and carnival confetti drift
+  over the still picture. (1.10.1 also shifted rows of the picture for wind and water; on the glass
+  that tore the pixel art, so 1.10.2 keeps only the particles.) The terror sceneries' mist is now a
+  soft translucent haze where it can be seen, and a dark place (terror, the deep sea, a cave) writes
+  the time, the name and the mood in the light ink. The firmware draws them (`habfx.h`), so nothing more is
   read from the card; they stop when the battery saver turns the power down.
 
 <p align="center"><img src="docs/habitats-alive.gif" alt="Six habitats moving: the savanna, under the river, the snow, a volcano, a Japanese shrine and the carnival"></p>

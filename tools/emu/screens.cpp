@@ -1,6 +1,8 @@
+#include <cstdlib>
 // Drives the real firmware through its main screens and writes each frame as raw RGB565
 // (466x466), for the README. Built and run by tools/gen/make_docs.py; not part of the tests.
 #include "Arduino.h"
+#include "habitats.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
 #include "pet.h"
@@ -191,6 +193,21 @@ int main(int argc, char **argv) {
       skip(12000); pump(2); pet.newMedal = 0; pet.lastSeenEpoch = (pet.lastSeenEpoch / 86400) * 86400 + 13 * 3600;
       emuSetMillis((millis() / 15000 + 1) * 15000 + 2500);   // the birds are crossing
       for (int f = 0; f < 8; f++) { pump(1); snprintf(nm, sizeof(nm), "fx_%s_%d", FXN[i], f); shot(nm); skip(200); }
+    }
+    // FXALL=1: every habitat and every painted terror scenery, by day and by night, for a review by eye
+    if (getenv("FXALL")) {
+      for (int k = 0; k < HABITAT_FIRST + HABITAT_COUNT; k++) {
+        int16_t who = 0;
+        for (int d = 1; d <= DEX_COUNT && !who; d++) if (HABITAT_OF[d] == k) who = d;
+        if (!who) continue;
+        for (int night = 0; night < 2; night++) {
+          pet.dbgHatchAs(who, false); pet.growth = GROW_ADULT; careFor(36); ensureMon(); pump(8);
+          skip(12000); pump(2); pet.newMedal = 0;
+          pet.lastSeenEpoch = (pet.lastSeenEpoch / 86400) * 86400 + (night ? 23 : 13) * 3600; pump(2);
+          emuSetMillis((millis() / 15000 + 1) * 15000 + 2500);
+          for (int f = 0; f < 6; f++) { pump(1); snprintf(nm, sizeof(nm), "all_%02d_%d_%d", k, night, f); shot(nm); skip(300); }
+        }
+      }
     }
   }
   return 0;

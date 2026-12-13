@@ -1,14 +1,14 @@
 #pragma once
 // The habitats come alive (1.10.1): small effects drawn over the painted picture every frame, in the
-// firmware, so nothing more is read from the card. Wind sways the trees and the grass (each row of the
-// picture shifts a pixel or two, more where the wind is), water ripples, and a few particles drift:
-// birds, bubbles, snow, leaves, petals, fireflies, embers, sand, dust and confetti. A handful of pixels
+// firmware, so nothing more is read from the card. Only particles move over the still picture:
+// wind-blown seeds, birds, bubbles, snow, leaves, petals, fireflies, embers,
+// sand, dust and confetti. A handful of pixels
 // a frame, nothing in standby, and none of it when the battery saver is at its lowest.
 // Included by Tamanimals.ino after gfx and gNight; the table of who gets what is in habitats.h.
 
 enum : uint16_t {
-  HFX_SWAY = 1 << 0,      // wind in the trees and the grass
-  HFX_WAVE = 1 << 1,      // underwater: the whole picture ripples
+  HFX_SWAY = 1 << 0,      // wind: seeds and fluff blown across
+  HFX_WAVE = 1 << 1,      // underwater (nothing of its own now: the bubbles do it)
   HFX_BIRDS = 1 << 2,     // two little birds cross the sky now and then
   HFX_BUBBLES = 1 << 3,
   HFX_SNOW = 1 << 4,
@@ -37,32 +37,11 @@ static inline int16_t hfxSin(int32_t ph) {
   return (int16_t)(s * (Q[i] + ((Q[i + 1] - Q[i]) * f >> 9)));   // -256..256
 }
 
-// The picture itself: drawn row by row, each row shifted a little when the wind or the water moves it.
-// Without SWAY or WAVE it is one plain blit, exactly as before.
+// The picture itself: one plain blit. (1.10.1 first shifted rows for wind and water; on the glass the
+// pixel art tore along every trunk and wall, so the wind is now drawn as seeds and grass it carries.)
 static void hfxPicture(const uint16_t *px, int w, int h, uint16_t fx, uint32_t now) {
-  const int ox = (466 - w) / 2;
-  if (!(fx & (HFX_SWAY | HFX_WAVE))) { gfx->draw16bitRGBBitmap(ox, 0, (uint16_t *)px, w, h); return; }
-  const bool wave = fx & HFX_WAVE;
-  const int32_t t = (int32_t)(now / (wave ? 9 : 5));      // a sway every ~5 s, a ripple every ~9 s
-  // gusts: the wind rises and falls over a few seconds
-  const int gust = wave ? 256 : 160 + (hfxSin((int32_t)(now / 19)) + 256) * 3 / 8;   // 160..352
-  for (int y = 0; y < h; y++) {
-    int amp;                                   // how far this row may move, in 1/256 px
-    if (wave) amp = 2 * 256;
-    else if (y < h * 25 / 100) amp = 0;        // the far sky and the mountains stay put
-    else amp = 3 * 256 * (y - h * 25 / 100) / (h * 40 / 100);         // more toward the ground
-    if (amp > 3 * 256) amp = 3 * 256;
-    int dx = amp * gust / 256 * hfxSin(t + y * (wave ? 9 : 2)) / (256 * 256);
-    if (dx == 0) { gfx->draw16bitRGBBitmap(ox, y, (uint16_t *)px + (size_t)y * w, w, 1); continue; }
-    const uint16_t *row = px + (size_t)y * w;
-    if (dx > 0) {                              // pushed right: repeat the first pixels at the left edge
-      gfx->draw16bitRGBBitmap(ox + dx, y, (uint16_t *)row, w - dx, 1);
-      gfx->drawFastHLine(ox, y, dx, row[0]);
-    } else {
-      gfx->draw16bitRGBBitmap(ox, y, (uint16_t *)row - dx, w + dx, 1);
-      gfx->drawFastHLine(ox + w + dx, y, -dx, row[w - 1]);
-    }
-  }
+  (void)fx; (void)now; (void)h;
+  gfx->draw16bitRGBBitmap((466 - w) / 2, 0, (uint16_t *)px, w, h);
 }
 
 // A particle's place: each one has its own lane, speed and start, fixed by its number.
@@ -117,6 +96,15 @@ static void hfxGlint(const uint16_t *px, int w, int h, uint32_t now) {
 // Everything that drifts over the picture.
 static void hfxParticles(const uint16_t *px, int w, int h, uint16_t fx, uint32_t now) {
   if (fx & HFX_GLINT) hfxGlint(px, w, h, now);
+  if (fx & HFX_SWAY) {                          // seeds and fluff on the wind, drifting and bobbing
+    for (int i = 0; i < 9; i++) {
+      const uint32_t r = hfxHash(i, 23);
+      const int x = (int)((now / 100 * (140 + r % 120) / 100 + (r >> 8)) % 520) - 30;
+      const int y = 150 + (int)((r >> 5) % 140) + hfxSin((int32_t)(now / 6 + r % 1024)) * 10 / 256;
+      const uint16_t c = gNight ? C565(0xb0, 0xb0, 0xa0) : C565(0xff, 0xfa, 0xe8);
+      gfx->drawPixel(x, y, c); gfx->drawPixel(x + 1, y, c); gfx->drawPixel(x, y - 1, c);
+    }
+  }
   if ((fx & HFX_BIRDS) && !gNight) hfxBirds(now);
   if (fx & HFX_BUBBLES) {
     for (int i = 0; i < 18; i++) {
