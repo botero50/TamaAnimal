@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.10.0-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.10.1-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -200,7 +200,7 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
-## Every animal in its own place, regions to choose, and growing up by itself (1.10.0)
+## Every animal in its own place, regions to choose, and growing up by itself (1.10.0 and 1.10.1)
 
 <p align="center"><img src="docs/habitats.png" alt="Animals on their own painted habitats: the savanna, the Amazon, a river bed, the polar ice, a bamboo forest, the paramo, a Scottish loch, a volcano, a Colombian street, a Mayan temple, a ghostly abbey, and the Regions page"></p>
 
@@ -213,6 +213,13 @@ Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, 
   a Colombian city street, the Barranquilla carnival and the underworld. Each of the 435 creatures has
   its own (`tools/gen/habitats.py`): the lion lives in the savanna, the river dolphin under the river,
   the penguin on the ice, the memes in the city. The Terror characters live in its ten painted sceneries.
+- **Alive** (1.10.1): the wind sways the trees and the grass, the water ripples, and birds, bubbles,
+  snow, falling leaves, cherry petals, fireflies at night, embers, blowing sand, motes of light and
+  carnival confetti drift over the picture. The firmware draws them (`habfx.h`), so nothing more is
+  read from the card; they stop when the battery saver turns the power down.
+
+<p align="center"><img src="docs/habitats-alive.gif" alt="Six habitats moving: the savanna, under the river, the snow, a volcano, a Japanese shrine and the carnival"></p>
+
 - **Default background:** the first row of the shop's and the bag's Scenery, free and chosen from the
   start. With it, every new animal arrives in its own place. Pick any other scenery to keep that one
   for every animal; pick Default background again to go back. At night the picture dims to the dark.
@@ -220,6 +227,9 @@ Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, 
   regions that are on, so you can play only with Africa, or only Legends and Terror. Switching all of
   them off is ignored. A region whose pack is not on the card shows dim.
 - **No evolve button:** animals just grow up when their time comes.
+- **The round screen's top row** (1.10.1) sits a little lower, inside the circle, so the time, the
+  battery and its percentage all show; the **day streak** moved under the team button on the left,
+  on a pill, where the corner used to hide it.
 - **One a day, a new animal every day,** is now the game mode of a new game (Settings, Game mode).
   An existing save keeps the mode it had.
 - **More voices:** 10 memes, Terror characters and legends that had kept the synthesised call now have

@@ -61,7 +61,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.10.0"
+#define FW_VERSION "1.10.1"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -4422,10 +4422,16 @@ static bool lightOff(uint8_t g, uint32_t now) {
 }
 
 // Draws painted scenery k; false if its picture is not on the card (the caller falls back).
+#include "habfx.h"
+static const uint16_t HABITAT_FX[HABITAT_COUNT] = HABITAT_FX_TABLE;
+
 static bool drawPainted(uint8_t k, uint32_t now) {
   if (k >= HABITAT_FIRST) {                       // a creature's own habitat: a daylight picture, dimmed at night
     if (k >= HABITAT_FIRST + HABITAT_COUNT || !gPainted.load(k, gNight)) return false;
-    gfx->draw16bitRGBBitmap((466 - gPainted.w) / 2, 0, gPainted.px, gPainted.w, gPainted.h);
+    // alive: wind, water and a few particles (habfx.h); still when the battery is low
+    const uint16_t fx = gPowerLevel == PL_NORMAL ? HABITAT_FX[k - HABITAT_FIRST] : 0;
+    hfxPicture(gPainted.px, gPainted.w, gPainted.h, fx, now);
+    if (fx) hfxParticles(gPainted.px, gPainted.w, gPainted.h, fx, now);
     return true;
   }
   if (k >= SCENERY_PAINTED_COUNT || !gPainted.load(k)) return false;
@@ -6090,19 +6096,35 @@ void drawStepPlate() {
   }
 }
 
-// flame + streak number at the top left
+// the team (paw) button on the left edge of the main screen
+#define TEAMBTN_X (40 + EDGE_SHIFT * 4 / 5)
+#define TEAMBTN_Y 224
+#define TEAMBTN_R 20
+
+// flame + streak number: under the team button (round board), under the steps chip (watch)
 void drawStreakBadge() {
   if (pet.streak < 1) return;
 #ifdef TP_WATCH_LAYOUT
   int x = 78, y = 42;     // the watch: under the steps chip, clear of the rounded corner
 #else
-  int x = 26, y = 16;
+  // the round board: under the team (paw) button on the left. The top left corner it had is outside
+  // the circle, where nobody could see it.
+  int x = TEAMBTN_X - 14, y = TEAMBTN_Y + TEAMBTN_R + 8;
+#endif
+  char s[6];
+  snprintf(s, sizeof(s), "%u", pet.streak);
+  uint16_t ink = inkColor();
+#ifndef TP_WATCH_LAYOUT
+  {                                    // on a pill, like the coins: it must read over any painted place
+    const int pw = 22 + uiTextWidth(UIF_SMALL, s) + 8;
+    gfx->fillRoundRect(x - 5, y - 3, pw, 24, 11, UI_WHITE);
+    gfx->drawRoundRect(x - 5, y - 3, pw, 24, 11, UI_INK);
+    ink = UI_INK;
+  }
 #endif
   gfx->fillTriangle(x + 8, y, x + 1, y + 17, x + 15, y + 17, UI_BAR_BAD);
   gfx->fillTriangle(x + 8, y + 7, x + 4, y + 17, x + 12, y + 17, UI_BAR_WARN);
-  char s[6];
-  snprintf(s, sizeof(s), "%u", pet.streak);
-  uiText(UIF_SMALL, x + 22, y + 2 + 14, s, inkColor(), 0);
+  uiText(UIF_SMALL, x + 22, y + 2 + 14, s, ink, 0);
 }
 
 // temporary banner: new medal or streak milestone
@@ -9029,8 +9051,12 @@ void drawBattery() {
   // unit, and last the number itself: the icon alone is how it always was.
 #ifdef TP_WATCH_LAYOUT
   const int ROW_L = 154, ROW_R = 360;
+  const int TY = 19;                // the row's top
 #else
-  const int ROW_L = 126, ROW_R = 307;
+  // the round board: a little lower, where the circle is wider, and inside it at the text's top
+  // (the old 126..307 at y 19 put the ends past the glass); the menu icon moved right to make room
+  const int ROW_L = 130, ROW_R = 316;
+  const int TY = 25;
 #endif
   int pcw = 0, total = 0, x0 = CX;
   for (int step = 0; step < 5; step++) {   // 3: the temperature loses its unit; 4: no number at all
@@ -9061,11 +9087,11 @@ void drawBattery() {
   }
 #endif
   if (ts) {
-    uiText(UIF_SMALL, x0, 19 + 14, ts, inkColor(), 0);
+    uiText(UIF_SMALL, x0, TY + 14, ts, inkColor(), 0);
   }
-  if (tc[0]) uiText(UIF_SMALL, x0 - TGAP, 19 + 14, tc, inkColor(), 2);
+  if (tc[0]) uiText(UIF_SMALL, x0 - TGAP, TY + 14, tc, inkColor(), 2);
   if (pc < 0) return;               // no battery connected
-  int x = x0 + tw + (ts ? GAP : 0), y = 22, w = 24, h = 11;
+  int x = x0 + tw + (ts ? GAP : 0), y = TY + 3, w = 24, h = 11;
   bool charging = batCharging();
   uint16_t col = charging ? UI_BAR_OK
                  : (pc >= 40) ? inkColor()
@@ -9083,7 +9109,7 @@ void drawBattery() {
     int fw = (w - 4) * pc / 100;
     if (fw > 0) gfx->fillRect(x + 2, y + 2, fw, h - 4, col);
   }
-  if (pcs[0]) uiText(UIF_SMALL, x + BW + PCG, 19 + 14, pcs, inkColor(), 0);
+  if (pcs[0]) uiText(UIF_SMALL, x + BW + PCG, TY + 14, pcs, inkColor(), 0);
 }
 
 // Edge hints for the two horizontal swipes off the main screen: right opens the
@@ -9091,9 +9117,7 @@ void drawBattery() {
 // swipe is actually allowed -- onSwipe() refuses it during a ceremony, a
 // pending confirm and the starter choice -- and nudged back and forth so they
 // read as a gesture rather than decoration.
-#define TEAMBTN_X (40 + EDGE_SHIFT * 4 / 5)
-#define TEAMBTN_Y 224
-#define TEAMBTN_R 20
+// TEAMBTN_X/Y/R: defined above drawStreakBadge(), which sits under the button on the round board
 
 // ---------- phase 34: the road to the gym ----------
 
@@ -9241,7 +9265,7 @@ static void drawMenuHint() {
 #ifdef TP_WATCH_LAYOUT
   const int x = 364, y = 20;   // the watch: the top right corner of the glass, inside its rounded corner
 #else
-  const int x = CX + 78, y = 22;
+  const int x = CX + 90, y = 28;   // inside the circle at this height, right of the clock row
 #endif
   for (int i = 0; i < 3; i++) gfx->fillRoundRect(x, y + i * 6, 18, 3, 1, inkColor());
 }

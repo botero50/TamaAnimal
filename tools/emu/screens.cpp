@@ -177,10 +177,20 @@ int main(int argc, char **argv) {
     static const int16_t HAB[] = { 1, 236, 202, 323, 147, 208, 367, 376, 386, 342, 207, 410 };
     static const char *const NAME[] = { "hab_savanna", "hab_freshwater", "hab_amazon", "hab_polar", "hab_bamboo", "hab_paramo",
                                          "hab_loch", "hab_volcano", "hab_city", "hab_temple", "hab_amazon2", "hab_terror" };
-    pet.sceneryPick = -1;
+    pet.sceneryPick = -1; pet.streak = 26;   // the streak badge sits under the team button
     for (int i = 0; i < 12; i++) {
       pet.dbgHatchAs(HAB[i], false); pet.growth = GROW_ADULT; careFor(36); ensureMon(); pump(8);
       skip(12000); pump(2); pet.newMedal = 0; pet.lastSeenEpoch = (pet.lastSeenEpoch / 86400) * 86400 + 13 * 3600; pump(2); shot(NAME[i]);   // by day, no banner
+    }
+    // 1.10.1: the habitats move. Eight frames each, a fifth of a second apart, for docs/habitats-alive.gif
+    static const int16_t FXD[] = { 1, 236, 368, 376, 382, 344 };
+    static const char *const FXN[] = { "savanna", "river", "snow", "volcano", "japan", "carnival" };
+    char nm[32];
+    for (int i = 0; i < 6; i++) {
+      pet.dbgHatchAs(FXD[i], false); pet.growth = GROW_ADULT; careFor(36); ensureMon(); pump(8);
+      skip(12000); pump(2); pet.newMedal = 0; pet.lastSeenEpoch = (pet.lastSeenEpoch / 86400) * 86400 + 13 * 3600;
+      emuSetMillis((millis() / 15000 + 1) * 15000 + 2500);   // the birds are crossing
+      for (int f = 0; f < 8; f++) { pump(1); snprintf(nm, sizeof(nm), "fx_%s_%d", FXN[i], f); shot(nm); skip(200); }
     }
   }
   return 0;

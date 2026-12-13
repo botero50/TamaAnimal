@@ -165,9 +165,33 @@ def screens(raws):
     for p in sorted(glob.glob(os.path.join(raws, '*.raw'))):
         name = os.path.splitext(os.path.basename(p))[0]
         shots[name] = raw_to_rgb(p)
-        png(os.path.join(out, name + '.png'), 320, 320, round_rgba(shots[name], 320))
+        if not name.startswith('fx_'):     # the animation frames only go into docs/habitats-alive.gif
+            png(os.path.join(out, name + '.png'), 320, 320, round_rgba(shots[name], 320))
     print(len(shots), 'screens')
     return shots
+
+
+def alive(shots, path, size=200, cols=3):
+    """The habitats moving (1.10.1): the fx_<place>_<frame> shots, one cell per place, all playing at once."""
+    places = sorted({n[3:].rsplit('_', 1)[0] for n in shots if n.startswith('fx_')},
+                    key=lambda p: min(i for i, n in enumerate(shots) if n.startswith('fx_' + p + '_')))
+    nf = len([n for n in shots if n.startswith('fx_' + places[0] + '_')])
+    rows = -(-len(places) // cols)
+    W, H = size * cols, size * rows
+    frames = []
+    for f in range(nf):
+        px = [None] * (W * H)
+        for k, pl in enumerate(places):
+            rgba = round_rgba(shots[f'fx_{pl}_{f}'], size)
+            ox, oy = (k % cols) * size, (k // cols) * size
+            for y in range(size):
+                for x in range(size):
+                    i = (y * size + x) * 4
+                    if rgba[i + 3]:
+                        px[(oy + y) * W + ox + x] = tuple(rgba[i:i + 3])
+        frames.append(px)
+    gif(path, frames, W, H, [20] * nf, transparent=True)
+    print(os.path.relpath(path, ROOT), nf, 'frames')
 
 
 def tour(shots, names, path, size=300, delay=170):
@@ -232,6 +256,7 @@ def main():
     sprite_gif(os.path.join(DOCS, 'legends.gif'), [(n, legends[n]['arch'], 2, None, legends[n]['look']) for n in myth], cols=6, scale=2)
 
     shots = screens(capture())
+    alive(shots, os.path.join(DOCS, 'habitats-alive.gif'))
     tour(shots, ['main_cub', 'card_growth', 'main_juvenile', 'main_adult', 'card_growth'], os.path.join(DOCS, 'tour-growth.gif'))
     tour(shots, ['main_adult', 'guide_africa', 'ranger_ladder', 'battle_ranger', 'battle_wild', 'map', 'shop', 'game_whois'], os.path.join(DOCS, 'tour-play.gif'))
     tour(shots, ['guide_regions', 'guide_legends', 'guide_legend_detail', 'ranger_legends', 'battle_legend'], os.path.join(DOCS, 'tour-legends.gif'))

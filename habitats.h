@@ -4,6 +4,8 @@
 // (/animals/scnNN.bin), 10.. a habitat (/animals/habNN.bin, NN = value - 10): savanna, jungle, amazon, forest, bamboo, desert, canyon, mountains, paramo, snow, polar, ocean, deepsea, freshwater, river, lake, swamp, coast, sky, grassland, steppe, cave, kopje, iceage, prehistoric, temple, greek, egypt, nordic, japan, volcano, colombia, loch, city, carnival, underworld.
 #define HABITAT_FIRST 10
 #define HABITAT_COUNT 36
+// what moves over each habitat (habfx.h)
+#define HABITAT_FX_TABLE { HFX_SWAY | HFX_BIRDS, HFX_SWAY | HFX_LEAVES | HFX_FIREFLIES, HFX_SWAY | HFX_GLINT | HFX_BIRDS, HFX_SWAY | HFX_LEAVES | HFX_FIREFLIES, HFX_SWAY | HFX_LEAVES, HFX_SAND, HFX_SAND | HFX_BIRDS, HFX_SWAY | HFX_BIRDS, HFX_SWAY | HFX_BIRDS, HFX_SNOW, HFX_SNOW | HFX_GLINT, HFX_WAVE | HFX_BUBBLES, HFX_WAVE | HFX_BUBBLES, HFX_WAVE | HFX_BUBBLES, HFX_SWAY | HFX_GLINT | HFX_BIRDS, HFX_SWAY | HFX_GLINT | HFX_BIRDS, HFX_SWAY | HFX_GLINT | HFX_FIREFLIES, HFX_GLINT | HFX_BIRDS, HFX_BIRDS, HFX_SWAY | HFX_BIRDS, HFX_SWAY | HFX_BIRDS, HFX_DUST, HFX_SWAY | HFX_BIRDS, HFX_SNOW, HFX_SWAY | HFX_BIRDS, HFX_SWAY | HFX_DUST, HFX_SWAY | HFX_BIRDS, HFX_SAND | HFX_GLINT, HFX_SNOW | HFX_GLINT, HFX_SWAY | HFX_PETALS, HFX_EMBERS, HFX_SWAY | HFX_BIRDS | HFX_FIREFLIES, HFX_SWAY | HFX_GLINT | HFX_BIRDS, HFX_BIRDS, HFX_CONFETTI, HFX_EMBERS | HFX_DUST }
 static const uint8_t HABITAT_OF[436] = {
   0,
   10, 10, 10, 10, 10, 10, 24, 24, 25, 10, 32, 10, 10, 10, 10, 10, 25, 10, 10, 10,

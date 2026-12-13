@@ -71,6 +71,20 @@ HABITATS = [
 ]
 H = {k: i for i, (k, _, _) in enumerate(HABITATS)}
 
+# What moves over each picture (habfx.h, drawn by the firmware): wind, water, and a few particles
+FX = {
+    'savanna': 'SWAY BIRDS', 'jungle': 'SWAY LEAVES FIREFLIES', 'amazon': 'SWAY GLINT BIRDS',
+    'forest': 'SWAY LEAVES FIREFLIES', 'bamboo': 'SWAY LEAVES', 'desert': 'SAND', 'canyon': 'SAND BIRDS',
+    'mountains': 'SWAY BIRDS', 'paramo': 'SWAY BIRDS', 'snow': 'SNOW', 'polar': 'SNOW GLINT',
+    'ocean': 'WAVE BUBBLES', 'deepsea': 'WAVE BUBBLES', 'freshwater': 'WAVE BUBBLES',
+    'river': 'SWAY GLINT BIRDS', 'lake': 'SWAY GLINT BIRDS', 'swamp': 'SWAY GLINT FIREFLIES',
+    'coast': 'GLINT BIRDS', 'sky': 'BIRDS', 'grassland': 'SWAY BIRDS', 'steppe': 'SWAY BIRDS', 'cave': 'DUST',
+    'kopje': 'SWAY BIRDS', 'iceage': 'SNOW', 'prehistoric': 'SWAY BIRDS', 'temple': 'SWAY DUST',
+    'greek': 'SWAY BIRDS', 'egypt': 'SAND GLINT', 'nordic': 'SNOW GLINT', 'japan': 'SWAY PETALS',
+    'volcano': 'EMBERS', 'colombia': 'SWAY BIRDS FIREFLIES', 'loch': 'SWAY GLINT BIRDS', 'city': 'BIRDS',
+    'carnival': 'CONFETTI', 'underworld': 'EMBERS DUST',
+}
+
 PROMPT = ('A detailed pixel art background for a retro video game: {what}. Bright cheerful colours, soft daylight, '
           'a wide view, {floor}, completely deserted: nobody is there, no animal, no creature, no person and no '
           'figure anywhere in the picture. No text, no border, no frame.')
@@ -154,6 +168,8 @@ def write_header(t):
                 '// Each creature\'s own place, the "Default background": 0..9 a painted Terror scenery\n'
                 f'// (/animals/scnNN.bin), {FIRST}.. a habitat (/animals/habNN.bin, NN = value - {FIRST}): {names}.\n'
                 f'#define HABITAT_FIRST {FIRST}\n#define HABITAT_COUNT {len(HABITATS)}\n'
+                '// what moves over each habitat (habfx.h)\n'
+                f'#define HABITAT_FX_TABLE {{ ' + ', '.join(' | '.join('HFX_' + w for w in FX[k].split()) for k, _, _ in HABITATS) + ' }\n'
                 f'static const uint8_t HABITAT_OF[{DEX + 1}] = {{\n  0,\n' + '\n'.join(rows) + '\n};\n')
     print('habitats.h written')
 
