@@ -210,6 +210,14 @@ int main(int argc, char **argv) {
       closeAll(); startFunPackGame(MINI_FLAPPY); pump(2); fpScore = 16; skip(6000); pump(2); shot("gm_flappy16");
       closeAll(); startFunPackGame(MINI_BALANCE); pump(2); fpScore = 40;
       for (int f = 0; f < 4; f++) { skip(1500); pump(1); snprintf(nm, sizeof(nm), "gm_balance_%d", f); shot(nm); }
+      // 1.11.0: the nine new games, early and late
+      static const uint8_t NEWG[9] = { MINI_SLED, MINI_FALLS, MINI_RUNNER, MINI_PEEK, MINI_SONG, MINI_KEEPY, MINI_CLEAN, MINI_SHIELD, MINI_GEARS };
+      static const char *const NEWN[9] = { "sled", "falls", "runner", "peek", "song", "keepy", "clean", "shield", "gears" };
+      for (int i = 0; i < 9; i++) for (int lvl = 0; lvl < 2; lvl++) {
+        closeAll(); startFunPackGame(NEWG[i]); pump(2);
+        fpScore = lvl ? 24 : 0;
+        for (int f = 0; f < 3; f++) { skip(700); pump(1); snprintf(nm, sizeof(nm), "gm_%s_%d_%d", NEWN[i], lvl, f); shot(nm); }
+      }
       closeAll(); fpOpen = false; pump(2);
     }
     // FXALL=1: every habitat and every painted terror scenery, by day and by night, for a review by eye

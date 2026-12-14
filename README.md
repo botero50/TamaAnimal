@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.10.4-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.11.0-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -199,6 +199,25 @@ ones sway under circling stars.
 
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
+
+## Nine more games (1.11.0)
+
+Ideas seen in other TamaPoke forks, each one redesigned and written from scratch for the round
+screen (our own rules, drawing and code). The game lists now hold six games each.
+
+| Game | Where | How it plays | Harder as you go |
+|---|---|---|---|
+| **Sled run** | Speed | Tilt, or drag, to steer the sled past rocks and pines | Faster slope, more obstacles, logs from 12 points |
+| **Waterfall** | Defence | Hold to raise the focus, let go to drop it; stay in the green band | The band wanders faster and narrows. Leaves the pet cleaner |
+| **Runner** | Strength | Run round a little planet and tap to jump | The planet turns faster; tall cacti from 8 points |
+| **Peekaboo** | Fun | Tap the side of the tree the pet peeks from | Shorter peeks, over-the-top from 10 points, strangers you must not tap from 4 |
+| **Rhythm** | Brain | Listen to the pet's beat, then tap it back | Longer beats, a tighter timing window, and by ear (no spacing shown) from 20 points |
+| **Keepy-up** | Strength | Tap the ball before it lands; it bounces off the round edge | Stronger gravity and a smaller ball |
+| **Clean up** | Fun | Rub the mud off the pet before time runs out | More spots each round, sticky mud later. Leaves the pet cleaner |
+| **Shield** | Defence | Turn the shield round the pet with a finger to block acorns | Faster acorns, more of them, quick ones, a narrower shield |
+| **Gear shift** | Arcade | Shift up when the needle is in the green and beat the rival kart | The rival gets faster every race you win |
+
+The weekly records keep the old games' scores when the save is from before 1.11.
 
 ## Games that get harder as you go (1.10.4)
 

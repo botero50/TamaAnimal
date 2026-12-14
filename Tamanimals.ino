@@ -61,7 +61,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.10.4"
+#define FW_VERSION "1.11.0"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -10283,19 +10283,19 @@ void drawMap(const char *const *map, int n, int x, int y, int s, bool silhouette
 #define FPM_Y 76
 #define FPM_W 340
 #define FPM_H 316
-#define FPM_ROWS 5
+#define FPM_ROWS 6
 #define FPM_ROW_H 56
 #define FPM_ROW_Y(i) (FPM_Y + 56 + (i) * (FPM_ROW_H + 8))
 enum : uint8_t { FP_CAT_ATK = 0, FP_CAT_SPE, FP_CAT_DEF, FP_CAT_BRAIN, FP_CAT_FUN, FP_CAT_ARCADE, FP_CAT_COUNT };
 // an entry is a MINI_* game, or one of the original three
 enum : uint8_t { FP_G_BAG = 100, FP_G_REACT, FP_G_BALL, FP_G_PRIZES, FP_G_BOARD, FP_G_NONE = 255 };
 static const uint8_t FP_CATS[FP_CAT_COUNT][FPM_ROWS] = {
-  { FP_G_BAG,   MINI_MOLE,    MINI_MAZE,    MINI_BALLOON, FP_G_NONE  },   // strength
-  { FP_G_REACT, MINI_DROP,    MINI_ROPE,    MINI_FLAPPY,  MINI_SHAKE },   // speed
-  { FP_G_BALL,  MINI_CATCH,   MINI_BALANCE, FP_G_NONE,    FP_G_NONE  },   // defence
-  { MINI_WHO,   MINI_MEMORY,  MINI_SIMON,   MINI_QUIZ,    MINI_SLIDE },   // brain
-  { MINI_DANCE, MINI_HIDE,    MINI_LR,      MINI_HL,      FP_G_NONE  },   // fun: joy and bond
-  { MINI_BUBBLES, MINI_DRAW,  FP_G_PRIZES,  FP_G_BOARD,   FP_G_NONE  },   // arcade, its prize counter and records
+  { FP_G_BAG,   MINI_MOLE,    MINI_MAZE,    MINI_BALLOON, MINI_RUNNER, MINI_KEEPY  },   // strength
+  { FP_G_REACT, MINI_DROP,    MINI_ROPE,    MINI_FLAPPY,  MINI_SHAKE,  MINI_SLED   },   // speed
+  { FP_G_BALL,  MINI_CATCH,   MINI_BALANCE, MINI_SHIELD,  MINI_FALLS,  FP_G_NONE   },   // defence
+  { MINI_WHO,   MINI_MEMORY,  MINI_SIMON,   MINI_QUIZ,    MINI_SLIDE,  MINI_SONG   },   // brain
+  { MINI_DANCE, MINI_HIDE,    MINI_LR,      MINI_HL,      MINI_PEEK,   MINI_CLEAN  },   // fun: joy and bond
+  { MINI_BUBBLES, MINI_DRAW,  MINI_GEARS,   FP_G_PRIZES,  FP_G_BOARD,  FP_G_NONE   },   // arcade, its prize counter and records
 };
 
 // shared state (only one game is open at a time)
@@ -10359,7 +10359,8 @@ static bool fpActive(uint32_t now, uint32_t at) { return at && (int32_t)(at - no
 // The games that react on the touch going DOWN, like the punching bag: a
 // release-resolved tap is ~100 ms late, which is the whole game in these four.
 bool funPackTapsOnPress(uint8_t g) {
-  return g == MINI_DROP || g == MINI_MOLE || g == MINI_ROPE || g == MINI_DANCE;
+  return g == MINI_DROP || g == MINI_MOLE || g == MINI_ROPE || g == MINI_DANCE ||
+         g == MINI_RUNNER || g == MINI_PEEK || g == MINI_SONG || g == MINI_KEEPY || g == MINI_GEARS;
 }
 
 static uint16_t fpInk() {
@@ -10380,7 +10381,8 @@ static StrId fpTitle(uint8_t g) {
   static const StrId T_[MINI_COUNT] = {
     S_GAME_LR, S_GAME_HL, S_GAME_WHO, S_GAME_DROP, S_GAME_MOLE, S_GAME_ROPE, S_GAME_DANCE, S_GAME_HIDE,
     S_GAME_MEMORY, S_GAME_SIMON, S_GAME_FLAPPY, S_GAME_MAZE,
-    S_GAME_BALLOON, S_GAME_SHAKE, S_GAME_CATCH, S_GAME_BALANCE, S_GAME_QUIZ, S_GAME_SLIDE, S_GAME_BUBBLES, S_GAME_DRAW
+    S_GAME_BALLOON, S_GAME_SHAKE, S_GAME_CATCH, S_GAME_BALANCE, S_GAME_QUIZ, S_GAME_SLIDE, S_GAME_BUBBLES, S_GAME_DRAW,
+    S_GAME_SLED, S_GAME_FALLS, S_GAME_RUNNER, S_GAME_PEEK, S_GAME_SONG, S_GAME_KEEPY, S_GAME_CLEAN, S_GAME_SHIELD, S_GAME_GEARS
   };
   return T_[g % MINI_COUNT];
 }
@@ -11224,6 +11226,15 @@ void startFunPackGame(uint8_t g) {
     case MINI_SLIDE: slideStart(); break;
     case MINI_BUBBLES: bubblesStart(); break;
     case MINI_DRAW: drawStart(); break;
+    case MINI_SLED: sledStart(); break;
+    case MINI_FALLS: fallsStart(); break;
+    case MINI_RUNNER: runnerStart(); break;
+    case MINI_PEEK: peekStart(); break;
+    case MINI_SONG: songStart(); break;
+    case MINI_KEEPY: keepyStart(); break;
+    case MINI_CLEAN: cleanStart(); break;
+    case MINI_SHIELD: shieldStart(); break;
+    case MINI_GEARS: gearsStart(); break;
   }
   sfxPlay(SFX_TAP);
 }
@@ -15694,6 +15705,9 @@ void drawEvents() {
 #define GM_TILE_Y(r) (PANEL_Y + 56 + (r) * 80)
 #define GL_ROW_Y(i) (PANEL_Y + 56 + (i) * 50)
 #define GL_ROW_H 44
+// a category's list: six rows, a little tighter, still inside the panel
+#define FM_ROW_Y(i) (PANEL_Y + 54 + (i) * 44)
+#define FM_ROW_H 40
 static_assert(GL_ROW_Y(4) + GL_ROW_H <= PANEL_Y + 300, "five game rows must stay off the round edge");
 
 static const char *const *catIconOf(uint8_t c) {
@@ -15743,15 +15757,15 @@ void renderFunMenu() {
   for (int i = 0; i < FPM_ROWS; i++) {
     uint8_t e = FP_CATS[c][i];
     if (e == FP_G_NONE) continue;
-    int y = GL_ROW_Y(i);
-    gfx->fillRoundRect(PANEL_X + 14, y, PANEL_W - 28, GL_ROW_H, 12, UI_BG_DAY);
-    gfx->drawRoundRect(PANEL_X + 14, y, PANEL_W - 28, GL_ROW_H, 12, UI_INK);
-    uiTextFit(UIF_SMALL, PANEL_X + 30, uiMidY(UIF_SMALL, y, GL_ROW_H), T(fpEntryName(e)), UI_INK, 0, 190);
+    int y = FM_ROW_Y(i);
+    gfx->fillRoundRect(PANEL_X + 14, y, PANEL_W - 28, FM_ROW_H, 12, UI_BG_DAY);
+    gfx->drawRoundRect(PANEL_X + 14, y, PANEL_W - 28, FM_ROW_H, 12, UI_INK);
+    uiTextFit(UIF_SMALL, PANEL_X + 30, uiMidY(UIF_SMALL, y, FM_ROW_H), T(fpEntryName(e)), UI_INK, 0, 190);
     char rec[24];
     if (e == FP_G_PRIZES) snprintf(rec, sizeof(rec), "%u %s", (unsigned)pet.tickets, T(S_TICKETS));
     else if (e == FP_G_BOARD) rec[0] = 0;
     else snprintf(rec, sizeof(rec), T(S_REC_FMT), fpEntryRecord(e));
-    uiTextFit(UIF_TINY, PANEL_X + PANEL_W - 28, uiMidY(UIF_TINY, y, GL_ROW_H), rec, UI_TRACK_TEXT, 2, 110);
+    uiTextFit(UIF_TINY, PANEL_X + PANEL_W - 28, uiMidY(UIF_TINY, y, FM_ROW_H), rec, UI_TRACK_TEXT, 2, 110);
   }
   gfx->flush();
 }
@@ -15861,9 +15875,9 @@ int funMenuHit(int16_t x, int16_t y) {
   if (!inPanel(x, y)) return -1;
   uint8_t c = (fpMenuCat - 1) % FP_CAT_COUNT;
   for (int i = 0; i < FPM_ROWS; i++) {
-    int ry = GL_ROW_Y(i);
+    int ry = FM_ROW_Y(i);
     if (FP_CATS[c][i] == FP_G_NONE) continue;
-    if (x >= PANEL_X + 14 && x <= PANEL_X + PANEL_W - 14 && y >= ry && y <= ry + GL_ROW_H) return FP_CATS[c][i];
+    if (x >= PANEL_X + 14 && x <= PANEL_X + PANEL_W - 14 && y >= ry && y <= ry + FM_ROW_H) return FP_CATS[c][i];
   }
   return -2;
 }
@@ -16357,10 +16371,678 @@ static void drawRender(uint32_t) {
   gfx->flush();
 }
 
+// ===========================================================================
+// 1.11.0: nine more games, ideas seen in other TamaPoke forks and redone here
+// from scratch for the round screen: our own rules, drawing and code.
+// Every one gets harder as the score climbs, like the rest since 1.10.4.
+// ===========================================================================
+
+// a play board over the scene, so the header keeps the scene's own ink
+static void fpBoard(int y0, int y1, uint16_t col) {
+  gfx->fillRoundRect(48, y0, 370, y1 - y0, 26, col);
+  gfx->drawRoundRect(48, y0, 370, y1 - y0, 26, UI_INK);
+}
+
+static float fpWrapAng(float a) {
+  while (a > 3.14159f) a -= 6.28318f;
+  while (a < -3.14159f) a += 6.28318f;
+  return a;
+}
+
+// ---------- sled run: tilt, or drag, to dodge what comes down the slope ----------
+
+#define SD_MAX 6
+#define SD_Y 330
+struct SledThing { float x, y; uint8_t kind; bool alive, passed; };
+SledThing sdThing[SD_MAX];
+float sdX = CX, sdScroll = 0;
+uint32_t sdLastMs = 0, sdSpawnAt = 0, sdHurtUntil = 0;
+
+void sledStart() {
+  for (int i = 0; i < SD_MAX; i++) sdThing[i].alive = false;
+  uint32_t now = millis();
+  sdX = CX; sdScroll = 0; sdLastMs = now; sdSpawnAt = now + 900; sdHurtUntil = 0;
+}
+
+static void sledTap(int16_t x, int16_t) { sdX += x < CX ? -40 : 40; }
+
+static void sledRender(uint32_t now) {
+  uint32_t dt = now - sdLastMs; if (dt > 60) dt = 60; sdLastMs = now;
+  if (wasPressed) sdX += (tXl - sdX) * 0.25f;
+  else if (gAccFresh) sdX += -tiltX() * 0.9f * dt;
+  if (sdX < 100) sdX = 100;
+  if (sdX > 366) sdX = 366;
+  const float v = 0.15f + (fpScore > 60 ? 60 : fpScore) * 0.004f;   // 150 px/s, up to 390
+  sdScroll += v * dt;
+  if (fpReached(now, sdSpawnAt)) {
+    for (int i = 0; i < SD_MAX; i++) if (!sdThing[i].alive) {
+      sdThing[i] = { (float)(96 + random(275)), 120.0f, (uint8_t)random(fpScore >= 12 ? 3 : 2), true, false };
+      break;
+    }
+    int gap = 1150 - fpScore * 16;
+    sdSpawnAt = now + (gap < 380 ? 380 : gap);
+  }
+  drawGameScene();
+  fpBoard(116, 400, C565(0xee, 0xf4, 0xfa));
+  for (int k = 0; k < 14; k++) {                       // ski tracks rushing past
+    int y = 120 + (int)fmodf(sdScroll + k * 41.0f, 276.0f);
+    int x = 70 + (k * 97) % 320;
+    gfx->drawFastVLine(x, y, 10, C565(0xc4, 0xd4, 0xe4));
+  }
+  for (int i = 0; i < SD_MAX; i++) {
+    SledThing &s = sdThing[i];
+    if (!s.alive) continue;
+    s.y += v * dt;
+    if (!fpActive(now, sdHurtUntil) && s.y > SD_Y - 26 && s.y < SD_Y + 16 && fabsf(s.x - sdX) < (s.kind == 2 ? 44 : 32)) {
+      s.alive = false;
+      sdHurtUntil = now + 900;
+      fpLoseLife(MINI_SLED);
+      if (fpOverUntil) return;
+      continue;
+    }
+    if (!s.passed && s.y > SD_Y + 16) { s.passed = true; fpPoint(1); }
+    if (s.y > 392) { s.alive = false; continue; }
+    int x = (int)s.x, y = (int)s.y;
+    if (s.kind == 0) {                                 // a rock
+      fpEllipse(x, y, 20, 13, C565(0x86, 0x8a, 0x94));
+      fpEllipse(x - 5, y - 4, 8, 4, C565(0xb4, 0xb8, 0xc0));
+    } else if (s.kind == 1) {                          // a pine
+      gfx->fillTriangle(x, y - 34, x - 20, y + 4, x + 20, y + 4, C565(0x2f, 0x7a, 0x4a));
+      gfx->fillRect(x - 3, y + 4, 7, 10, C565(0x7e, 0x55, 0x30));
+      gfx->fillTriangle(x, y - 34, x - 8, y - 20, x + 8, y - 20, UI_WHITE);
+    } else {                                           // a wide log, from 12 points
+      gfx->fillRoundRect(x - 40, y - 8, 80, 16, 7, C565(0x8a, 0x5a, 0x34));
+      gfx->fillCircle(x + 36, y, 6, C565(0xc8, 0x98, 0x60));
+    }
+  }
+  bool blink = fpActive(now, sdHurtUntil) && (now / 100) % 2;
+  if (!blink) {
+    int x = (int)sdX;
+    gfx->fillRoundRect(x - 34, SD_Y + 4, 68, 12, 6, C565(0xc0, 0x3a, 0x2e));   // the sled
+    gfx->drawFastHLine(x - 38, SD_Y + 20, 76, C565(0x5a, 0x40, 0x30));
+    gfx->drawFastHLine(x - 38, SD_Y + 21, 76, C565(0x5a, 0x40, 0x30));
+    fpDrawPet(x, SD_Y + 8, SPRT_IDLE, 2);
+  }
+  fpHeader(MINI_SLED, S_SLED_HINT);
+  gfx->flush();
+}
+
+// ---------- waterfall: hold to keep the focus inside the moving band ----------
+
+#define WF_GAME_MS 40000UL
+float wfLevel = 0.2f, wfPh = 0, wfBand = 0.5f;
+uint32_t wfLastMs = 0, wfIn = 0, wfOut = 0;
+
+void fallsStart() {
+  uint32_t now = millis();
+  wfLevel = 0.2f; wfPh = 0; wfBand = 0.5f; wfLastMs = now; wfIn = wfOut = 0;
+  fpEndAt = now + WF_GAME_MS;
+}
+
+static void fallsTap(int16_t, int16_t) {}
+
+static float wfHalf() { float h = 0.16f - fpScore * 0.003f; return h < 0.07f ? 0.07f : h; }
+
+static void fallsRender(uint32_t now) {
+  if (fpReached(now, fpEndAt)) { fpFinish(MINI_FALLS); return; }
+  uint32_t dt = now - wfLastMs; if (dt > 60) dt = 60; wfLastMs = now;
+  wfLevel += wasPressed ? 0.0011f * dt : -0.0009f * dt;
+  if (wfLevel < 0) wfLevel = 0;
+  if (wfLevel > 1) wfLevel = 1;
+  wfPh += dt * (0.0006f + (fpScore > 30 ? 30 : fpScore) * 0.00003f);   // the band wanders faster
+  wfBand = 0.5f + 0.27f * sinf(wfPh) + 0.08f * sinf(wfPh * 2.3f + 1.0f);
+  const float half = wfHalf();
+  bool inside = fabsf(wfLevel - wfBand) <= half;
+  if (inside) {
+    wfOut = 0;
+    wfIn += dt;
+    if (wfIn >= 1000) { wfIn -= 1000; fpPoint(1); }
+  } else if ((wfOut += dt) > 2500) {                  // too long out of it: a life
+    wfOut = 0;
+    fpLoseLife(MINI_FALLS);
+    if (fpOverUntil) return;
+  }
+  drawGameScene();
+  // the fall: a cliff, the water and the spray at its foot
+  gfx->fillRoundRect(70, 116, 220, 270, 20, C565(0x6a, 0x62, 0x5a));
+  gfx->fillRect(118, 116, 124, 250, C565(0x4f, 0x93, 0xc4));
+  for (int k = 0; k < 18; k++) {
+    int x = 122 + (k * 37) % 116;
+    int y = 116 + (int)((now / 3 + k * 53) % 250);
+    gfx->drawFastVLine(x, y, 18, C565(0xd8, 0xec, 0xf8));
+  }
+  for (int k = 0; k < 7; k++) gfx->fillCircle(120 + k * 20, 366 + (int)(sinf(now * 0.01f + k) * 3), 12, UI_WHITE);
+  fpDrawPet(180, 376, inside ? SPRT_IDLE : SPRT_HOP, 2);
+  // the focus gauge
+  const int gx = 330, gy0 = 128, gy1 = 368, gh = gy1 - gy0;
+  gfx->fillRoundRect(gx - 20, gy0 - 6, 40, gh + 12, 16, UI_TRACK_TEXT);
+  int b0 = gy1 - (int)((wfBand + half) * gh), b1 = gy1 - (int)((wfBand - half) * gh);
+  if (b0 < gy0) b0 = gy0;
+  if (b1 > gy1) b1 = gy1;
+  gfx->fillRoundRect(gx - 16, b0, 32, b1 - b0, 8, inside ? UI_BAR_OK : lerp565(UI_BAR_OK, UI_WHITE, 3, 8));
+  int ly = gy1 - (int)(wfLevel * gh);
+  gfx->fillCircle(gx, ly, 13, inside ? UI_WHITE : UI_BAR_WARN);
+  gfx->drawCircle(gx, ly, 13, UI_INK);
+  if (!inside && wfOut > 1200) gfx->drawCircle(gx, ly, 18 + (now / 60) % 6, UI_BAR_BAD);
+  fpTimeBar(now, fpEndAt, WF_GAME_MS, 384);
+  fpHeader(MINI_FALLS, S_FALLS_HINT);
+  gfx->flush();
+}
+
+// ---------- runner: tap to jump what comes round the little planet ----------
+
+#define RN_MAX 4
+#define RN_CY 650
+#define RN_R 284              // the planet's top sits on y = 366
+struct RunThing { float a; uint8_t h; bool alive, passed; };
+RunThing rnThing[RN_MAX];
+float rnRot = 0, rnJump = 0, rnVy = 0;
+uint32_t rnLastMs = 0, rnSpawnAt = 0, rnHurtUntil = 0;
+
+void runnerStart() {
+  for (int i = 0; i < RN_MAX; i++) rnThing[i].alive = false;
+  uint32_t now = millis();
+  rnRot = 0; rnJump = 0; rnVy = 0; rnLastMs = now; rnSpawnAt = now + 1000; rnHurtUntil = 0;
+}
+
+static void runnerTap(int16_t, int16_t) {
+  if (rnJump > 0.5f) return;                           // only from the ground
+  rnVy = 0.62f;
+  rnJump = 1;
+  sfxPlay(SFX_TAP);
+}
+
+static void runnerRender(uint32_t now) {
+  uint32_t dt = now - rnLastMs; if (dt > 50) dt = 50; rnLastMs = now;
+  float w = 0.0005f + (fpScore > 40 ? 40 : fpScore) * 0.00002f;   // turns faster and faster
+  rnRot += w * dt;
+  if (rnJump > 0) {
+    rnJump += rnVy * dt;
+    rnVy -= 0.0019f * dt;
+    if (rnJump <= 0) { rnJump = 0; rnVy = 0; }
+  }
+  if (fpReached(now, rnSpawnAt)) {
+    for (int i = 0; i < RN_MAX; i++) if (!rnThing[i].alive) {
+      uint8_t h = fpScore >= 8 && random(3) == 0 ? 46 : 26;   // tall cactus from 8 points
+      rnThing[i] = { 0.95f, h, true, false };
+      break;
+    }
+    int gap = 1500 - fpScore * 20 + (int)random(600);
+    rnSpawnAt = now + (gap < 620 ? 620 : gap);
+  }
+  drawGameScene();
+  gfx->fillCircle(CX, RN_CY, RN_R, C565(0x58, 0xa0, 0x4c));
+  gfx->fillCircle(CX, RN_CY, RN_R - 18, C565(0x8a, 0x6a, 0x44));
+  for (int k = 0; k < 24; k++) {                       // tufts turning with the world
+    float a = k * 0.2618f - fmodf(rnRot, 0.2618f) - 1.0f;
+    gfx->fillCircle(CX + (int)(sinf(a) * (RN_R - 4)), RN_CY - (int)(cosf(a) * (RN_R - 4)), 4, C565(0x3c, 0x80, 0x3a));
+  }
+  for (int i = 0; i < RN_MAX; i++) {
+    RunThing &r = rnThing[i];
+    if (!r.alive) continue;
+    r.a -= w * dt;
+    if (r.a < -1.0f) { r.alive = false; continue; }
+    if (!fpActive(now, rnHurtUntil) && fabsf(r.a) < 0.075f && rnJump < r.h - 4) {
+      r.alive = false;
+      rnHurtUntil = now + 900;
+      fpLoseLife(MINI_RUNNER);
+      if (fpOverUntil) return;
+      continue;
+    }
+    if (!r.passed && r.a < -0.075f) { r.passed = true; fpPoint(1); }
+    float nx = sinf(r.a), ny = -cosf(r.a);
+    int bx = CX + (int)(nx * RN_R), by = RN_CY + (int)(ny * RN_R);
+    bool tall = r.h > 30;
+    for (int s = 6; s < r.h; s += 7)
+      gfx->fillCircle(bx + (int)(nx * s), by + (int)(ny * s), tall ? 8 : 12, tall ? C565(0x2f, 0x8a, 0x4a) : C565(0x86, 0x8a, 0x94));
+  }
+  bool blink = fpActive(now, rnHurtUntil) && (now / 100) % 2;
+  if (!blink) fpDrawPet(CX, RN_CY - RN_R - (int)rnJump, rnJump > 0 ? SPRT_HOP : SPRT_WALKR, 2);
+  fpHeader(MINI_RUNNER, S_RUNNER_HINT);
+  gfx->flush();
+}
+
+// ---------- peekaboo: tap the side it peeks from, not a stranger ----------
+
+#define PK_TRUNK_W 104
+uint8_t pkSide = 0;           // 0 left, 1 right, 2 over the top
+bool pkShowing = false, pkStranger = false;
+int16_t pkDex = 1;
+uint32_t pkUntil = 0, pkNextAt = 0;
+
+static void pkNext(uint32_t now) { pkShowing = false; pkNextAt = now + 500 + random(1100); }
+
+void peekStart() { pkNext(millis()); }
+
+static uint16_t pkWindow() { int w = 1150 - fpScore * 25; return w < 420 ? 420 : w; }
+
+static void peekTap(int16_t x, int16_t y) {
+  if (!pkShowing) return;                              // nothing out: a nervous tap costs nothing
+  uint8_t side = y < 200 && abs(x - CX) < 90 ? 2 : x < CX ? 0 : 1;
+  uint32_t now = millis();
+  if (pkStranger) { fpHitX = x; fpHitY = y; fpHitTime = now; fpLoseLife(MINI_PEEK); if (!fpOverUntil) pkNext(now); return; }
+  if (side != pkSide) { fpLoseLife(MINI_PEEK); if (!fpOverUntil) pkNext(now); return; }
+  fpPoint(1);
+  sfxPlay(SFX_HEART);
+  pkNext(now);
+}
+
+static void peekRender(uint32_t now) {
+  if (!pkShowing && fpReached(now, pkNextAt)) {
+    pkShowing = true;
+    pkSide = (uint8_t)random(fpScore >= 10 ? 3 : 2);
+    int pct = fpScore < 4 ? 0 : fpScore < 20 ? 25 : 40;   // strangers from 4 points
+    pkStranger = (int)random(100) < pct;
+    if (pkStranger) {
+      pkDex = DEX_FISH_A;
+      for (int t = 0; t < 30; t++) { int16_t c = (int16_t)(1 + random(DEX_COUNT)); if (c != pet.speciesId && regionAvailable(regionOfDex(c)) && thumbs.get(c)) { pkDex = c; break; } }
+    }
+    pkUntil = now + pkWindow();
+  }
+  if (pkShowing && fpReached(now, pkUntil)) {           // it hid again
+    bool missed = !pkStranger;
+    pkNext(now);
+    if (missed) { fpLoseLife(MINI_PEEK); if (fpOverUntil) return; }
+  }
+  drawGameScene();
+  const int px[3] = { CX - 74, CX + 74, CX }, gy[3] = { 380, 380, 250 };
+  if (pkShowing) {
+    if (pkStranger) fpThumb(pkDex, px[pkSide], gy[pkSide] - 40, 1, false);
+    else fpDrawPet(px[pkSide], gy[pkSide], SPRT_IDLE, 2);
+  }
+  // the tree hides everything behind it
+  gfx->fillRect(CX - PK_TRUNK_W / 2, 210, PK_TRUNK_W, 176, C565(0x7e, 0x55, 0x30));
+  for (int k = 0; k < 5; k++) gfx->drawFastVLine(CX - 36 + k * 18, 220, 160, C565(0x5e, 0x3e, 0x22));
+  gfx->fillCircle(CX, 214, 80, C565(0x3c, 0x8a, 0x4c));
+  gfx->fillCircle(CX - 60, 230, 46, C565(0x3c, 0x8a, 0x4c));
+  gfx->fillCircle(CX + 60, 230, 46, C565(0x3c, 0x8a, 0x4c));
+  gfx->fillCircle(CX - 26, 190, 28, C565(0x58, 0xb8, 0x68));
+  if (pkShowing && pkSide == 2) {                       // over the top: the head shows above the leaves
+    if (pkStranger) fpThumb(pkDex, CX, 140, 1, false);
+    else fpDrawPet(CX, 176, SPRT_IDLE, 1);
+  }
+  gfx->fillRect(48, 386, 370, 10, C565(0x58, 0xa0, 0x4c));
+  fpImpact(now, 20, UI_BAR_BAD);
+  fpHeader(MINI_PEEK, S_PEEK_HINT);
+  gfx->flush();
+}
+
+// ---------- rhythm: listen to the beat, then tap it back ----------
+
+#define SG_MAX 8
+uint8_t sgN = 3, sgRounds = 0, sgI = 0;
+uint16_t sgGap[SG_MAX];
+uint32_t sgTap[SG_MAX], sgNextAt = 0, sgFlashUntil = 0;
+uint8_t sgPhase = 0;          // 0 listen, 1 your turn, 2 the verdict
+
+static void sgNew(uint32_t now) {
+  static const uint16_t G[3] = { 280, 440, 640 };
+  sgN = (uint8_t)(3 + sgRounds / 2 > SG_MAX ? SG_MAX : 3 + sgRounds / 2);
+  for (int i = 0; i < sgN - 1; i++) sgGap[i] = G[random(3)];
+  sgPhase = 0; sgI = 0; sgNextAt = now + 900;
+  fpPhase = FP_PH_PLAY;
+}
+
+void songStart() { sgRounds = 0; sgNew(millis()); }
+
+static uint16_t sgTol() { int t = 170 - fpScore * 3; return t < 90 ? 90 : t; }
+
+static void songTap(int16_t, int16_t) {
+  if (sgPhase != 1) return;
+  uint32_t now = millis();
+  sgTap[sgI++] = now;
+  sgFlashUntil = now + 140;
+  sfxPlay(SFX_PLAY);
+  if (sgI < sgN) return;
+  bool ok = true;
+  for (int i = 0; i < sgN - 1; i++) if (abs((int)(sgTap[i + 1] - sgTap[i]) - (int)sgGap[i]) > sgTol()) ok = false;
+  fpGood = ok;
+  sgPhase = 2;
+  fpPhase = FP_PH_REVEAL;
+  sgNextAt = now + 900;
+  if (ok) { fpPoint(sgN); sgRounds++; }
+  else fpLoseLife(MINI_SONG);
+}
+
+static void songRender(uint32_t now) {
+  if (sgPhase == 0 && fpReached(now, sgNextAt)) {       // the pet plays the beat
+    sfxPlay(SFX_HEART);
+    sgFlashUntil = now + 160;
+    if (sgI + 1 >= sgN) { sgPhase = 1; sgI = 0; sgNextAt = now + 4000; }
+    else sgNextAt = now + sgGap[sgI++];
+  } else if (sgPhase == 1 && (sgI ? fpReached(now, sgTap[sgI - 1] + 2500) : fpReached(now, sgNextAt))) {   // stopped, or never began
+    fpGood = false; sgPhase = 2; fpPhase = FP_PH_REVEAL; sgNextAt = now + 900;
+    fpLoseLife(MINI_SONG);
+    if (fpOverUntil) return;
+  } else if (sgPhase == 2 && fpReached(now, sgNextAt)) sgNew(now);
+  drawGameScene();
+  fpBoard(130, 236, UI_WHITE);
+  // the beat written out: spaced by time until 20 points, evenly after (by ear)
+  uint32_t total = 0;
+  for (int i = 0; i < sgN - 1; i++) total += sgGap[i];
+  bool byEar = fpScore >= 20;
+  uint32_t acc = 0;
+  for (int i = 0; i < sgN; i++) {
+    int x = byEar ? 90 + i * 286 / (sgN - 1) : 90 + (int)(acc * 286 / (total ? total : 1));
+    if (i < sgN - 1) acc += sgGap[i];
+    bool done = sgPhase == 0 ? i < sgI || (i == sgI && fpActive(now, sgFlashUntil)) : sgPhase == 1 ? i < sgI : true;
+    uint16_t col = sgPhase == 2 ? (fpGood ? UI_BAR_OK : UI_BAR_BAD) : done ? UI_BAR_WARN : UI_TRACK_TEXT;
+    gfx->fillCircle(x, 190, 13, col);
+    gfx->drawCircle(x, 190, 13, UI_INK);
+    gfx->fillRect(x + 10, 150, 4, 40, col);
+  }
+  bool beat = fpActive(now, sgFlashUntil);
+  fpDrawPet(CX, 380 - (beat ? 14 : 0), beat ? SPRT_HOP : SPRT_IDLE, 3);
+  if (beat) for (int k = 0; k < 3; k++) gfx->drawCircle(CX, 300, 60 + k * 14, lerp565(UI_BAR_WARN, UI_WHITE, k, 4));
+  fpFeedback(300);
+  fpHeader(MINI_SONG, sgPhase == 0 ? S_SONG_LISTEN : S_SONG_HINT);
+  gfx->flush();
+}
+
+// ---------- keepy-up: tap the ball before it lands ----------
+
+float kpX = CX, kpY = 200, kpVx = 0, kpVy = 0;
+uint32_t kpLastMs = 0, kpWaitUntil = 0, kpKickAt = 0;
+
+static void kpServe(uint32_t now) { kpX = CX + (float)random(121) - 60; kpY = 170; kpVx = 0; kpVy = 0; kpWaitUntil = now + 700; }
+void keepyStart() { uint32_t now = millis(); kpLastMs = now; kpServe(now); }
+
+static int kpR() { int r = 30 - fpScore / 3; return r < 18 ? 18 : r; }
+
+static void keepyTap(int16_t x, int16_t y) {
+  uint32_t now = millis();
+  float dx = kpX - x, dy = kpY - y;
+  int reach = kpR() + 40;
+  if (dx * dx + dy * dy > reach * reach || !fpReached(now, kpKickAt)) return;
+  kpVy = -0.62f;
+  kpVx = dx * 0.006f;
+  kpKickAt = now + 150;
+  kpWaitUntil = 0;
+  fpHitX = kpX; fpHitY = kpY; fpHitTime = now;
+  fpPoint(1);
+}
+
+static void keepyRender(uint32_t now) {
+  uint32_t dt = now - kpLastMs; if (dt > 40) dt = 40; kpLastMs = now;
+  const float g = 0.0009f + (fpScore > 40 ? 40 : fpScore) * 0.00002f;
+  if (fpReached(now, kpWaitUntil)) {
+    kpVy += g * dt;
+    kpX += kpVx * dt; kpY += kpVy * dt;
+    float dx = kpX - CX, dy = kpY - CX, d = sqrtf(dx * dx + dy * dy);
+    const float wall = 205 - kpR();
+    if (d > wall) {                                    // bounce off the round edge
+      float nx = dx / d, ny = dy / d, vn = kpVx * nx + kpVy * ny;
+      if (vn > 0) { kpVx -= 1.8f * vn * nx; kpVy -= 1.8f * vn * ny; }
+      kpX = CX + nx * wall; kpY = CX + ny * wall;
+    }
+    if (kpY < 112) { kpY = 112; if (kpVy < 0) kpVy = -kpVy * 0.5f; }
+    if (kpY > 384 - kpR()) {                           // it landed
+      fpHitX = kpX; fpHitY = 384; fpHitTime = now;
+      fpLoseLife(MINI_KEEPY);
+      if (fpOverUntil) return;
+      kpServe(now);
+    }
+  }
+  drawGameScene();
+  gfx->fillRect(48, 384, 370, 8, C565(0x58, 0xa0, 0x4c));
+  fpDrawPet(CX + (kpX > CX ? 60 : -60), 384, kpVy < 0 ? SPRT_HOP : SPRT_IDLE, 2);
+  int r = kpR(), x = (int)kpX, y = (int)kpY;
+  fpEllipse(x, 382, r * 2 / 3, 4, lerp565(C565(0x58, 0xa0, 0x4c), UI_INK, 2, 8));   // its shadow
+  gfx->fillCircle(x, y, r, UI_WHITE);
+  gfx->drawCircle(x, y, r, UI_INK);
+  float spin = kpX * 0.05f;
+  for (int k = 0; k < 3; k++) {
+    float a = spin + k * 2.094f;
+    gfx->fillCircle(x + (int)(cosf(a) * r * 0.55f), y + (int)(sinf(a) * r * 0.55f), r / 4, UI_BAR_BAD);
+  }
+  fpImpact(now, r, UI_BAR_WARN);
+  fpHeader(MINI_KEEPY, S_KEEPY_HINT);
+  gfx->flush();
+}
+
+// ---------- clean-up: rub the mud off before time runs out ----------
+
+#define CL_MAX 10
+#define CL_GAME_MS 35000UL
+struct MudSpot { int16_t x, y; uint8_t r; int16_t dirt; };
+MudSpot clSpot[CL_MAX];
+uint8_t clN = 0, clRound = 0;
+int16_t clLastX = -100, clLastY = -100;
+int16_t clFoamX[8], clFoamY[8];
+uint32_t clFoamAt[8];
+uint8_t clFoamI = 0;
+
+static void clDeal() {
+  clN = (uint8_t)(3 + clRound > CL_MAX ? CL_MAX : 3 + clRound);
+  int16_t full = clRound >= 4 ? 160 : 100;              // stickier mud later on
+  for (int i = 0; i < clN; i++) {
+    float a = random(628) / 100.0f, d = 20 + random(70);
+    clSpot[i] = { (int16_t)(CX + cosf(a) * d * 1.1f), (int16_t)(262 + sinf(a) * d), (uint8_t)(14 + random(10)), full };
+  }
+}
+
+void cleanStart() {
+  clRound = 0; clDeal(); clLastX = clLastY = -100;
+  for (int i = 0; i < 8; i++) clFoamAt[i] = 0;
+  fpEndAt = millis() + CL_GAME_MS;
+}
+
+static void cleanTap(int16_t, int16_t) {}
+
+static void cleanRender(uint32_t now) {
+  if (fpReached(now, fpEndAt)) { fpFinish(MINI_CLEAN); return; }
+  if (wasPressed) {
+    if (abs(tXl - clLastX) + abs(tYl - clLastY) > 3) {   // only a moving finger scrubs
+      bool any = false;
+      for (int i = 0; i < clN; i++) {
+        MudSpot &m = clSpot[i];
+        if (m.dirt <= 0) continue;
+        int dx = tXl - m.x, dy = tYl - m.y;
+        if (dx * dx + dy * dy > (m.r + 16) * (m.r + 16)) continue;
+        m.dirt -= 9;
+        any = true;
+        if (m.dirt <= 0) { fpPoint(1); }
+      }
+      if (any) { clFoamX[clFoamI] = tXl; clFoamY[clFoamI] = tYl; clFoamAt[clFoamI] = now; clFoamI = (clFoamI + 1) % 8; }
+      clLastX = tXl; clLastY = tYl;
+    }
+  } else clLastX = clLastY = -100;
+  bool left = false;
+  for (int i = 0; i < clN; i++) if (clSpot[i].dirt > 0) left = true;
+  if (!left) { fpPoint(3); sfxPlay(SFX_MEDAL); clRound++; clDeal(); }
+  drawGameScene();
+  fpDrawPet(CX, 380, SPRT_IDLE, 4);
+  for (int i = 0; i < clN; i++) {
+    const MudSpot &m = clSpot[i];
+    if (m.dirt <= 0) continue;
+    int r = m.r * (m.dirt > 100 ? 100 : m.dirt) / 100 + 4;
+    uint16_t c = m.dirt > 100 ? C565(0x4a, 0x30, 0x1c) : C565(0x7a, 0x52, 0x30);
+    gfx->fillCircle(m.x, m.y, r, c);
+    gfx->fillCircle(m.x + r / 2, m.y - r / 3, r * 2 / 3, c);
+    gfx->fillCircle(m.x - r / 2, m.y + r / 3, r / 2, c);
+  }
+  for (int i = 0; i < 8; i++) {                         // foam where the finger scrubbed
+    if (!clFoamAt[i] || now - clFoamAt[i] > 600) continue;
+    int age = (int)(now - clFoamAt[i]);
+    gfx->drawCircle(clFoamX[i] + 6, clFoamY[i] - age / 20, 6 + age / 80, UI_WHITE);
+    gfx->fillCircle(clFoamX[i] - 6, clFoamY[i] - age / 30, 4, UI_WHITE);
+  }
+  fpTimeBar(now, fpEndAt, CL_GAME_MS, 384);
+  fpHeader(MINI_CLEAN, S_CLEAN_HINT);
+  gfx->flush();
+}
+
+// ---------- shield: turn the shield round the pet, block what flies in ----------
+
+#define SH_MAX 6
+#define SH_CY 252
+#define SH_R 76
+struct Acorn { float a, d, v; bool alive; };
+Acorn shAcorn[SH_MAX];
+float shAng = -1.5708f;
+uint32_t shLastMs = 0, shSpawnAt = 0, shSparkAt = 0;
+float shSparkA = 0;
+
+void shieldStart() {
+  for (int i = 0; i < SH_MAX; i++) shAcorn[i].alive = false;
+  uint32_t now = millis();
+  shAng = -1.5708f; shLastMs = now; shSpawnAt = now + 900; shSparkAt = 0;
+}
+
+static void shieldTap(int16_t x, int16_t y) { shAng = atan2f((float)(y - SH_CY), (float)(x - CX)); }
+
+static float shHalf() { float h = 0.72f - fpScore * 0.008f; return h < 0.42f ? 0.42f : h; }
+
+static void shieldRender(uint32_t now) {
+  uint32_t dt = now - shLastMs; if (dt > 50) dt = 50; shLastMs = now;
+  if (wasPressed) shAng = atan2f((float)(tYl - SH_CY), (float)(tXl - CX));
+  if (fpReached(now, shSpawnAt)) {
+    for (int i = 0; i < SH_MAX; i++) if (!shAcorn[i].alive) {
+      bool fast = fpScore >= 10 && random(4) == 0;       // quick ones from 10 points
+      float v = 0.06f + (fpScore > 50 ? 50 : fpScore) * 0.0018f;
+      shAcorn[i] = { random(628) / 100.0f - 3.14159f, 190.0f, fast ? v * 1.6f : v, true };
+      break;
+    }
+    int gap = 1300 - fpScore * 28;
+    shSpawnAt = now + (gap < 430 ? 430 : gap);
+  }
+  drawGameScene();
+  fpDrawPet(CX, SH_CY + 40, SPRT_IDLE, 2);
+  for (int k = 0; k < 36; k += 2) {                     // the ring it guards
+    float a = k * 0.1745f;
+    gfx->fillCircle(CX + (int)(cosf(a) * SH_R), SH_CY + (int)(sinf(a) * SH_R), 1, UI_TRACK_TEXT);
+  }
+  const float half = shHalf();
+  for (int i = 0; i < SH_MAX; i++) {
+    Acorn &c = shAcorn[i];
+    if (!c.alive) continue;
+    c.d -= c.v * dt;
+    if (c.d <= SH_R + 10 && c.d > SH_R - 4 && fabsf(fpWrapAng(c.a - shAng)) <= half) {
+      c.alive = false;
+      shSparkA = c.a; shSparkAt = now;
+      fpPoint(1);
+      continue;
+    }
+    if (c.d <= 34) {
+      c.alive = false;
+      fpHitX = CX + cosf(c.a) * 34; fpHitY = SH_CY + sinf(c.a) * 34; fpHitTime = now;
+      fpLoseLife(MINI_SHIELD);
+      if (fpOverUntil) return;
+      continue;
+    }
+    int x = CX + (int)(cosf(c.a) * c.d), y = SH_CY + (int)(sinf(c.a) * c.d);
+    fpEllipse(x, y + 2, 8, 10, C565(0xa8, 0x6a, 0x30));
+    fpEllipse(x, y - 6, 10, 5, C565(0x6a, 0x48, 0x2c));
+  }
+  for (float a = -half; a <= half; a += 0.05f) {         // the shield
+    float b = shAng + a;
+    gfx->fillCircle(CX + (int)(cosf(b) * SH_R), SH_CY + (int)(sinf(b) * SH_R), 7, C565(0x4f, 0x93, 0xc4));
+  }
+  gfx->fillCircle(CX + (int)(cosf(shAng) * SH_R), SH_CY + (int)(sinf(shAng) * SH_R), 9, UI_WHITE);
+  if (shSparkAt && now - shSparkAt < 220) {
+    int r = 10 + (int)(now - shSparkAt) / 10;
+    gfx->drawCircle(CX + (int)(cosf(shSparkA) * SH_R), SH_CY + (int)(sinf(shSparkA) * SH_R), r, UI_BAR_WARN);
+  }
+  fpImpact(now, 12, UI_BAR_BAD);
+  fpHeader(MINI_SHIELD, S_SHIELD_HINT);
+  gfx->flush();
+}
+
+// ---------- gear shift: shift up in the green and beat the rival kart ----------
+
+uint8_t grGear = 1, grRaces = 0;
+float grRev = 0, grPos = 0, grRival = 0;
+uint32_t grLastMs = 0, grGoAt = 0, grFlashUntil = 0;
+uint8_t grLast = 0;           // how the last shift went: 0 none, 1 early, 2 good, 3 perfect
+
+static void grRace(uint32_t now) {
+  grGear = 1; grRev = 0; grPos = 0; grRival = 0; grLast = 0;
+  grGoAt = now + 900;
+  fpPhase = FP_PH_PLAY;
+}
+
+void gearsStart() { grRaces = 0; uint32_t now = millis(); grLastMs = now; grRace(now); }
+
+static float grRivalMs() { float t = 9200 - grRaces * 450.0f; return t < 6700 ? 6700 : t; }   // the rival's lap time
+
+static void gearsTap(int16_t, int16_t) {
+  uint32_t now = millis();
+  if (fpPhase != FP_PH_PLAY || !fpReached(now, grGoAt) || grGear >= 5) return;
+  if (grRev >= 0.8f) { grLast = 3; grRev = 0.35f; fpPoint(3); }
+  else if (grRev >= 0.6f) { grLast = 2; grRev = 0.2f; fpPoint(1); }
+  else { grLast = 1; grRev = 0.05f; sfxPlay(SFX_DENY); }
+  grGear++;
+  grFlashUntil = now + 500;
+}
+
+static void gearsRender(uint32_t now) {
+  uint32_t dt = now - grLastMs; if (dt > 50) dt = 50; grLastMs = now;
+  if (fpPhase == FP_PH_PLAY && fpReached(now, grGoAt)) {
+    float rate = 0.0012f - grGear * 0.00012f;
+    bool limiter = false;
+    grRev += rate * dt;
+    if (grRev >= 1) { grRev = 1; limiter = grGear < 5; }
+    float sp = 0.00004f * grGear * (0.5f + 0.5f * grRev);
+    if (limiter) sp *= 0.5f;                           // stuck on the limiter: it bogs down
+    grPos += sp * dt;
+    grRival += dt / grRivalMs();
+    if (grPos >= 1 || grRival >= 1) {
+      fpGood = grPos >= 1;
+      fpPhase = FP_PH_REVEAL;
+      fpPhaseUntil = now + 1300;
+      if (fpGood) { fpPoint(5); sfxPlay(SFX_MEDAL); grRaces++; }
+      else { fpLoseLife(MINI_GEARS); if (fpOverUntil) return; }
+    }
+  } else if (fpPhase == FP_PH_REVEAL && fpReached(now, fpPhaseUntil)) grRace(now);
+  drawGameScene();
+  fpBoard(128, 262, C565(0x6a, 0x6a, 0x72));
+  for (int l = 0; l < 2; l++) {                         // two lanes and the finish
+    int y = 176 + l * 62;
+    gfx->drawFastHLine(64, y + 14, 340, UI_WHITE);
+  }
+  for (int k = 0; k < 6; k++) gfx->fillRect(388, 138 + k * 20, 10, 10, (k & 1) ? UI_WHITE : UI_INK);
+  auto kart = [](float p, int y, uint16_t col) {
+    int x = 80 + (int)((p > 1 ? 1 : p) * 296);
+    gfx->fillRoundRect(x - 26, y - 8, 52, 18, 7, col);
+    gfx->fillCircle(x - 16, y + 12, 7, UI_INK);
+    gfx->fillCircle(x + 16, y + 12, 7, UI_INK);
+    return x;
+  };
+  int rx = kart(grRival, 176, C565(0x90, 0x98, 0xa4));
+  gfx->fillCircle(rx, 160, 12, C565(0x90, 0x98, 0xa4));
+  int mx = kart(grPos, 238, C565(0xe8, 0x50, 0x3a));
+  fpDrawPet(mx, 232, SPRT_IDLE, 1);
+  // the rev counter
+  const int tx = CX, ty = 372, tr = 92;
+  for (float a = 3.14159f; a <= 6.2832f; a += 0.035f) {
+    float f = (a - 3.14159f) / 3.14159f;
+    uint16_t c = f >= 0.97f ? UI_BAR_BAD : f >= 0.8f ? UI_BAR_OK : f >= 0.6f ? UI_BAR_WARN : UI_TRACK_TEXT;
+    gfx->fillCircle(tx + (int)(cosf(a) * tr), ty + (int)(sinf(a) * tr), 6, c);
+  }
+  float na = 3.14159f + grRev * 3.14159f;
+  gfx->drawLine(tx, ty, tx + (int)(cosf(na) * (tr - 14)), ty + (int)(sinf(na) * (tr - 14)), UI_INK);
+  gfx->drawLine(tx + 1, ty, tx + 1 + (int)(cosf(na) * (tr - 14)), ty + (int)(sinf(na) * (tr - 14)), UI_INK);
+  gfx->fillCircle(tx, ty, 8, UI_INK);
+  char g[4] = { (char)('0' + grGear), 0, 0 };
+  uiText(UIF_BIG, tx, ty - 22, g, fpInk(), 1);
+  if (fpActive(now, grFlashUntil) && grLast) {
+    static const uint16_t LC[4] = { 0, UI_BAR_BAD, UI_BAR_WARN, UI_BAR_OK };
+    gfx->drawCircle(tx, ty, tr + 12, LC[grLast]);
+    gfx->drawCircle(tx, ty, tr + 13, LC[grLast]);
+  }
+  if (fpPhase == FP_PH_PLAY && !fpReached(now, grGoAt)) gfx->fillCircle(CX, 300, 14, UI_BAR_BAD);
+  fpFeedback(318);
+  fpHeader(MINI_GEARS, S_GEARS_HINT);
+  gfx->flush();
+}
+
 // ---------- the framework's entry points for these eight ----------
 
 // the games steered by dragging: a swipe must not end them
-bool fpUsesDrag(uint8_t g) { return g == MINI_MAZE || g == MINI_CATCH || g == MINI_BALANCE || g == MINI_DRAW; }
+bool fpUsesDrag(uint8_t g) {
+  return g == MINI_MAZE || g == MINI_CATCH || g == MINI_BALANCE || g == MINI_DRAW ||
+         g == MINI_SLED || g == MINI_FALLS || g == MINI_CLEAN || g == MINI_SHIELD;
+}
 
 bool fpTapPhase15(int16_t x, int16_t y) {
   switch (fpGame) {
@@ -16372,6 +17054,15 @@ bool fpTapPhase15(int16_t x, int16_t y) {
     case MINI_SLIDE: slideTap(x, y); return true;
     case MINI_BUBBLES: bubblesTap(x, y); return true;
     case MINI_DRAW: drawTap(x, y); return true;
+    case MINI_SLED: sledTap(x, y); return true;
+    case MINI_FALLS: fallsTap(x, y); return true;
+    case MINI_RUNNER: runnerTap(x, y); return true;
+    case MINI_PEEK: peekTap(x, y); return true;
+    case MINI_SONG: songTap(x, y); return true;
+    case MINI_KEEPY: keepyTap(x, y); return true;
+    case MINI_CLEAN: cleanTap(x, y); return true;
+    case MINI_SHIELD: shieldTap(x, y); return true;
+    case MINI_GEARS: gearsTap(x, y); return true;
   }
   return false;
 }
@@ -16386,6 +17077,15 @@ bool fpRenderPhase15(uint32_t now) {
     case MINI_SLIDE: slideRender(now); return true;
     case MINI_BUBBLES: bubblesRender(now); return true;
     case MINI_DRAW: drawRender(now); return true;
+    case MINI_SLED: sledRender(now); return true;
+    case MINI_FALLS: fallsRender(now); return true;
+    case MINI_RUNNER: runnerRender(now); return true;
+    case MINI_PEEK: peekRender(now); return true;
+    case MINI_SONG: songRender(now); return true;
+    case MINI_KEEPY: keepyRender(now); return true;
+    case MINI_CLEAN: cleanRender(now); return true;
+    case MINI_SHIELD: shieldRender(now); return true;
+    case MINI_GEARS: gearsRender(now); return true;
   }
   return false;
 }

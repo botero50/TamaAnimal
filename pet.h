@@ -97,6 +97,16 @@ enum MiniGameId : uint8_t {
   MINI_SLIDE,    // slide puzzle
   MINI_BUBBLES,  // pop groups of one colour
   MINI_DRAW,     // finger painting
+  // 1.11.0: nine more, ideas from other forks redone as our own
+  MINI_SLED,     // sled run: tilt to dodge
+  MINI_FALLS,    // waterfall: hold inside the band
+  MINI_RUNNER,   // run round the little planet, jump
+  MINI_PEEK,     // peekaboo: the side it peeks from
+  MINI_SONG,     // copy the rhythm
+  MINI_KEEPY,    // keep the ball up
+  MINI_CLEAN,    // rub the mud off
+  MINI_SHIELD,   // turn the shield, block the acorns
+  MINI_GEARS,    // shift in the green, beat the rival kart
   MINI_COUNT
 };
 #define MINI_NO_STAT (-1)

@@ -1643,6 +1643,15 @@ const MiniReward MINI_REWARDS[MINI_COUNT] = {
   { 4, 2, 20,   2,    MINI_NO_STAT,   1,  0,   2, 5,  0, 0,  0, 10 },  // SLIDE
   { 4, 1, 20,   1,    MINI_NO_STAT,   1,  0,   2, 6,  0, 0,  0, 30 },  // BUBBLES
   { 6, 1, 20,   3,    MINI_NO_STAT,   1,  0,   1, 9,  0, 0,  0, 10 },  // DRAW
+  { 3, 1, 15,   1,    MINI_STAT_SPE,  3, 10,   6, 3,  0, 0,  1, 10 },  // SLED
+  { 3, 1, 15,   1,    MINI_STAT_DEF,  3, 10,   4, 4,  0, 0,  0, 15 },  // FALLS
+  { 3, 1, 15,   1,    MINI_STAT_ATK,  3, 10,   6, 3,  0, 0,  1, 10 },  // RUNNER
+  { 4, 2, 20,   2,    MINI_NO_STAT,   1,  0,   3, 4,  0, 0,  0,  8 },  // PEEK
+  { 4, 1, 16,   1,    MINI_STAT_DEF,  3, 10,   3, 4,  0, 0,  0, 15 },  // SONG
+  { 3, 1, 15,   1,    MINI_STAT_ATK,  3, 10,   6, 3,  0, 0,  1, 12 },  // KEEPY
+  { 5, 1, 20,   2,    MINI_NO_STAT,   1,  0,   2, 5,  0, 0,  0, 10 },  // CLEAN
+  { 3, 1, 15,   1,    MINI_STAT_DEF,  3, 10,   5, 3,  0, 0,  0, 12 },  // SHIELD
+  { 4, 1, 20,   1,    MINI_NO_STAT,   1,  0,   3, 5,  0, 0,  0, 20 },  // GEARS
 };
 }
 
@@ -1671,6 +1680,10 @@ uint8_t Pet::applyMiniResult(uint8_t game, uint8_t score) {
   if (r.foodDiv) {
     uint8_t food = score / r.foodDiv;
     fullness = clamp100((int)fullness + (food > r.foodCap ? r.foodCap : food));
+  }
+  if (game == MINI_CLEAN || game == MINI_FALLS) {      // scrubbing, or under the waterfall: it comes out cleaner
+    int wash = (int)score * (game == MINI_CLEAN ? 2 : 1);
+    hygiene = clamp100((int)hygiene + (wash > 40 ? 40 : wash));
   }
   int burn = (int)weight - (int)score * r.weightPerScore;
   weight = burn > 0 ? burn : 0;
@@ -3940,7 +3953,8 @@ void Pet::load() {
   ticketDay = prefs.getUInt("tkd", 0);
   ticketsToday = prefs.getUChar("tkn", 0);
   memset(weekHi, 0, sizeof(weekHi));
-  if (prefs.getBytesLength("wkhi") == sizeof(weekHi)) prefs.getBytes("wkhi", weekHi, sizeof(weekHi));
+  { size_t n = prefs.getBytesLength("wkhi");             // a save from before 1.11 has fewer games: keep theirs
+    if (n && n <= sizeof(weekHi)) prefs.getBytes("wkhi", weekHi, n); }
   weekId = prefs.getUInt("wkid", 0);
   sickness = prefs.getUChar("sick", SICK_NONE);
   if (sickness > SICK_COLD) sickness = SICK_NONE;
