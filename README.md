@@ -2,8 +2,8 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.11.0-8A2BE2)
-![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2023%20memes%20%2B%2027%20terror-58B868)
+![Firmware](https://img.shields.io/badge/firmware-v1.12.0-8A2BE2)
+![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2011%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaAnimal?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaAnimal/stargazers)
@@ -109,11 +109,12 @@ Tayrona to the Head Ranger, and its own sprite pack in the installer.
 
 ## Memes
 
-A fifth region of **23 Colombian internet memes**, each drawn as a cartoon person dressed for the meme
-and named after the meme rather than the person: La del Metrocable, Par de Catres, El del Tapabocas (wearing it over the eyes),
-El Fuicioso in Nacional's colours, Yensi mi Amor, El Tormento Tuyo, No Sabe Quién Soy, Hombre con
-Hombre, Felicing, Mucho Risa, El de la Volqueta, Los del Guaro and more, with their own rangers from
-the TransMilenio to the stadium. Since 1.9.0 they also come painted in HD.
+A fifth region of **11 Colombian internet and TV memes**, each drawn as a made-up cartoon person dressed
+for the joke and named after it rather than after anyone: La del Metrocable, Par de Catres, El del
+Tapabocas (wearing it over the eyes), El Fuicioso in Nacional's colours, El Tormento Tuyo, the Querubín
+Rebelde, La del Eh Eh Eh and, since 1.12.0, **Inglés Pop** (a pop singer), **La de los Frenos** (the clever
+secretary), **La Peliteñida** (the office diva) and **El Escamoso** (the dancing ladies' man). They have
+their own rangers, from the TransMilenio to the stadium, and they come drawn or painted in HD.
 
 <p align="center"><img src="docs/memes-hd.png" alt="Some of the memes painted in HD"></p>
 
@@ -200,6 +201,33 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
+## New memes (1.12.0)
+
+Sixteen of the old memes are gone and four new characters joined the region (see [Memes](#memes)). Every
+other creature keeps its number, so saves, sprites and voices still match. If you are raising one that is
+gone, it becomes one that exists and keeps its level, age, bond and records: the singers turn into Inglés
+Pop, the rest into El Fuicioso. Install the Memes pack again to get the new art.
+
+**Sceneries:**
+
+- Selecting a scenery that is already up keeps it up. Buying one puts it up, so tapping it again used
+  to take it down and show the animal's own place instead, whichever scenery it was. To go back, pick
+  *Default background*.
+- The ten painted Terror sceneries (asylum, ghost town, castle...) look like themselves on every board.
+  Without the Terror pack, or without a card, they all drew the same graveyard; the firmware now carries
+  a small copy of each, and the pack brings the full pictures.
+- **Two Christmas sceneries:** *Christmas Eve*, with rockets bursting over the lit roofs and
+  firecrackers going off on the cobbles, and *Christmas home*, a living room with a tree whose lights
+  twinkle, a fireplace and snow outside the window.
+- The installer has a new **Backgrounds** pack: all 48 painted backgrounds on their own. The Christmas
+  pictures come in it; without it the sceneries show the firmware's small copies.
+
+**Card transfers:** a command repeated by a slow transfer can no longer end up inside a file (it once wiped
+the party's and the field guide's small pictures), and the installer now gives up on a silent board.
+
+**Party and box:** long names (CORAL SNAKE, AFRICAN CIVET) go on two lines in wider cells instead
+of running out of them, and the box's pictures no longer cover the text.
+
 ## Nine more games (1.11.0)
 
 Ideas seen in other TamaPoke forks, each one redesigned and written from scratch for the round
@@ -246,7 +274,7 @@ The weekly records keep the old games' scores when the save is from before 1.11.
   under a river, an African river, a lake, a wetland, the rocky coast, the sky among the clouds, the
   grassland, the Mongolian steppe, a cave, the ice age, a prehistoric land, a Mayan temple, a Greek
   temple, Egypt, a Norse fjord, a Japanese shrine, a volcano, the Colombian countryside, a Scottish loch,
-  a Colombian city street, the Barranquilla carnival and the underworld. Each of the 435 creatures has
+  a Colombian city street, the Barranquilla carnival and the underworld. Each of the 423 creatures has
   its own (`tools/gen/habitats.py`): the lion lives in the savanna, the river dolphin under the river,
   the penguin on the ice, the memes in the city. The Terror characters live in its ten painted sceneries.
 - **Alive** (1.10.1, cleaned up in 1.10.2): seeds on the wind, birds, bubbles, snow, falling leaves,

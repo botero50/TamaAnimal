@@ -588,6 +588,7 @@ void setRegionOn(uint8_t r, bool on) {
 }
 
 uint8_t regionOfDex(int16_t d) {
+  if (dexRetired(d)) return REGION_COUNT;      // no region at all: regionAvailable() says no
   for (uint8_t i = 0; i < REGION_COUNT; i++) {
     if (i == REGION_ALL) continue;
     if (d >= REGIONS[i].lo && d <= REGIONS[i].hi) return i;
@@ -2480,7 +2481,8 @@ uint16_t Pet::sceneryPrice(uint8_t b) {
   // then the painted Terror sceneries: haunted house, cursed woods, dream world, asylum, dark circus,
   // castle, lake camp, swamp, ruined abbey, ghost town
   static const uint16_t PRICE[SCENERY_COUNT] = { 100, 120, 120, 180, 150, 150, 200, 0,     // the room is free
-                                                 250, 220, 300, 260, 240, 280, 200, 180, 240, 260 };
+                                                 250, 220, 300, 260, 240, 280, 200, 180, 240, 260,
+                                                 220, 240 };   // Christmas: the square with fireworks, the home
   return PRICE[b % SCENERY_COUNT];
 }
 
@@ -2495,7 +2497,8 @@ bool Pet::buyScenery(uint8_t b) {
 
 void Pet::pickScenery(int8_t b) {
   if (b >= 0 && !ownsScenery((uint8_t)b)) return;
-  sceneryPick = (b == sceneryPick) ? -1 : b;
+  if (b == sceneryPick) return;   // already up: it stays (buying puts it up, so a second tap used to take it down)
+  sceneryPick = b;
   save();
 }
 
@@ -3631,6 +3634,7 @@ void Pet::save() {
   prefs.putUChar("lend", lastEnd);
   if (lastSeenEpoch) prefs.putUInt("seen", lastSeenEpoch);
   prefs.putBytes("dexreg", dexReg, sizeof(dexReg));
+  prefs.putUChar("mem2", 1);                   // the field guide knows the 1.12.0 Memes (see load)
   prefs.putUShort("strk", streak);
   prefs.putUShort("bstrk", bestStreak);
   prefs.putUInt("cday", lastCareDay);
@@ -3846,11 +3850,11 @@ void Pet::load() {
   loadBlob(prefs, "dexsh", dexShinyReg, sizeof(dexShinyReg));
   ageMinutes = prefs.getUInt("age", 0);
   if (prefs.isKey("dexn")) {
-    speciesId = prefs.getShort("dexn", -1);
+    speciesId = dexFix(prefs.getShort("dexn", -1));
     growth = prefs.getUChar("grow", GROW_ADULT);   // absent on an older save: an adult
     if (growth > GROW_ADULT) growth = GROW_ADULT;
     prevGrowth = growth;
-    eggTarget = prefs.getShort("eggT2", 4);
+    eggTarget = dexFix(prefs.getShort("eggT2", 4));
   } else {
     // migration from the version with flash indices (0-8)
     static const uint8_t OLD2DEX[9] = { 4, 5, 6, 1, 2, 3, 7, 8, 9 };
@@ -3864,6 +3868,23 @@ void Pet::load() {
   sleeping = prefs.getBool("sleep", false);
   lastEnd = prefs.getUChar("lend", CER_NONE);
   loadBlob(prefs, "dexreg", dexReg, sizeof(dexReg));
+  // 1.12.0 changed the Memes: 390 and 392-394 hold new characters, 396 holds the one that was 402, and
+  // 397-408 are retired (dexFix() gave the one being raised a new self). Once per save (a restored older backup has no "mem2" either), the field guide
+  // forgets who used to be there, and meets whoever is being raised now.
+  if (prefs.getUChar("mem2", 0) == 0) {
+    for (uint8_t *bits : { dexReg, dexShinyReg }) {
+      auto has = [&](int16_t d) { return (bits[(d - 1) >> 3] >> ((d - 1) & 7)) & 1; };
+      auto put = [&](int16_t d, bool on) {
+        if (on) bits[(d - 1) >> 3] |= (uint8_t)(1 << ((d - 1) & 7));
+        else bits[(d - 1) >> 3] &= (uint8_t)~(1 << ((d - 1) & 7));
+      };
+      const bool ehEhEh = has(402), self = (bits == dexReg || shiny) && speciesId >= 389 && speciesId <= 396;
+      for (int16_t d : { 390, 392, 393, 394 }) put(d, false);
+      put(396, ehEhEh);
+      for (int16_t d = 397; d <= 408; d++) put(d, false);
+      if (self) put(speciesId, true);
+    }
+  }
   streak = prefs.getUShort("strk", 0);
   bestStreak = prefs.getUShort("bstrk", 0);
   lastCareDay = prefs.getUInt("cday", 0);
@@ -3883,7 +3904,7 @@ void Pet::load() {
   tripDay = prefs.getUInt("tpd", 0);
   tripTale = prefs.getUChar("tpt", 0);
   if (tripTale >= TALE_KINDS) tripTale = TALE_NONE;
-  tripFriend = prefs.getShort("tpf", 0);
+  tripFriend = dexFix(prefs.getShort("tpf", 0));
   tripCoins = prefs.getUChar("tpc", 0);
   if (!wildKit) {                               // everyone starts with a few balls, once
     wildKit = 1;
@@ -3918,6 +3939,7 @@ void Pet::load() {
   // A save from the Africa-only build has neither key; getBytes leaves the
   // array at its zeroed initialiser, which is exactly "nothing remembered".
   loadBlob(prefs, "eggR", eggByRegion, sizeof(eggByRegion));
+  for (int16_t &e : eggByRegion) e = dexFix(e);
   // WORLD, the mixed pool, is always the LAST index, so adding a region moves it: in a save
   // from before the Legends region (no "rlay" key) WORLD was 3, which is now LEGENDS. "rlay"
   // records where WORLD sat when the save was written; move it, and its remembered egg.
@@ -3990,7 +4012,7 @@ void Pet::load() {
   if (hatOn >= HAT_COUNT || (hatOn >= 0 && !ownsHat((uint8_t)hatOn))) hatOn = -1;
   hatDx = prefs.getChar("htdx", 0);
   hatDy = prefs.getChar("htdy", 0);
-  hatDex = prefs.getShort("htdex", 0);
+  hatDex = dexFix(prefs.getShort("htdex", 0));
   decorOwned = prefs.getUShort("deco", 0) & ((1 << DEC_COUNT) - 1);
   slotL = prefs.getChar("dslL", -1);
   slotR = prefs.getChar("dslR", -1);
@@ -4115,6 +4137,7 @@ void Pet::load() {
   mailRead = prefs.getBool("mlr", true);
   if (prefs.getBytesLength("nurs") == sizeof(nursery)) prefs.getBytes("nurs", &nursery, sizeof(nursery));
   else memset(&nursery, 0, sizeof(nursery));
+  nursery.aDex = dexFix(nursery.aDex); nursery.bDex = dexFix(nursery.bDex); nursery.eggDex = dexFix(nursery.eggDex);
   if (nursery.aDex < 0 || nursery.aDex > DEX_COUNT || nursery.bDex < 0 || nursery.bDex > DEX_COUNT) nursery.aDex = nursery.bDex = 0;
   if (nursery.eggDex < 0 || nursery.eggDex > DEX_COUNT) nursery.eggDex = 0;
   eggBred = prefs.getBool("eggB", false) && nursery.eggDex > 0 && isEgg();

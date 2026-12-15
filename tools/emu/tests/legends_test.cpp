@@ -3,6 +3,7 @@
 #include "Arduino.h"
 #include "Preferences.h"
 #include "pet.h"
+#include "noart.h"
 #include "party.h"
 #include "moves.h"
 #include "types.h"
@@ -22,17 +23,56 @@ static void ck(bool ok, const char *w) { printf("%s  %s\n", ok ? "PASS" : "FAIL"
 int main() {
   // the region itself
   const uint8_t LG = 3;
-  ck(DEX_COUNT == 435, "the field guide holds the 325 animals, the 60 legends, the 23 memes and the 27 of Terror");
+  ck(DEX_COUNT == 435 && DEX_LIVE == 423, "the field guide holds the 325 animals, the 60 legends, the 11 memes and the 27 of Terror");
   ck(!strcmp(REGIONS[LG].name, "LEGENDS") && REGIONS[LG].lo == 326 && REGIONS[LG].hi == 385, "region 3 is LEGENDS, 326-385");
   ck(REGION_ALL == REGION_COUNT - 1 && !strcmp(REGIONS[REGION_ALL].name, "WORLD") && REGIONS[REGION_ALL].hi == DEX_COUNT,
      "WORLD is still the last region and spans everything");
   ck(!strcmp(TRAINER_SETS[LG].region, "LEGENDS"), "the Legends rangers have their ladder");
   // and the Memes region after it (1.4.0)
-  ck(!strcmp(REGIONS[4].name, "MEMES") && REGIONS[4].lo == 386 && REGIONS[4].hi == 408 && GYM_REGIONS == 6 &&
-     !strcmp(TRAINER_SETS[4].region, "MEMES"), "region 4 is MEMES, 386-408, with its own rangers");
+  ck(!strcmp(REGIONS[4].name, "MEMES") && REGIONS[4].lo == 386 && REGIONS[4].hi == 396 && GYM_REGIONS == 6 &&
+     !strcmp(TRAINER_SETS[4].region, "MEMES"), "region 4 is MEMES, 386-396, with its own rangers");
   bool memesOk = true;
-  for (int d = 386; d <= 408; d++) if (learnCount(d) < 4 || CRY_MON[d - 1].base >= CRY_BASES) memesOk = false;
+  for (int d = 386; d <= 396; d++) if (learnCount(d) < 4 || CRY_MON[d - 1].base >= CRY_BASES) memesOk = false;
   ck(memesOk, "every meme has moves and a call");
+  // 397-408 were retired in 1.12.0: they hold their numbers and nothing else
+  {
+    bool quiet = true, teams = true;
+    for (int d = 1; d <= DEX_COUNT; d++) {
+      const bool gone = d >= 397 && d <= 408;
+      if (dexRetired(d) != gone || speciesHasArt(d) == gone || regionAvailable(regionOfDex(d)) == gone) quiet = false;
+      if (dexRetired(dexFix(d)) || (!gone && dexFix(d) != d)) quiet = false;
+    }
+    ck(quiet, "the retired numbers are out of every pool, and each becomes one that exists");
+    for (int t = 0; t < TRAINER_COUNT; t++)
+      for (int m = 0; m < TRAINER_SETS[4].list[t].count; m++) {
+        const int d = TRAINER_SETS[4].list[t].team[m].dex;
+        if (d < 386 || d > 396) teams = false;
+      }
+    ck(teams, "no ranger fields one");
+    Pet p; p.begin(); p.dbgHatchAs(1, false);
+    bool eggs = true;
+    for (int i = 0; i < 3000; i++) if (dexRetired(p.eggRoll(REGION_ALL, (uint8_t)(1 + i % 3)))) eggs = false;
+    ck(eggs, "and no egg holds one");
+  }
+  // a save from 1.11: the field guide forgets who used to hold the numbers, once
+  {
+    Pet p; p.begin(); p.dbgHatchAs(1, false); p.renameTrainer("ANA");
+    for (int d : { 389, 390, 392, 396, 402, 405, 429 }) p.dexReg[(d - 1) >> 3] |= 1 << ((d - 1) & 7);
+    p.renameTrainer("EVA");
+    Preferences raw; raw.begin("tamanimals", false);
+    raw.remove("mem2"); raw.putShort("dexn", 405); raw.end();
+    Pet q; q.begin();
+    ck(q.speciesId == 390 && q.growth == p.growth && q.ageMinutes == p.ageMinutes && q.bond == p.bond, "a retired singer being raised becomes Ingles Pop and keeps its life");
+    ck(q.isRegistered(390) && q.registeredCount() == 5, "and the field guide has met it");
+    ck(q.isRegistered(1) && q.isRegistered(389) && q.isRegistered(396) && q.isRegistered(429) &&
+       !q.isRegistered(392) && !q.isRegistered(402) && !q.isRegistered(405), "the field guide keeps the rest and forgets the old memes");
+    q.dexReg[(392 - 1) >> 3] |= 1 << ((392 - 1) & 7);
+    q.renameTrainer("ANA");
+    Pet r; r.begin();
+    ck(r.isRegistered(392), "and it only does it once: a new meme raised later stays");
+    { Preferences w; w.begin("tamanimals", false); w.putShort("dexn", 402); w.end(); Pet s; s.begin(); ck(s.speciesId == 396, "La del Eh Eh Eh follows her new number"); }
+    p.factoryReset();
+  }
   // and Terror after them (1.9.0)
   ck(!strcmp(REGIONS[5].name, "TERROR") && REGIONS[5].lo == 409 && REGIONS[5].hi == 435 &&
      !strcmp(TRAINER_SETS[5].region, "TERROR") && BADGE_REGIONS == GYM_REGIONS, "region 5 is TERROR, 409-435, with its rangers and stamps");

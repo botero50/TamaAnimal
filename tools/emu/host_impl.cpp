@@ -2,6 +2,7 @@
 // TPK2/TPTH parser, just reading from a directory instead of the SD card.
 #include "Arduino.h"
 #include "sdmon.h"
+#include "scenesmall.h"
 #include "rtcbat.h"
 #include "imu.h"
 #include "audio.h"
@@ -111,17 +112,17 @@ void SprtMon::unload() {
 // The painted sceneries, from the scenery folder next to the sprites (build/scenes) when there is one.
 // The habitats (k >= 10) from build/habitats, dimmed at night like on the board.
 bool PaintedScene::load(uint8_t k, bool atNight) {
-  const bool hab = k >= 10;
+  const bool hab = picIsHabitat(k);
   if (!hab) atNight = false;
   if (id == (int8_t)k && night == atNight) return true;
   if (missing == (int8_t)k) return false;
   unload();
   char p[300];
-  if (hab) snprintf(p, sizeof(p), "%s/../../habitats/hab%02u.bin", g_spriteDir.c_str(), (unsigned)(k - 10));
-  else snprintf(p, sizeof(p), "%s/../../scenes/scn%02u.bin", g_spriteDir.c_str(), (unsigned)k);
+  if (hab) snprintf(p, sizeof(p), "%s/../../habitats/hab%02u.bin", g_spriteDir.c_str(), (unsigned)picFile(k));
+  else snprintf(p, sizeof(p), "%s/../../scenes/scn%02u.bin", g_spriteDir.c_str(), (unsigned)picFile(k));
   uint32_t size = 0;
   uint8_t *b = slurp(p, &size);
-  if (!b || size < 10 || memcmp(b, "TSCN", 4)) { if (b) free(b); missing = (int8_t)k; return false; }
+  if (!b || size < 10 || memcmp(b, "TSCN", 4)) { if (b) free(b); if (!hab) return loadSmall(k); missing = (int8_t)k; return false; }
   uint16_t ww = b[4] | (b[5] << 8), hh = b[6] | (b[7] << 8), nr = b[8] | (b[9] << 8);
   size_t rb = (size_t)nr * sizeof(SceneRun), pb = (size_t)ww * hh * 2;
   if (size < 10 + rb + pb) { free(b); missing = (int8_t)k; return false; }
@@ -141,9 +142,20 @@ bool PaintedScene::load(uint8_t k, bool atNight) {
 void PaintedScene::unload() {
   if (px) free(px);
   if (runs) free(runs);
-  px = nullptr; runs = nullptr; w = h = nRuns = 0; id = -1;
+  px = nullptr; runs = nullptr; w = h = nRuns = 0; id = -1; small = false;
 }
-void PaintedScene::forget() { missing = -1; }
+// No Terror pack on the card, or no card: the small copy inside the firmware, so each scenery the shop
+// sells still looks like itself (they all used to fall back to the same graveyard).
+bool PaintedScene::loadSmall(uint8_t k) {
+  if (picIsHabitat(k) || picFile(k) >= SCENE_SMALL_COUNT) return false;
+  const int side = 466;
+  px = (uint16_t *)malloc((size_t)side * side * 2);
+  if (!px) { missing = (int8_t)k; return false; }
+  sceneSmallDraw(picFile(k), px, side);
+  w = h = side; nRuns = 0; id = (int8_t)k; missing = -1; night = false; small = true;
+  return true;
+}
+void PaintedScene::forget() { missing = -1; if (small) unload(); }
 
 bool SdThumbs::load() {
   data = slurp(g_spriteDir + "/thumbs.bin", &size);

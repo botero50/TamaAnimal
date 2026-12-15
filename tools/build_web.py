@@ -110,7 +110,7 @@ def main():
         for f in glob.glob(pat):
             shutil.copy(f, sk)
     version = re.search(r'#define FW_VERSION "([^"]+)"', open(SKETCH + '.ino', encoding='utf-8').read()).group(1)
-    dex = int(re.search(r'#define DEX_COUNT (\d+)', open('dex.h', encoding='utf-8').read()).group(1))
+    dex = int(re.search(r'#define DEX_LIVE (\d+)', open('dex.h', encoding='utf-8').read()).group(1))
 
     print('Compiling for the round 1.75...')
     out = os.path.join(ROOT, 'build', 'firmware')

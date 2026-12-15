@@ -99,12 +99,10 @@ SPECIES = {
     385: 'a whale song',
 }
 
-MEMES = ['a man laughing heartily', 'a crowd cheering', 'a man shouting hey', 'a man laughing', 'a woman laughing',
-         'a cartoon gasp', 'a man shouting angrily, comical', 'a comic slide whistle', 'a party horn and cheering',
-         'a baby laughing', 'a cartoon boing', 'a man saying ugh disgusted, comical', 'a car horn honk',
-         'a truck horn honk', 'a man whistling', 'a man laughing loudly', 'a woman shouting eh eh eh, comical',
-         'a woman laughing', 'glasses clinking and cheering', 'a bubble gum pop', 'a woman screaming, comical',
-         'a rimshot drum joke', 'people arguing and shouting']
+# 386-396; 397-408 are retired numbers
+MEMES = ['a man laughing heartily', 'a crowd cheering', 'a man shouting hey', 'a man laughing', 'a woman shouting woohoo',
+         'a cartoon gasp', 'a woman giggling', 'a woman laughing loudly', 'a man wolf whistling',
+         'a baby laughing', 'a woman shouting eh eh eh, comical'] + [None] * 12
 TERROR = ['a little girl giggling softly', 'a ghostly nun whisper hiss', 'a man with a deep voice laughing evilly',
           'a monster groaning', 'a mummy groaning moan', 'a werewolf howling', 'a horse neigh and sword unsheathing',
           'an old woman witch cackling with evil laughter', 'crows cawing and wind', 'a man groaning like a zombie', 'a ghost moaning wooo',
@@ -122,7 +120,7 @@ def main():
             p = SPECIES.get(a['id'], ARCH.get(a['arch'], 'an animal calling'))
             out[a['id']] = p and p + TAIL
     for i, p in enumerate(MEMES):
-        out[386 + i] = p + ', short cartoon sound effect, clean, no music'
+        out[386 + i] = p and p + ', short cartoon sound effect, clean, no music'
     for i, p in enumerate(TERROR):
         out[409 + i] = p + ', short horror sound effect, clean, no music'
     assert len(out) == 435 and sorted(out) == list(range(1, 436))

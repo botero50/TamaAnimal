@@ -556,6 +556,9 @@ int main(int argc, char **argv) {
     click(233, 146 + 2 * 54 + 24);         // row 2: the beach (row 0 is the free Default background)
     click(163, 307);                       // BUY
     if (!pet.ownsScenery(1)) { printf("FAIL: the beach was not bought\n"); return 1; }
+    if (pet.sceneryPick != 1) { printf("FAIL: the beach is not up after buying it\n"); return 1; }
+    click(233, 146 + 2 * 54 + 24);         // select it again: it stays up
+    if (pet.sceneryPick != 1) { printf("FAIL: selecting the beach took it down\n"); return 1; }
     click(20, 233); click(20, 233);
     printf("PASS: purse -> trophies; shop -> scenery -> the beach\n");
     pet.coins = 100; pet.seedCount = 0;

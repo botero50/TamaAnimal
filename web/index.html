@@ -120,8 +120,9 @@
        the one you see. You can mix them, for example Africa in HD and Memes in SD.</p>
     <h3>🖼️ SD animals (drawn)</h3>
     <p class="note">One pack per region: Africa 145 animals (~67 MB), Asia 55 (~28 MB), Americas 125 (~57 MB),
-       Legends 60 myths (~36 MB), Memes 23 Colombian memes (~10 MB), Terror 27 horror characters and its
+       Legends 60 myths (~36 MB), Memes 11 Colombian memes (~5 MB), Terror 27 horror characters and its
        10 sceneries (~17 MB). Both looks carry the animals' voices and the painted places they live in.</p>
+    <p class="note">🎭 <b>Updating to 1.12.0?</b> The Memes changed: send the Memes pack again, SD or HD, to see the new characters.</p>
     <div class="row">
       <button id="auto" data-region="africa" disabled>⬇️ Africa</button>
       <button id="autoa" data-region="asia" disabled>⬇️ Asia</button>
@@ -135,7 +136,7 @@
        Big regions come in several packs: send <b>all the packs of a region</b> (Africa 1 to 5, for example),
        one at a time; its eggs and wild animals turn on once they are all on the card. You don't need the
        SD pack first. To go back to SD, send that region's SD pack.
-       Each pack is about 55 MB on the card (50 to 60 MB), so it takes about as long as an SD region; Memes (about 40 MB) and Terror (about 51 MB, with its 10 sceneries) are one pack each.</p>
+       Each pack is about 55 MB on the card (50 to 60 MB), so it takes about as long as an SD region; Memes (about 20 MB) and Terror (about 51 MB, with its 10 sceneries) are one pack each.</p>
     <div class="row">
       <button data-region="hd-africa-1" disabled>⬇️ Africa 1</button>
       <button data-region="hd-africa-2" disabled>⬇️ Africa 2</button>
@@ -152,6 +153,14 @@
       <button data-region="hd-legends-2" disabled>⬇️ Legends 2</button>
       <button data-region="hd-memes-1" disabled>⬇️ Memes</button>
       <button data-region="hd-terror-1" disabled>⬇️ Terror</button>
+    </div>
+    <h3>🌄 Backgrounds</h3>
+    <p class="note">All 48 painted backgrounds in one pack (~20 MB): the 12 painted sceneries the shop sells (haunted
+       house, asylum, ghost town, castle... and the two Christmas ones) and the 36 places the animals live in. Each region's pack already brings
+       the ones its animals need, so send this one for the Christmas sceneries at full detail, if your card
+       is from before 1.10, or to have every shop scenery without the Terror pack.</p>
+    <div class="row">
+      <button data-region="backgrounds" disabled>⬇️ Backgrounds</button>
     </div>
     <p class="note">Have your own <code>.bin</code> files? <label style="cursor:pointer;text-decoration:underline">pick them manually<input id="files" type="file" accept=".bin" multiple disabled hidden></label></p>
     <p class="note">🎨 Every sprite is drawn by code. See <a href="https://github.com/botero50/TamaAnimal#regenerating-the-content" target="_blank">how to change or regenerate them</a>.</p>
@@ -263,13 +272,19 @@ if (!supported) { document.getElementById('unsupported').style.display='block';
 
 let port, reader, writer, lineBuf = '';
 
+let pendingRead = null;    // one read in flight, kept across timeouts so no data is lost
 async function readLine(timeoutMs = 6000) {
   const deadline = Date.now() + timeoutMs;
   while (true) {
     const nl = lineBuf.indexOf('\n');
     if (nl >= 0) { const l = lineBuf.slice(0, nl).trim(); lineBuf = lineBuf.slice(nl + 1); return l; }
-    if (Date.now() > deadline) return null;
-    const { value, done } = await reader.read();
+    const left = deadline - Date.now();
+    if (left <= 0) return null;
+    if (!pendingRead) pendingRead = reader.read();
+    const got = await Promise.race([pendingRead, sleep(left)]);
+    if (!got) return null;               // nothing in time
+    pendingRead = null;
+    const { value, done } = got;
     if (done) return null;
     lineBuf += new TextDecoder().decode(value);
   }
@@ -291,10 +306,13 @@ const enc = new TextEncoder();
 // sends one file to the board with the PUT protocol (name includes the animals/ prefix)
 async function sendOne(name, data) {
   await writer.write(enc.encode(`PUT ${name} ${data.length}\n`));
-  if (!await waitFor('OK')) return false;
+  // After a failure, wait until the board has given up on this file too (5 s without data): the next
+  // command would otherwise be taken for part of it.
+  const giveUp = async () => { while (await readLine(6500) !== null) {} return false; };
+  if (!await waitFor('OK', 20000)) return giveUp();
   for (let i = 0; i < data.length; i += 2048) {
     await writer.write(data.slice(i, i + 2048));
-    if (!await waitFor('#')) return false;
+    if (!await waitFor('#', 15000)) return giveUp();
   }
   return await waitFor('DONE', 30000);
 }
@@ -603,6 +621,7 @@ document.getElementById('connect').onclick = async () => {
 // another later without re-sending what is already on the card.
 function pakUrls(region) {
   if (region.startsWith('hd-')) return [`hd/sprites-${region}.pak.gz`];   // HD packs (tools/gen/hd_fauna.py)
+  if (region === 'backgrounds') return ['sprites-backgrounds.pak.gz'];       // tools/gen/gen_backgrounds.py
   return [`sprites-${region}.pak`];
 }
 
@@ -666,9 +685,9 @@ async function loadRegion(btn) {
     btn.disabled = false;
     return;
   }
-  log(`${items.length} ${region} sprites. Sending over USB...`);
+  log(`${items.length} ${region} files. Sending over USB...`);
   await sendAll(items);
-  log(`${region} done. You can load another region, or stop here.`);
+  log(`${region} done. You can load another pack, or stop here.`);
 }
 // Driven off the markup, so adding a region is ONE new button and nothing
 // else. This was three separate hardcoded id lists.

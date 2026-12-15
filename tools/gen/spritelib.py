@@ -918,6 +918,8 @@ def person(c, a, pose):
             c.rect(hx + 4.6, hy - 3, hx + 6.2, hy + 5, hair)
     elif style == 'big':
         c.oval(hx, hy - 4.2, 6, 2.6, hair)
+    if a.get('fringe'):                        # a thick straight fringe, down to the eyebrows
+        c.rect(hx - 4.8, hy - 4, hx + 4.8, hy - 2, hair)
     elif style == 'bald':
         c.dot(hx - 3, hy - 3, 'w')
     c.oval(hx - 4.8, hy + 1, 1.2, 1.5, skin)   # ears
@@ -930,6 +932,9 @@ def person(c, a, pose):
         c.rect(hx - 1.6, hy + 3.2, hx + 1.6, hy + 4.4, 'R')
     else:
         c.rect(hx - 1, hy + 3.4, hx + 1, hy + 4, SHADE.get(skin, 'C'))
+    if a.get('braces') and not low:            # a smile with braces
+        c.rect(hx - 2, hy + 3, hx + 2, hy + 4.2, 'w')
+        c.line(hx - 2, hy + 3.6, hx + 2, hy + 3.6, .6, 'B')
     if a.get('bottle') and not low:            # a little bottle in the raised hand
         c.rect(bx + 6.4, 13 + top, bx + 8, 17.5 + top, 'G')
         c.rect(bx + 6.9, 11.6 + top, bx + 7.5, 13 + top, 'G')

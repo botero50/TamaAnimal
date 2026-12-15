@@ -127,6 +127,7 @@ void Party::begin() {
   // that is not a real field guide number rather than indexing DEX_TBL with it
   for (auto &s : slots) {
     if (s.dex < 1 || s.dex > DEX_COUNT) s.dex = 0;
+    s.dex = dexFix(s.dex);
     s.nick[sizeof(s.nick) - 1] = 0;
   }
   // the raising state of swapped-out companions: absent on an older save = all frozen, as before
@@ -170,6 +171,7 @@ void Party::boxLoad() {
   }
   for (int i = 0; i < BOX_SLOTS; i++) {
     if (box[i].dex < 1 || box[i].dex > DEX_COUNT) box[i].dex = 0;
+    box[i].dex = dexFix(box[i].dex);
     box[i].nick[sizeof(box[i].nick) - 1] = 0;
     if (box[i].empty() || boxExt[i].live > 1) memset(&boxExt[i], 0, sizeof(PartyExt));
   }

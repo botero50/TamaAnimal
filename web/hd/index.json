@@ -6,8 +6,8 @@
   "first": 1,
   "last": 29,
   "animals": 29,
-  "bytes": 54938614,
-  "download": 4228098
+  "bytes": 54918896,
+  "download": 4229283
  },
  {
   "region": "africa",
@@ -16,8 +16,8 @@
   "first": 30,
   "last": 58,
   "animals": 29,
-  "bytes": 55706250,
-  "download": 3838572
+  "bytes": 55686532,
+  "download": 3834818
  },
  {
   "region": "africa",
@@ -26,8 +26,8 @@
   "first": 59,
   "last": 87,
   "animals": 29,
-  "bytes": 56941602,
-  "download": 3576344
+  "bytes": 56921884,
+  "download": 3575915
  },
  {
   "region": "africa",
@@ -36,8 +36,8 @@
   "first": 88,
   "last": 116,
   "animals": 29,
-  "bytes": 56642618,
-  "download": 4068496
+  "bytes": 56622900,
+  "download": 4066803
  },
  {
   "region": "africa",
@@ -46,8 +46,8 @@
   "first": 117,
   "last": 145,
   "animals": 29,
-  "bytes": 57036201,
-  "download": 4169123
+  "bytes": 57016483,
+  "download": 4165872
  },
  {
   "region": "asia",
@@ -56,8 +56,8 @@
   "first": 146,
   "last": 173,
   "animals": 28,
-  "bytes": 54886948,
-  "download": 4395685
+  "bytes": 54867230,
+  "download": 4392566
  },
  {
   "region": "asia",
@@ -66,8 +66,8 @@
   "first": 174,
   "last": 200,
   "animals": 27,
-  "bytes": 52984113,
-  "download": 3322382
+  "bytes": 52964395,
+  "download": 3319951
  },
  {
   "region": "americas",
@@ -76,8 +76,8 @@
   "first": 201,
   "last": 232,
   "animals": 32,
-  "bytes": 60555716,
-  "download": 3940348
+  "bytes": 60535998,
+  "download": 3938869
  },
  {
   "region": "americas",
@@ -86,8 +86,8 @@
   "first": 233,
   "last": 264,
   "animals": 32,
-  "bytes": 60758596,
-  "download": 4214723
+  "bytes": 60738878,
+  "download": 4211511
  },
  {
   "region": "americas",
@@ -96,8 +96,8 @@
   "first": 265,
   "last": 296,
   "animals": 32,
-  "bytes": 61341420,
-  "download": 4263845
+  "bytes": 61321702,
+  "download": 4263165
  },
  {
   "region": "americas",
@@ -106,8 +106,8 @@
   "first": 297,
   "last": 325,
   "animals": 29,
-  "bytes": 56327481,
-  "download": 3764717
+  "bytes": 56307763,
+  "download": 3763360
  },
  {
   "region": "legends",
@@ -116,8 +116,8 @@
   "first": 326,
   "last": 355,
   "animals": 30,
-  "bytes": 61220192,
-  "download": 4522658
+  "bytes": 61200474,
+  "download": 4519658
  },
  {
   "region": "legends",
@@ -126,18 +126,18 @@
   "first": 356,
   "last": 385,
   "animals": 30,
-  "bytes": 62482584,
-  "download": 4820767
+  "bytes": 62462866,
+  "download": 4816650
  },
  {
   "region": "memes",
   "part": 1,
   "file": "sprites-hd-memes-1.pak.gz",
   "first": 386,
-  "last": 408,
-  "animals": 23,
-  "bytes": 42462806,
-  "download": 3453673
+  "last": 396,
+  "animals": 11,
+  "bytes": 20863848,
+  "download": 1733659
  },
  {
   "region": "terror",
@@ -146,7 +146,7 @@
   "first": 409,
   "last": 435,
   "animals": 27,
-  "bytes": 53725209,
-  "download": 5018540
+  "bytes": 53705491,
+  "download": 5014911
  }
 ]

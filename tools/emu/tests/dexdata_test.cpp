@@ -135,7 +135,7 @@ int main(){
         if (r == REGION_ALL) continue;
         if (d >= REGIONS[r].lo && d <= REGIONS[r].hi) in++;
       }
-      if (in != 1) uncovered++;
+      if (in != (dexRetired(d) ? 0 : 1)) uncovered++;       // a retired number is nowhere
     }
     ck(uncovered == 0, "every species belongs to exactly one region");
     ck(REGIONS[REGION_ALL].hi == DEX_COUNT, "and ALL reaches the end of the table");
@@ -175,7 +175,7 @@ int main(){
     // case, which no table scan can see.
     int stranded = 0;
     for (int16_t d = 1; d <= DEX_COUNT; d++) {
-      if (DEX_TBL[d].rarity != R_EVO || isTarget[d]) continue;
+      if (DEX_TBL[d].rarity != R_EVO || isTarget[d] || dexRetired(d)) continue;
       printf("      %s (%d) can be neither hatched nor evolved into\n",
              DEX_TBL[d].name, d);
       stranded++;

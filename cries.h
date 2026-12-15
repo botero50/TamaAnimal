@@ -763,25 +763,25 @@ static const CryMon CRY_MON[CRY_DEX] = {
   { 11, -81, 226 },  // 387 PAR DE CATRES
   { 11, -58, 221 },  // 388 EL DEL TAPABOCAS
   { 11, -5, 226 },  // 389 EL FUICIOSO
-  { 11, 14, 265 },  // 390 YENSI MI AMOR
+  { 11, -15, 301 },  // 390 INGLES POP
   { 11, 20, 289 },  // 391 TORMENTO TUYO
-  { 11, -30, 226 },  // 392 NO SABE QUIEN SOY
-  { 11, -64, 248 },  // 393 HOMBRE CON HOMBRE
-  { 11, -90, 273 },  // 394 FELICING
+  { 11, -3, 274 },  // 392 LA DE LOS FRENOS
+  { 11, 28, 266 },  // 393 LA PELITENIDA
+  { 11, 20, 279 },  // 394 EL ESCAMOSO
   { 11, -125, 267 },  // 395 QUERUBIN REBELDE
-  { 11, 17, 302 },  // 396 NO SABE CON QUIEN
-  { 11, -38, 305 },  // 397 QUE ASCO EL MINIMO
-  { 11, 3, 251 },  // 398 ALCOHOLIMETRO
-  { 11, 17, 213 },  // 399 EL DE LA VOLQUETA
-  { 11, -12, 210 },  // 400 EL DEL PIQUE
-  { 11, -14, 207 },  // 401 MUCHO RISA
-  { 11, 8, 249 },  // 402 LA DEL EH EH EH
-  { 11, 98, 263 },  // 403 DONA MECHAS
-  { 11, 58, 205 },  // 404 LOS DEL GUARO
-  { 11, 29, 300 },  // 405 EL DEL CHICLE
-  { 11, 68, 267 },  // 406 LA DE LA TORTURA
-  { 11, 97, 272 },  // 407 CHISTE SABATINO
-  { 11, 63, 272 },  // 408 PELEA TRANSMILENIO
+  { 11, 8, 249 },  // 396 LA DEL EH EH EH
+  { 11, -11, 251 },  // 397 -
+  { 11, -11, 251 },  // 398 -
+  { 11, -11, 251 },  // 399 -
+  { 11, -11, 251 },  // 400 -
+  { 11, -11, 251 },  // 401 -
+  { 11, -11, 251 },  // 402 -
+  { 11, -11, 251 },  // 403 -
+  { 11, -11, 251 },  // 404 -
+  { 11, -11, 251 },  // 405 -
+  { 11, -11, 251 },  // 406 -
+  { 11, -11, 251 },  // 407 -
+  { 11, -11, 251 },  // 408 -
   { 11, -26, 324 },  // 409 LA MUNECA ROTA
   { 14, -45, 256 },  // 410 LA MONJA GRIS
   { 11, -12, 324 },  // 411 EL CONDE

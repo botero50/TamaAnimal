@@ -145,9 +145,9 @@ int main(){
       }
     }
     int missing = 0;
-    for (int d = 1; d <= DEX_COUNT; d++) if (!seen[d]) missing++;
+    for (int d = 1; d <= DEX_COUNT; d++) if (!seen[d] && !dexRetired(d)) missing++;
     if (missing) { printf("FAIL  gallery    %d species are unreachable\n", missing); bad++; }
-    else printf("PASS  %-10s every one of the %d species is reachable\n", "gallery", DEX_COUNT);
+    else printf("PASS  %-10s every one of the %d species is reachable\n", "gallery", DEX_LIVE);
     // and a vertical swipe really does move between regions
     galleryRegion = 0; galleryDetail = 0;
     onSwipeV(1);

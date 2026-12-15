@@ -129,7 +129,7 @@ def main(manifest_name="manifest.json"):
     if manifest.get("version") != fw:
         print("\nFAIL: the manifest says %s, the firmware says %s" % (manifest.get("version"), fw))
         bad += 1
-    dex = int(re.search(r"#define DEX_COUNT (\d+)", open(os.path.join(root, "dex.h"), encoding="utf-8").read()).group(1))
+    dex = int(re.search(r"#define DEX_LIVE (\d+)", open(os.path.join(root, "dex.h"), encoding="utf-8").read()).group(1))
     if manifest.get("dex_count") != dex:
         print("\nFAIL: the manifest says %s animals, dex.h says %d" % (manifest.get("dex_count"), dex))
         bad += 1

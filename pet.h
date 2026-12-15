@@ -229,12 +229,16 @@ enum PrizeResult : uint8_t { PRZ_OK = 0, PRZ_NO_TICKETS, PRZ_OWNED, PRZ_FULL };
 enum CapsuleResult : uint8_t { CAP_NO_COINS = 0, CAP_LIMIT, CAP_HAT, CAP_DECOR, CAP_FOOD, CAP_SOAP, CAP_SEED, CAP_COINS };
 // Scenery: the main screen's backdrop. The creature's own biome is free; the
 // others are bought once and picked from the bag. A bit per biome (0..6).
-#define SCENERY_COUNT 18
+#define SCENERY_COUNT 20
 #define SCENERY_ROOM 7           // not a biome: the creature's own room, always owned
 // 8..17: the painted Terror sceneries (1.9.0), pictures on the card (/animals/scnNN.bin) that come
 // with the Terror pack, with flickering lights, lightning and fog drawn over them
 #define SCENERY_PAINTED 8
-#define SCENERY_PAINTED_COUNT 10
+#define SCENERY_PAINTED_COUNT 12
+// 18 and 19: Christmas (1.12.0), the square with fireworks and the home with its tree. Their pictures are
+// scn10/scn11 on the card (the Backgrounds pack).
+#define SCENERY_XMAS_SQUARE 18
+#define SCENERY_XMAS_HOME 19
 // Not a stored pick: the bag's "Default background" row, which is sceneryPick -1 (each creature's own
 // painted habitat, habitats.h). Free, always owned, and what every new save starts with.
 #define SCENERY_DEFAULT 31
@@ -476,7 +480,7 @@ void setRegionOn(uint8_t r, bool on);
 // Which region a dex number belongs to, or REGION_ALL if somehow none. The
 // regions tile the dex exactly once (dexdata_test pins that), so this is a
 // lookup rather than a judgement.
-uint8_t regionOfDex(int16_t d);
+uint8_t regionOfDex(int16_t d);            // REGION_COUNT (never available) for a retired number
 
 // The next region the player can actually choose, skipping any whose sprite
 // pack is missing. The egg pill cycles with this rather than (region + 1) %
@@ -839,7 +843,7 @@ public:
   bool questNote(uint8_t kind);                // something done that may be the next step
   bool questStepReady() const { return questStep < QUEST_STEPS && questStepDay != today(); }
   bool buyScenery(uint8_t b);
-  void pickScenery(int8_t b);   // an unowned one is ignored; picking the one in use puts it back
+  void pickScenery(int8_t b);   // an unowned one is ignored; -1 is the Default background
   uint16_t tally[TALLY_COUNT] = { 0 };
   uint32_t coinsEarned = 0;     // every coin ever earned (a trophy)
   uint32_t trophies = 0;        // bit per TrophyId (low 16 in "trph", the rest in "trphX")

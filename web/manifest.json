@@ -1,7 +1,7 @@
 {
   "name": "Tamanimals",
-  "version": "1.11.0",
-  "dex_count": 435,
+  "version": "1.12.0",
+  "dex_count": 423,
   "new_install_prompt_erase": true,
   "builds": [
     {

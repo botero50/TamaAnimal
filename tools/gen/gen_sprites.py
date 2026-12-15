@@ -26,9 +26,9 @@ import hdlib   # the packs are drawn in HD: 56 px, shaded, with coloured outline
 ANIMALS = json.load(open(os.path.join(HERE, 'animals.json')))
 # the legends (Colombia at the heart, then the Americas and the world's best-known myths) carry their own look
 ANIMALS += json.load(open(os.path.join(HERE, 'legends.json'), encoding='utf-8'))
-ANIMALS += json.load(open(os.path.join(HERE, 'memes.json'), encoding='utf-8'))   # the Memes region (386-408)
+ANIMALS += json.load(open(os.path.join(HERE, 'memes.json'), encoding='utf-8'))   # the Memes region (386-396; 397-408 are retired)
 ANIMALS += json.load(open(os.path.join(HERE, 'horror.json'), encoding='utf-8'))   # the Terror region (409-435)
-REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385), ('memes', 386, 408), ('terror', 409, 435)]
+REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385), ('memes', 386, 396), ('terror', 409, 435)]
 MONS = os.path.join(ROOT, 'build', 'sdcard', 'mons')
 WEB = os.path.join(ROOT, 'web')
 
@@ -85,11 +85,12 @@ def painted_thumb(a, size=40):
     return blob
 
 
-def scenes():
-    """The ten painted Terror sceneries (tools/gen/hd_scenes.py) travel with the Terror packs."""
+def scenes(count=10):
+    """The ten painted Terror sceneries (tools/gen/hd_scenes.py) travel with the Terror packs;
+    the Christmas ones (10 and 11) only with the Backgrounds pack."""
     d = os.path.join(ROOT, 'build', 'scenes')
     names = sorted(f for f in os.listdir(d) if f.startswith('scn') and f.endswith('.bin')) if os.path.isdir(d) else []
-    return [('animals/' + f, open(os.path.join(d, f), 'rb').read()) for f in names]
+    return [('animals/' + f, open(os.path.join(d, f), 'rb').read()) for f in names[:count]]
 
 
 def habitats(lo, hi):
@@ -127,17 +128,19 @@ def main():
     files = {}
     # three files per animal: c = cub, j = juvenile, p = adult (the firmware falls back to p)
     for a in ANIMALS:
+        if a.get('retired'):
+            continue
         for stage, prefix in sl.STAGE_PREFIX.items():
             data = painted_sprite(a, prefix) if painted(a) else hdlib.tpk2_hd(a['name'], a['arch'], stage, a.get('look'))
             name = f'{prefix}{a["id"]:03d}.bin'
             with open(os.path.join(MONS, name), 'wb') as f:
                 f.write(data)
             files[(a['id'], prefix)] = (name, data)
-    blobs = [thumb(a) for a in ANIMALS]
+    blobs = [b'' if a.get('retired') else thumb(a) for a in ANIMALS]
     pos = 6 + 4 * len(blobs)
     offs = []
     for b in blobs:
-        offs.append(pos)
+        offs.append(pos if b else 0xFFFFFFFF)          # a retired number has no picture
         pos += len(b)
     th = b'TPTH' + struct.pack('<H', len(blobs)) + struct.pack(f'<{len(offs)}I', *offs) + b''.join(blobs)
     with open(os.path.join(MONS, 'thumbs.bin'), 'wb') as f:

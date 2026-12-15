@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paints the ten Terror sceneries with ComfyUI (FLUX Klein) and makes the board's files.
+"""Paints the ten Terror sceneries and the two Christmas ones with ComfyUI (FLUX Klein) and makes the board's files.
 
     python tools/gen/hd_scenes.py            paint what is missing, then write every file
     python tools/gen/hd_scenes.py --only 2   paint scenery 2 again (the dream world)
@@ -54,18 +54,30 @@ SCENES = [
     'ivy, a cracked stone floor in front',
     'a dusty western ghost town at night, an old saloon with a dim lit sign, a water tower, tumbleweeds, a few oil lamps '
     'on the porches, a dirt road in front',
+    # 10 and 11: Christmas (the firmware draws the fireworks of the first and makes the lights of the second twinkle)
+    'the main square of a small Colombian mountain town on Christmas Eve at night: a white church with a bell tower and colourful '
+    'colonial houses with balconies, all outlined with strings of small warm and coloured Christmas lights, paper lanterns and '
+    'candles along the pavement, a big empty dark starry sky above the roofs, a cobblestone square in front',
+    'the inside of a cosy family living room on Christmas Eve at night: a tall green Christmas tree on the left full of coloured '
+    'lights, baubles and a golden star, wrapped presents under it, a brick fireplace with a warm fire and hanging stockings on the '
+    'right, garlands of lights on the wall, a window with snow outside in the middle, an empty wooden floor with a rug in front',
 ]
 PROMPT = ('A detailed pixel art background for a retro horror video game: {what}. Spooky and atmospheric, dark night colours, '
           'deep blues, purples and greens with warm glowing lights. A wide view, the building or the main place in the upper half, '
           'the lower third is open empty ground in the foreground, completely deserted: nobody is there, no figure, no person, no '
           'character, no creature and no animal anywhere in the picture. No text, no border, no frame.')
 
+PROMPT_XMAS = ('A detailed pixel art background for a retro virtual pet video game: {what}. Cheerful, warm and festive, a night scene '
+               'with deep blue and warm golden colours and many small glowing lights. A wide view, everything in the upper two thirds, '
+               'the lower third is open empty ground in the foreground, completely deserted: no figure, no person, no character, no '
+               'creature and no animal anywhere in the picture. No text, no border, no frame.')
+
 
 def paint(k):
     raw = os.path.join(RAW, 'scn%02d.png' % k)
     seed = random.Random('scene-%d-empty' % k).randint(1, 2 ** 31)
     part = raw.replace('.png', '.part')
-    wf = hp.redraw.klein_workflow(None, PROMPT.format(what=SCENES[k]), seed, cut_out=False, prefix='tamanimals/scenes')
+    wf = hp.redraw.klein_workflow(None, (PROMPT if k < 10 else PROMPT_XMAS).format(what=SCENES[k]), seed, cut_out=False, prefix='tamanimals/scenes')
     hp.comfy.fetch(hp.comfy.run(wf)[0], part)
     os.replace(part, raw)
     print('painted', k, flush=True)
@@ -88,6 +100,10 @@ def light_test(small):
 def build(k):
     raw = Image.open(os.path.join(RAW, 'scn%02d.png' % k)).convert('RGB')
     w = SIZE // PIXEL
+    if k == 11:                                   # the lit room: darker behind the clock and the name
+        shade = Image.new('L', (1, w))
+        shade.putdata([max(0, 150 - max(0, y - 34) * 5) for y in range(w)])
+        raw = Image.composite(Image.new('RGB', raw.size, (14, 10, 26)), raw, shade.resize(raw.size))
     small = raw.resize((w, w), Image.BOX).quantize(96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
     small.resize((SIZE, SIZE), Image.NEAREST).save(os.path.join(OUT, 'scn%02d.png' % k))
     px = small.load()

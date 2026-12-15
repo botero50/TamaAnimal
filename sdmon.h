@@ -23,14 +23,22 @@ struct SdMon {
 // the card, /animals/scnNN.bin, plus the runs of pixels that are lights, so they can flicker.
 // "TSCN", u16 w, u16 h, u16 runs, runs x { u16 y, u16 x, u16 n, u8 group, u8 0 }, then w*h pixels.
 struct SceneRun { uint16_t y, x, n; uint8_t group, pad; };
+// A picture's number: 0..9 the Terror sceneries (scn00..), 10..99 the habitats (hab00..), 100.. the
+// sceneries painted later (scn10..).
+#define PIC_MORE 100
+static inline bool picIsHabitat(uint8_t k) { return k >= 10 && k < PIC_MORE; }
+static inline uint8_t picFile(uint8_t k) { return k < 10 ? k : k < PIC_MORE ? k - 10 : k - PIC_MORE + 10; }   // the NN of its file
+static inline uint8_t picOfPainted(uint8_t n) { return n < 10 ? n : PIC_MORE + n - 10; }   // the shop's n-th painted scenery
 struct PaintedScene {
   int8_t id = -1;            // which one is loaded; -1 none
   int8_t missing = -1;       // looked for this one and it was not on the card
+  bool small = false;        // the firmware's own small copy (scenesmall.h): the pack is not on the card
   bool night = false;        // a habitat (k >= HABITAT_FIRST) loaded dimmed for the night
   uint16_t w = 0, h = 0, nRuns = 0;
   uint16_t *px = nullptr;    // PSRAM
   SceneRun *runs = nullptr;
   bool load(uint8_t k, bool atNight = false);   // k < 10: /animals/scnNN.bin, else a habitat /animals/habNN.bin
+  bool loadSmall(uint8_t k);
   void unload();
   void forget();
 };

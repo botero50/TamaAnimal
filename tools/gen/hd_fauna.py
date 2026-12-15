@@ -35,7 +35,7 @@ FAUNA = os.path.normpath(os.path.join(ROOT, '..', 'FaunaPals'))
 OUT_SD = os.path.join(ROOT, 'build', 'sdcard-hd', 'animals')
 OUT_WEB = os.path.join(ROOT, 'web', 'hd')
 REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385),
-           ('memes', 386, 408), ('terror', 409, 435)]
+           ('memes', 386, 396), ('terror', 409, 435)]
 LAST = REGIONS[-1][2]
 EXTRA_STILLS = os.path.join(ROOT, 'build', 'hd-stills')      # tools/gen/hd_extra.py: the Memes and Terror
 PER_PACK = 32

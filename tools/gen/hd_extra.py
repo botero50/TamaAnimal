@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paints the HD art of the Memes (386-408) and Terror (409-435) regions with ComfyUI (FLUX Klein).
+"""Paints the HD art of the Memes (386-396) and Terror (409-435) regions with ComfyUI (FLUX Klein).
 
     python tools/gen/hd_extra.py --count      what is missing
     python tools/gen/hd_extra.py              paint it all; finished pictures are skipped, so it can be stopped and run again
@@ -48,7 +48,7 @@ POSES = {'adult': hp.POSES, 'juvenile': ('walk', 'happy', 'eat', 'sleep'), 'cub'
 
 DATA = (json.load(open(os.path.join(HERE, 'memes.json'), encoding='utf-8')) +
         json.load(open(os.path.join(HERE, 'horror.json'), encoding='utf-8')))
-BY_ID = {a['id']: a for a in DATA}
+BY_ID = {a['id']: a for a in DATA if not a.get('retired')}
 
 COLOUR = {'k': 'black', 'w': 'white', 'y': 'cream', 'Y': 'golden', 'o': 'orange', 'O': 'dark orange', 'r': 'red',
           'R': 'dark red', 'f': 'yellow', 't': 'mint green', 'T': 'teal', 'g': 'green', 'G': 'dark green',
@@ -59,8 +59,10 @@ SKIN = {'y': 'light', 'Y': 'tan', 'c': 'brown', 'C': 'dark brown', 'w': 'very pa
         'g': 'green', 'k': 'shadowy'}
 
 
-def describe(a):
+def describe(a, age='adult'):
     """Words for the model. Terror characters carry their own; a meme is described from its sprite's look."""
+    if age != 'adult' and a.get('hd_young'):     # grown-up words would paint a grown-up with a child next to them
+        return a['hd_young']
     if a.get('hd'):
         return a['hd']
     lk = a.get('look', {})
@@ -107,6 +109,9 @@ def person(a):
 
 
 def age_words(a, age):
+    if a.get('hd_young'):
+        return {'cub': 'a tiny chibi toddler with a very big round head and a small short body',
+                'juvenile': 'about ten years old, a big head and a slim small body', 'adult': 'fully grown'}[age]
     if person(a) or a['arch'] == 'spirit':
         return {'cub': 'as a tiny chibi child version, a big round head and a small body',
                 'juvenile': 'as a young teenage version, slimmer and smaller than the grown-up',
@@ -196,7 +201,7 @@ def still_path(num, age):
 
 def paint_still(num, age):
     a = BY_ID[num]
-    prompt = STILL_PROMPT.format(desc=describe(a), age=age_words(a, age), mood=mood(a))
+    prompt = STILL_PROMPT.format(desc=describe(a, age), age=age_words(a, age), mood=mood(a))
     seed = random.Random('still-%d-%s' % (num, age)).randint(1, 2 ** 31)
     # text only: with the SD sprite as a reference, even blurred, the model copies its crude look
     raw = os.path.join(RAW, '%03d_%s.png' % (num, age))
@@ -211,7 +216,7 @@ def paint_still(num, age):
 
 def paint_pose(num, age, pose):
     a = BY_ID[num]
-    prompt = mood(a) + POSE_PROMPT.format(desc=describe(a), age=age_words(a, age), pose=pose_words(a, pose))
+    prompt = mood(a) + POSE_PROMPT.format(desc=describe(a, age), age=age_words(a, age), pose=pose_words(a, pose))
     seed = random.Random('pose-%d-%s-%s-0' % (num, age, pose)).randint(1, 2 ** 31)
     big = Image.new('RGBA', (1024, 1024), (255, 255, 255, 255))
     big.alpha_composite(Image.open(still_path(num, age)).convert('RGBA').resize((896, 896), Image.NEAREST), (64, 64))

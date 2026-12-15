@@ -51,7 +51,7 @@ void linkMonFrom(LinkMon &out, const Combatant &c) {
 // out-of-bounds read rather than merely a strange-looking opponent.
 void linkMonTo(Combatant &out, const LinkMon &m) {
   out = Combatant();
-  out.dex = (m.dex >= 1 && m.dex <= DEX_COUNT) ? m.dex : 1;
+  out.dex = (m.dex >= 1 && m.dex <= DEX_COUNT) ? dexFix(m.dex) : 1;   // an older build may send a retired number
   out.level = m.level < 1 ? 1 : (m.level > MAX_LEVEL ? MAX_LEVEL : m.level);
   out.maxHp = m.maxHp ? m.maxHp : 1;
   out.hp = out.maxHp;
