@@ -152,7 +152,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Ambar %u/10", "Muy cansado para picar", "Hoy no quedan picadas", "Un trozo de ambar!", "Fosil! Huevo de %s", "Baya Fuerza", "Baya Guardia", "Baya Rapida", "Entrenamiento +%u", "Ya esta al maximo",
     // screen timeout and standby clock
     "Pantalla se apaga", "Reloj en espera", "Nunca", "MODO DE JUEGO", "Clasico", "Uno por dia", "Un animal nuevo cada manana",
-    "Cambia cada", "1 dia", "%d dias", "Un animal nuevo cada %d dias", "Crece a las 14:00, dias 1 y 2",
+    "Cambia cada", "1 dia", "%d dias", "Un animal nuevo cada %d dias", "Crece a las 8:00, dias 2 y 3", "Dia 1 a las 20:00, dia 2 a las 12:00",
     "Tu animal crece contigo", "Nunca cambia solo", "Llega como huevo a las 8:00",
     // the painted Terror sceneries
     "CASA EMBRUJADA", "BOSQUE MALDITO", "MUNDO DE SUENOS", "MANICOMIO", "CIRCO OSCURO", "CASTILLO", "CAMPAMENTO", "PANTANO", "ABADIA", "PUEBLO FANTASMA", "NOCHEBUENA", "CASA NAVIDENA", "FONDO POR DEFECTO", "REGIONES", "Las regiones de donde nacen los animales",
@@ -304,7 +304,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Amber %u/10", "Too tired to dig", "No digs left today", "A piece of amber!", "A fossil! %s egg next", "Power Fruit", "Guard Fruit", "Swift Fruit", "Training +%u", "Already at its best",
     // screen timeout and standby clock
     "Screen off after", "Standby clock", "Never", "GAME MODE", "Classic", "One a day", "A new animal every morning",
-    "Changes every", "1 day", "%d days", "A new animal every %d days", "Grows up at 14:00, days 1 and 2",
+    "Changes every", "1 day", "%d days", "A new animal every %d days", "Grows up at 8:00, days 2 and 3", "Day 1 at 20:00, day 2 at 12:00",
     "Your animal grows with you", "It never changes by itself", "Arrives as an egg at 8:00",
     // the painted Terror sceneries
     "HAUNTED HOUSE", "CURSED WOODS", "DREAM WORLD", "ASYLUM", "DARK CIRCUS", "CASTLE", "LAKE CAMP", "SWAMP", "RUINED ABBEY", "GHOST TOWN", "CHRISTMAS EVE", "CHRISTMAS HOME", "DEFAULT BACKGROUND", "REGIONS", "The regions animals hatch from",
@@ -455,7 +455,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Ambre %u/10", "Trop fatigue pour miner", "Plus de forage ce jour", "Un morceau d'ambre!", "Fossile! Oeuf de %s", "Fruit Force", "Fruit Garde", "Fruit Vite", "Entrainement +%u", "Deja au maximum",
     // screen timeout and standby clock
     "Ecran eteint apres", "Horloge veille", "Jamais", "MODE DE JEU", "Classique", "Un par jour", "Un nouvel animal chaque matin",
-    "Change tous les", "1 jour", "%d jours", "Un nouvel animal tous les %d jours", "Grandit a 14:00, jours 1 et 2",
+    "Change tous les", "1 jour", "%d jours", "Un nouvel animal tous les %d jours", "Grandit a 8:00, jours 2 et 3", "Jour 1 a 20:00, jour 2 a 12:00",
     "Ton animal grandit avec toi", "Il ne change jamais seul", "Arrive en oeuf a 8:00",
     // the painted Terror sceneries
     "MAISON HANTEE", "BOIS MAUDIT", "MONDE DES REVES", "ASILE", "CIRQUE NOIR", "CHATEAU", "CAMP DU LAC", "MARAIS", "ABBAYE", "VILLE FANTOME", "VEILLE DE NOEL", "MAISON DE NOEL", "FOND PAR DEFAUT", "REGIONS", "Les regions d'ou naissent les animaux",
@@ -606,7 +606,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Bernstein %u/10", "Zu muede zum Graben", "Heute keine Grabung mehr", "Ein Stueck Bernstein!", "Fossil! %s-Ei als Naechstes", "Kraftfrucht", "Wehrfrucht", "Flinkfrucht", "Training +%u", "Schon am Maximum",
     // screen timeout and standby clock
     "Bildschirm aus nach", "Standby-Uhr", "Nie", "SPIELMODUS", "Klassisch", "Eins pro Tag", "Jeden Morgen ein neues Tier",
-    "Wechsel alle", "1 Tag", "%d Tage", "Alle %d Tage ein neues Tier", "Waechst um 14:00, Tag 1 und 2",
+    "Wechsel alle", "1 Tag", "%d Tage", "Alle %d Tage ein neues Tier", "Waechst um 8:00, Tag 2 und 3", "Tag 1 um 20:00, Tag 2 um 12:00",
     "Dein Tier waechst mit dir", "Es wechselt nie von allein", "Kommt um 8:00 als Ei",
     // the painted Terror sceneries
     "SPUKHAUS", "FLUCHWALD", "TRAUMWELT", "IRRENANSTALT", "DUNKLER ZIRKUS", "SCHLOSS", "SEECAMP", "SUMPF", "ABTEI", "GEISTERSTADT", "HEILIGABEND", "WEIHNACHTSSTUBE", "STANDARD-HINTERGRUND", "REGIONEN", "Regionen, aus denen Tiere schlupfen",
@@ -757,7 +757,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Ambra %u/10", "Troppo stanco per scavare", "Niente scavi oggi", "Un pezzo d'ambra!", "Fossile! Uovo di %s", "Frutto Forza", "Frutto Guardia", "Frutto Rapido", "Allenamento +%u", "Gia al massimo",
     // screen timeout and standby clock
     "Schermo spento dopo", "Orologio standby", "Mai", "MODO DI GIOCO", "Classico", "Uno al giorno", "Un nuovo animale ogni mattina",
-    "Cambia ogni", "1 giorno", "%d giorni", "Un nuovo animale ogni %d giorni", "Cresce alle 14:00, giorni 1 e 2",
+    "Cambia ogni", "1 giorno", "%d giorni", "Un nuovo animale ogni %d giorni", "Cresce alle 8:00, giorni 2 e 3", "Giorno 1 alle 20:00, giorno 2 alle 12:00",
     "Il tuo animale cresce con te", "Non cambia mai da solo", "Arriva come uovo alle 8:00",
     // the painted Terror sceneries
     "CASA STREGATA", "BOSCO MALEDETTO", "MONDO DEI SOGNI", "MANICOMIO", "CIRCO OSCURO", "CASTELLO", "CAMPEGGIO", "PALUDE", "ABBAZIA", "CITTA FANTASMA", "VIGILIA DI NATALE", "CASA DI NATALE", "SFONDO PREDEFINITO", "REGIONI", "Le regioni da cui nascono gli animali",
@@ -908,7 +908,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Ambar %u/10", "Cansado demais para cavar", "Sem escavacoes hoje", "Um pedaco de ambar!", "Fossil! Ovo de %s", "Fruta Forca", "Fruta Guarda", "Fruta Veloz", "Treino +%u", "Ja esta no maximo",
     // screen timeout and standby clock
     "Tela apaga em", "Relogio em espera", "Nunca", "MODO DE JOGO", "Classico", "Um por dia", "Um animal novo cada manha",
-    "Muda a cada", "1 dia", "%d dias", "Um animal novo a cada %d dias", "Cresce as 14:00, dias 1 e 2",
+    "Muda a cada", "1 dia", "%d dias", "Um animal novo a cada %d dias", "Cresce as 8:00, dias 2 e 3", "Dia 1 as 20:00, dia 2 as 12:00",
     "Seu animal cresce com voce", "Nunca muda sozinho", "Chega como ovo as 8:00",
     // the painted Terror sceneries
     "CASA ASSOMBRADA", "FLORESTA MALDITA", "MUNDO DOS SONHOS", "MANICOMIO", "CIRCO SOMBRIO", "CASTELO", "ACAMPAMENTO", "PANTANO", "ABADIA", "CIDADE FANTASMA", "VESPERA DE NATAL", "CASA DE NATAL", "FUNDO PADRAO", "REGIOES", "As regioes de onde nascem os animais",
@@ -1061,7 +1061,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "琥珀 %u/10", "太累了,不能挖", "今天不能再挖了", "一块琥珀!", "化石! 下个是%s的蛋", "力量果", "守护果", "迅捷果", "训练 +%u", "已经是最强了",
     // screen timeout and standby clock
     "息屏时间", "待机时钟", "从不", "游戏模式", "经典", "每日一只", "每天早上一只新动物",
-    "更换周期", "1天", "%d天", "每%d天一只新动物", "第1天和第2天14:00长大",
+    "更换周期", "1天", "%d天", "每%d天一只新动物", "第2天和第3天8:00长大", "第1天20:00, 第2天12:00长大",
     "动物陪你一起成长", "它不会自己更换", "早上8:00以蛋的形式出现",
     // the painted Terror sceneries
     "鬼屋", "诅咒森林", "梦境", "疯人院", "暗黑马戏团", "城堡", "湖边营地", "沼泽", "废墟修道院", "鬼城", "平安夜", "圣诞小屋", "默认背景", "地区", "动物从这些地区出生",
@@ -1213,7 +1213,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "호박 %u/10", "너무 피곤해요", "오늘은 더 못 캐요", "호박 조각!", "화석! 다음 알은 %s", "힘 열매", "수호 열매", "신속 열매", "훈련 +%u", "이미 최고예요",
     // screen timeout and standby clock
     "화면 꺼짐", "대기 시계", "안 함", "게임 모드", "클래식", "하루 한 마리", "매일 아침 새 동물",
-    "교체 주기", "1일", "%d일", "%d일마다 새 동물", "1일차, 2일차 14:00 성장",
+    "교체 주기", "1일", "%d일", "%d일마다 새 동물", "2일차, 3일차 8:00 성장", "1일차 20:00, 2일차 12:00 성장",
     "동물이 함께 자라요", "저절로 바뀌지 않아요", "8:00에 알로 찾아와요",
     // the painted Terror sceneries
     "유령의 집", "저주받은 숲", "꿈의 세계", "정신병원", "어둠의 서커스", "성", "호수 캠프", "늪", "폐허 수도원", "유령 마을", "크리스마스 이브", "크리스마스 집", "기본 배경", "지역", "동물이 태어나는 지역",

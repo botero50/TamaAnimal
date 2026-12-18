@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.12.0-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.12.1-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2011%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -339,8 +339,9 @@ without them, or an older firmware, plays the synthesised calls as before.
   last 12 hours, and `python tools/battery_log.py file.txt` sums it up.
 - **One a day every 1, 2 or 3 days:** Settings, Game mode now has one row, *Changes every*: Never
   (Classic), 1 day, 2 days or 3 days (tap to step through them). With 2 or 3 days the animal stays that
-  long, grows up at 14:00 on the first day and at 14:00 on the second, levels up more slowly (so it ends
-  at the same level) and goes to the box at the 8:00 after its last day. Changing it starts a fresh
+  long and levels up more slowly (so it ends
+  at the same level). Since 1.12.1, with 2 days it grows up at 20:00 on day one and 12:00 on day two;
+  with 3 days at 8:00 on days two and three, so it stays a cub the whole day it is born. It goes to the box at the 8:00 after its last day. Changing it starts a fresh
   cycle for the one at home; it never sends it away on the spot. The choice is part of **Save my pet**.
 - **Terror, a sixth region,** and **HD memes**: see [Terror](#terror) and [Memes](#memes).
 - **10 painted sceneries** with flickering lights, lightning and mist, in the shop once the Terror pack
