@@ -15,7 +15,7 @@ volatile int g_touchX = 0, g_touchY = 0; volatile bool g_touchDown = false;
 void FakeESP::restart() { exit(0); }
 int FakeSerial::available() { return 0; }
 String FakeSerial::readStringUntil(char) { return String(""); }
-void setup(); void render(); void emuSetSpriteDir(const char *);
+void setup(); void render(); void emuSetSpriteDir(const char *); void emuSetMillis(uint32_t);
 extern Pet pet;
 extern PaintedScene gPainted;
 extern Arduino_Canvas *gfx;
@@ -37,6 +37,15 @@ static std::vector<int> look() {
   return v;
 }
 
+// the white flash of a lightning strike, with the animal and the buttons over it: open spots all in its colour
+static bool flash() {
+  static const int P[4][2] = { { 60, 340 }, { 130, 350 }, { 330, 345 }, { 233, 455 } };
+  const uint16_t c = (uint16_t)(((0xf4 >> 3) << 11) | ((0xf2 >> 2) << 5) | (0xff >> 3));
+  int n = 0;
+  for (auto &p : P) if (gfx->getFramebuffer()[p[1] * 466 + p[0]] == c) n++;
+  return n >= 3;
+}
+
 static void walk(const char *what, bool pack) {
   std::vector<std::vector<int>> seen;
   bool bought = true, drawn = true, apart = true;
@@ -47,6 +56,7 @@ static void walk(const char *what, bool pack) {
     pet.pickScenery((int8_t)s);   // the shop puts it up when bought; selecting it after must not take it down
     if (!pet.ownsScenery(s) || pet.sceneryPick != (int8_t)s) bought = false;
     render(); render();
+    for (int k = 0; k < 8 && flash(); k++) { emuSetMillis(millis() + 100); render(); }   // lightning whites out the screen for 70 ms
     if (s >= SCENERY_PAINTED && (gPainted.id != (int8_t)picOfPainted(s - SCENERY_PAINTED) || gPainted.small == pack)) drawn = false;
     seen.push_back(look());
     if (getenv("SCN_OUT")) {

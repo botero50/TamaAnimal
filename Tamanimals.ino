@@ -42,6 +42,8 @@
 #include "sdmon.h"
 extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPainted)
 #include "rtcbat.h"
+#include "charge.h"
+#include "depth.h"
 #include "wifisync.h"
 #include "weather.h"
 #include "standby.h"
@@ -61,7 +63,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.12.1"
+#define FW_VERSION "1.13.0"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -121,15 +123,36 @@ public:
   // design's first row, the bottom one from its last row. The bottom one is asked for by the lowered
   // group, which draws AFTER the lower panel is painted, so it copies the panel and not the landscape.
   void bandPrep(bool top = true, bool bottom = true) {
+    if (keepBands) return;   // the stretched backdrop is in them: a menu drawn over it must not turn it into a mirror
     if (top && !topPrep) {
-      for (int y = 0; y < BAND; y++) memcpy(base + (size_t)y * WIDTH, base + (size_t)BAND * WIDTH, (size_t)WIDTH * 2);
+      for (int y = 0; y < BAND; y++) memcpy(base + (size_t)y * WIDTH, base + (size_t)(2 * BAND - 1 - y) * WIDTH, (size_t)WIDTH * 2);   // a mirror of the rows next to it: a picture carries on, a flat page stays flat
       topPrep = true;
     }
     if (bottom && !botPrep) {
-      for (int y = 0; y < BAND; y++) memcpy(base + (size_t)(BAND + LCD_HEIGHT + y) * WIDTH, base + (size_t)(BAND + LCD_HEIGHT - 1) * WIDTH, (size_t)WIDTH * 2);
+      for (int y = 0; y < BAND; y++) memcpy(base + (size_t)(BAND + LCD_HEIGHT + y) * WIDTH, base + (size_t)(BAND + LCD_HEIGHT - 1 - y) * WIDTH, (size_t)WIDTH * 2);
       botPrep = true;
     }
   }
+  // The glass is 502 rows and the pictures 466: spread the design rows over all of them (a 7% stretch nobody
+  // sees in a landscape) so the backdrop reaches both edges with no seam. Call it right after the backdrop
+  // is drawn and before anything on top: the bands then hold the backdrop and are not rebuilt.
+  void stretchToGlass() {
+    if (!base) return;
+    viewEnd();
+    const int G = PANEL_H, H = LCD_HEIGHT;
+    for (int g = G - 1; g >= G / 2; g--) {         // lower half: sources are above, so go bottom-up
+      const int s = BAND + (int)((int32_t)g * H / G);
+      if (s != g) memmove(base + (size_t)g * WIDTH, base + (size_t)s * WIDTH, (size_t)WIDTH * 2);
+    }
+    for (int g = 0; g < G / 2; g++) {              // upper half: sources are below, so go top-down
+      const int s = BAND + (int)((int32_t)g * H / G);
+      if (s != g) memmove(base + (size_t)g * WIDTH, base + (size_t)s * WIDTH, (size_t)WIDTH * 2);
+    }
+    topPrep = botPrep = true;
+    keepBands = true;
+  }
+  // Any screen that repaints everything puts the bands back to the plain rule.
+  void fillScreen(uint16_t color) { keepBands = false; Arduino_Canvas::fillScreen(color); }
   void flush(bool force_flush = false) override {
     if (!_output || !base) return;
     viewEnd();
@@ -148,11 +171,16 @@ private:
   CjkState cjk;
 #ifdef TP_BOARD_206
   uint16_t *glass = nullptr, *base = nullptr;
-  bool bandOn = false, topPrep = false, botPrep = false;
+  bool bandOn = false, topPrep = false, botPrep = false, keepBands = false;
 #endif
 };
 #endif
 TpCanvas *gfx = nullptr;
+#ifdef TP_WATCH_LAYOUT
+static inline void backdropToGlass() { gfx->stretchToGlass(); }
+#else
+static inline void backdropToGlass() {}
+#endif
 #ifdef TP_WATCH_LAYOUT
 // Draws what is in scope dy rows higher/lower than the design coordinates (see shiftView).
 struct WView {
@@ -187,10 +215,18 @@ struct {
   uint32_t t0 = 0;      // start of the animation in progress
   uint32_t until = 0;   // end of the current state
   float x = 233, targetX = 233;
+  float y = 0, ty = 0;   // rows off the ground line (+ nearer the viewer), see PET_DEPTH
+  bool faceR = true;     // the way it last walked, for a walk that is mostly in depth
 } beh;
 #define PET_GROUND 304  // the pet's ground line
 #define PET_ZOOM 120    // main-screen creature zoom, percent (on top of the integer base scale)
 #define PET_MAX_PX 205  // ...capped to this drawn height so it stays below the name
+// The creature also wanders in depth (depth.h): a little higher and smaller when further away
+static inline int petGround() { return PET_GROUND + (int)beh.y; }
+// Lights off darkens these rows with the animal in them: down to the nearest it can stand, above the buttons
+#define LIGHTS_TOP 104
+#define LIGHTS_BOT (PET_GROUND + PET_DEPTH_NEAR + 8)
+static inline int petZoom() { return depthZoom(PET_ZOOM, (int)beh.y); }
 SprtMon gallerySprt;  // large sprite for the gallery detail view (SPRT/TPK2, legal)
 
 // field guide gallery
@@ -283,7 +319,12 @@ char partyBannerName[14] = "";
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_PAGES };
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT,
+#if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
+       SET_CHARGE,    // watch: the charge current (its 400 mAh battery); the ball keeps the chip's own value
+#endif
+       SET_PAGES };
+uint8_t gChargeSet = 0;        // charge current in hundreds of mA the owner picked, 0 = never touched (saved under "chg")
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
@@ -835,7 +876,7 @@ struct Btn {
 // can draw it (0 apple, 1 blueberry, 2 pear, 3 candy). Not saved.
 static uint8_t eatItem = 0;
 
-#define BTN_COUNT 5
+#define BTN_COUNT 6
 // Referred to by NAME, never by literal index. Removing the ball icon shifted
 // every index by one and drawButtons() still had `i != 2` meaning LIGHT -- which
 // silently made the BATH button the one that wakes the pet.
@@ -844,17 +885,20 @@ static uint8_t eatItem = 0;
 #define BTN_BATH  2
 #define BTN_TRAIN 3
 #define BTN_MAP   4   // phase 28: the map left its floating spot on the right for the row
-// Five on the panel's curve (y = 406 - dx^2/729), 58 px apart: 52 px buttons fit
-// the round screen where five 60 px ones would clip at the ends.
+#define BTN_PLAY  5   // joy: the games list on its Fun page. It is last in the table only so older indices stay put; it sits 4th on screen
+// Six round buttons 55 px apart on a shallow curve, each ringed by a gauge. There is no panel behind them any
+// more: the scenery runs to the bottom edge. The ring of the outer ones still lies inside the round panel
+// (centre distance 198 + ring 27 < 229). Left to right: food, light, bath, joy, train, map.
 Btn buttons[BTN_COUNT] = {
-  { 117, 388, SPR_ICON_FOOD },   // eat
-  { 175, 401, SPR_ICON_LIGHT },  // light
-  { 233, 406, SPR_ICON_CLEAN },  // bath
-  { 291, 401, SPR_ICON_TRAIN },  // train
-  { 349, 388, SPR_PLACE_MAP },   // the map: places to go
+  { 96, 376, SPR_ICON_FOOD },     // eat
+  { 151, 396, SPR_ICON_LIGHT },   // light
+  { 206, 410, SPR_ICON_CLEAN },   // bath
+  { 316, 396, SPR_ICON_TRAIN },   // train
+  { 371, 376, SPR_PLACE_MAP },    // the map: places to go
+  { 261, 410, SPR_ICON_PLAY },    // joy
 };
-#define BTN_HALF 26  // 52x52 button
-#define BTN_HIT 30   // touch radius: about half the spacing, so neighbours never share a tap
+#define BTN_HALF 22  // the round tile is 20 px in radius; the gauge ring sits just outside it
+#define BTN_HIT 27   // touch radius: half the spacing, so neighbours never share a tap
 
 // egg cracks ('k' pixels over the sprite)
 static const uint8_t CRACK1[][2] = { {15,8},{16,9},{15,10} };
@@ -1110,6 +1154,7 @@ void setup() {
     gScreenOffSaver = bp.getUChar("sos", 1) ? 1 : 0;
     gScreenTimeout = bp.getUChar("sto", gScreenTimeout); if (gScreenTimeout >= STO_COUNT) gScreenTimeout = 0;
     gStandbyClock = bp.getUChar("sbc", gStandbyClock) ? 1 : 0;
+    gChargeSet = bp.getUChar("chg", 0); if (gChargeSet > CHARGE_MAX_MA / CHARGE_STEP_MA) gChargeSet = 0;
     { char dn[24] = "", dm[64] = ""; bp.getString("ddn", dn, sizeof(dn)); bp.getString("ddm", dm, sizeof(dm)); dedSet(dn, dm); }
     gSaverMode = bp.getUChar("bsm", BSM_AUTO); if (gSaverMode > BSM_ALWAYS) gSaverMode = BSM_AUTO;
     bp.end();
@@ -1143,6 +1188,9 @@ void setup() {
   // real clock: apply the time it was switched off
   rtcBegin();
   batBegin();
+#if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
+  if (chargeSavedToMa(gChargeSet)) batSetChargeMa(chargeSavedToMa(gChargeSet));   // only when the owner chose one
+#endif
   pwrSetup();
   imuBegin();
   const uint32_t rtcNow = rtcEpoch();
@@ -1176,6 +1224,7 @@ void ensureMon() {
   mon.unload();
   sprt.unload();
   beh.x = beh.targetX = 233;
+  beh.y = beh.ty = 0;
   beh.mode = 0;
   beh.until = 0;
   if (pet.speciesId >= 1 && pet.speciesId <= DEX_COUNT) {
@@ -1942,6 +1991,7 @@ void handleSerial() {
                   ESP.getMinFreeHeap(), sdReady, sprt.loaded || mon.loaded);
     // PSRAM is where the sprites and the framebuffer live, so a memory problem
     // shows up here long before it shows up in the heap figure above.
+    Serial.printf("charge=%dmA set=%u\n", batChargeMa(), (unsigned)gChargeSet);
     Serial.printf("psram=%u screen=%s btlspr=%d/%d\n", (unsigned)ESP.getFreePsram(),
                   SCREEN_NAME[uiCurrentScreen() % SCR_COUNT],
                   btlSprt[0].loaded ? 1 : 0, btlSprt[1].loaded ? 1 : 0);
@@ -2012,7 +2062,7 @@ void handleSerial() {
 // ---------- touch input ----------
 
 bool inPetZone(int16_t x, int16_t y) {
-  return x > 110 && x < 356 && y > 95 && y < 310;
+  return x > (int)beh.x - PET_ZONE_HALF && x < (int)beh.x + PET_ZONE_HALF && y > 95 && y < PET_ZONE_BOTTOM;   // it follows the creature
 }
 
 // the touch resolves on finger LIFT to tell a tap from a swipe
@@ -2321,6 +2371,9 @@ int uiSleepButton(int *cx, int *cy) {
   if (cy) *cy = buttons[BTN_LIGHT].cy;
   return BTN_LIGHT;
 }
+
+int uiButtonCount() { return BTN_COUNT; }
+int uiButtonHit() { return BTN_HIT; }   // the touch radius, so a test can prove neighbours never share a tap
 
 void uiButtonAt(int i, int *cx, int *cy, int *half) {
   if (i < 0 || i >= BTN_COUNT) return;
@@ -2950,6 +3003,7 @@ void onTap(int16_t x, int16_t y) {
       else if (i == BTN_LIGHT) { if (pet.sleeping) pet.toggleLight(); else sleepOpen = true; }
       else if (i == BTN_BATH) bathOpen = true;
       else if (i == BTN_MAP) mapOpen = true;
+      else if (i == BTN_PLAY) { if (!fpBlockedBySick()) fpMenuCat = 5; }   // the Fun games list (FP_CAT_FUN + 1, defined further down)
       else if (!fpBlockedBySick()) trainOpen = true;
       return;
     }
@@ -2968,11 +3022,12 @@ void onTap(int16_t x, int16_t y) {
     if (!pet.sleeping) {
       // the creature answers a pet now and then; every tap would be a racket
       static uint32_t lastCryAt = 0;
-      // A silent animal (or one without a call) answers with the heart chime instead
+      // One sound per PET_CRY_GAP_MS: its voice, or the heart chime for one without a voice. Inside the gap the
+      // hearts on screen say it, so stroking it again and again is not a chime on every tap.
       if (!lastCryAt || millis() - lastCryAt > PET_CRY_GAP_MS) {
         lastCryAt = millis() ? millis() : 1;
         if (!audioCry(pet.speciesId)) sfxPlay(SFX_HEART);
-      } else sfxPlay(SFX_HEART);
+      }
     }
   }
 }
@@ -2980,6 +3035,25 @@ void onTap(int16_t x, int16_t y) {
 // ---------- render ----------
 
 bool gNight = false;  // real night, by the RTC hour: set by render(). Sleeping does NOT make it night.
+
+// Behind a menu: dark stripes over the whole glass, which on the watch is taller than the 466 design rows
+static void dimScreen() {
+  const uint16_t c = gNight ? 0x0000 : 0x2104;
+#ifdef TP_WATCH_LAYOUT
+  WView v(-18);
+  const int rows = 466 + 36;
+#else
+  const int rows = 466;
+#endif
+  for (int y = 0; y < rows; y += 2) gfx->drawFastHLine(0, y, 466, c);
+}
+// A line of text on its own plate, readable over any picture
+static void textPlate(int y, const char *txt, uint16_t color) {
+  const int w = uiTextWidth(UIF_SMALL, txt) + 32;
+  gfx->fillRoundRect(CX - w / 2, y - 22, w, 32, 16, UI_WHITE);
+  gfx->drawRoundRect(CX - w / 2, y - 22, w, 32, 16, UI_INK);
+  uiText(UIF_SMALL, CX, y, txt, color, 1);
+}
 
 // The species accent is picked to read on the dark night sky; on the pale
 // morning / afternoon / sunset skies a yellow or light-blue name all but vanishes.
@@ -4502,6 +4576,37 @@ static void drawXmas(bool home, uint32_t now) {
 // Draws painted scenery k; false if its picture is not on the card (the caller falls back).
 static const uint16_t HABITAT_FX[HABITAT_COUNT] = HABITAT_FX_TABLE;
 
+// The drawn biome as a painted picture (/animals/bio<N>.bin), dimmed at night by the loader. False when the card does
+// not have it: the caller draws the scenery as before.
+static bool drawBiomePicture(uint8_t biome, uint32_t now) {
+  if (biome >= BIOME_COUNT || !gPainted.load((uint8_t)(PIC_BIO_FIRST + biome), gNight)) return false;
+  static uint8_t darkB = 0xFF; static bool darkNight = false, dark = false;
+  if (darkB != biome || darkNight != gNight) {   // a dark place reads in the night ink
+    uint32_t sum = 0, n = 0;
+    for (int y = 20; y < 110 && y < gPainted.h; y += 3)
+      for (int x = 100; x < gPainted.w - 100; x += 5, n++) {
+        const uint16_t c = gPainted.px[(size_t)y * gPainted.w + x];
+        sum += ((c >> 11) << 3) * 3 + (((c >> 5) & 63) << 2) * 6 + ((c & 31) << 3);
+      }
+    dark = n && sum / n < 1150;
+    darkB = biome; darkNight = gNight;
+  }
+  gDarkBg = dark;
+  hfxPicture(gPainted.px, gPainted.w, gPainted.h, 0, now);
+  // alive like every other picture: what moves over it depends on the place (habfx.h)
+  static const uint16_t BIO_FX[BIOME_COUNT] = {
+    HFX_SWAY | HFX_PETALS | HFX_BIRDS,        // meadow
+    HFX_GLINT | HFX_SAND | HFX_BIRDS,         // beach
+    HFX_SWAY | HFX_LEAVES | HFX_FIREFLIES,    // forest
+    HFX_EMBERS | HFX_DUST,                    // volcano
+    HFX_SWAY | HFX_BIRDS | HFX_DUST,          // mountain
+    HFX_SNOW | HFX_GLINT,                     // snow
+    HFX_FIREFLIES | HFX_DUST };               // graveyard
+  const uint16_t fx = powerFxAllowed(gPowerLevel) ? BIO_FX[biome] : 0;   // still when the battery is low
+  if (fx) hfxParticles(gPainted.px, gPainted.w, gPainted.h, fx, now);
+  return true;
+}
+
 static bool drawPainted(uint8_t k, uint32_t now) {
   if (picIsHabitat(k)) {                          // a creature's own habitat: a daylight picture, dimmed at night
     if (k >= HABITAT_FIRST + HABITAT_COUNT || !gPainted.load(k, gNight)) return false;
@@ -4741,6 +4846,25 @@ void drawSkyWeather(uint32_t now) {
   }
 }
 
+// The drawn sceneries put their detail between the horizon and row 312, where the lower panel used to start. With the
+// panel gone the ground runs on to the bottom edge: carry on the nearest strip of it (grass, rocks, snow) row after
+// row, each copy slid sideways so the repeat does not show. The wind in the grass is in the strip, so it moves too.
+static void extendGround() {
+  uint16_t *fb = gfx->getFramebuffer();
+  if (!fb) return;
+  const int SRC = 272, ROWS = 40, FROM = 312;
+  static const int16_t SHIFT[4] = { 0, 131, 287, 59 };
+  for (int y = FROM, c = 0; y < 466; c++) {
+    const int sh = SHIFT[c & 3];
+    for (int j = 0; j < ROWS && y < 466; j++, y++) {
+      const uint16_t *s = fb + (size_t)(SRC + j) * 466;
+      uint16_t *d = fb + (size_t)y * 466;
+      memcpy(d, s + sh, (size_t)(466 - sh) * 2);
+      if (sh) memcpy(d + (466 - sh), s, (size_t)sh * 2);
+    }
+  }
+}
+
 void drawScene(uint8_t biome, uint32_t now, bool night) {
   int h = sceneHour();
   uint16_t top, bot;
@@ -4814,6 +4938,7 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   }
   if (biome == BIOME_BEACH) {  // beach: draws its own sea, sand and tide
     drawBeach(now, night, h, top, bot, soil);
+    extendGround();
     return;
   }
 
@@ -4838,6 +4963,7 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   } else if (biome == BIOME_MEADOW) {  // meadow
     drawMeadow(now, night, h, top, bot, soil);
   }
+  extendGround();
 }
 
 // first game: pick a starter among animal / animal / animal
@@ -5108,10 +5234,31 @@ void render() {
            drawPainted(picOfPainted((uint8_t)(pet.sceneryPick - SCENERY_PAINTED)), millis())) {}   // its own weather: storm, mist
   else if (pet.sceneryPick < 0 && !pet.ceremony && ownPlaceShown() &&
            drawPainted(HABITAT_OF[pet.speciesId], millis())) {}   // the Default background: where it lives
+  else if (pet.sceneryPick < SCENERY_PAINTED && gBiomeOverride < 0 && drawBiomePicture(sceneBiome(), millis()))
+    drawSkyWeather(millis());                                              // the landscape, painted
   else {
     if (pet.sceneryPick < SCENERY_PAINTED && gPainted.px) gPainted.unload();   // 434 KB of PSRAM back
     drawScene(pet.sceneryPick >= SCENERY_PAINTED ? BIOME_GRAVEYARD : sceneBiome(), millis(), gNight);   // not on the card yet: the graveyard
     drawSkyWeather(millis());
+  }
+
+  backdropToGlass();   // watch: the backdrop covers the whole glass, not just the 466 design rows
+  // Lights off: drawLightsOff() darkens only the rows the animal can be in, but the backdrop now runs above and below them (and, on the
+  // watch, into both bands). Darken those parts here, before anything is drawn on them, so the sky and the ground
+  // go dark with the rest and the header and the buttons stay bright.
+  if (pet.sleeping && !pet.lightOn && !pet.isEgg() && !pet.ceremony) {
+    if (uint16_t *fb = gfx->getFramebuffer()) {
+#ifdef TP_WATCH_LAYOUT
+      const int top = -18, bot = 466 + 18;
+#else
+      const int top = 0, bot = 466;
+#endif
+      for (int y = top; y < bot; y++) {
+        if (y >= LIGHTS_TOP && y < LIGHTS_BOT) continue;
+        uint16_t *row = fb + (ptrdiff_t)y * 466;
+        for (int x = 0; x < 466; x++) row[x] = ((row[x] >> 1) & 0x7BEF) | 0x0004;
+      }
+    }
   }
 
   if (pet.ceremony) {
@@ -5135,14 +5282,11 @@ void render() {
       for (auto &c : CRACK2) gfx->fillRect(x + c[0] * s, y + c[1] * s, s, s, INK_K);
     if (pet.eggRarity() >= R_RARO) {
       const char *rar = (pet.eggRarity() == R_LEGENDARIO) ? T(S_EGG_LEGEND) : T(S_EGG_RARE);
-      uiText(UIF_SMALL, CX, 316 + 14, rar,
-             pet.eggRarity() == R_LEGENDARIO ? UI_BAR_WARN : 0x4C98, 1);
+      textPlate(330, rar, pet.eggRarity() == R_LEGENDARIO ? UI_BAR_WARN : 0x4C98);
     }
     char reg[24];
     snprintf(reg, sizeof(reg), T(S_GUIDE_FMT), pet.registeredCount(), DEX_LIVE);
-    gDarkBg = false;   // the lower panel, as below
-    gfx->fillRect(0, 312, 466, 154, gNight ? UI_BG_NIGHT : UI_BG_DAY);
-    uiText(UIF_SMALL, CX, 344 + 14, reg, inkColor(), 1);
+    textPlate(372, reg, UI_INK);
 
     // Which generation this egg comes from. It lives HERE rather than in the
     // settings screen because this is the only moment it does anything: the
@@ -5151,7 +5295,7 @@ void render() {
     if (pet.eggBred) {
       nurFace(pet.nursery.eggA, CX - 150, PET_CY + 20, 1, false);
       nurFace(pet.nursery.eggB, CX + 150, PET_CY + 20, 1, false);
-      uiTextFit(UIF_SMALL, CX, 404, T(S_EGG_BRED), inkColor(), 1, 260);
+      textPlate(412, T(S_EGG_BRED), UI_INK);
     } else drawEggRegion();
   } else {
     const DexEntry &d = DEX_TBL[pet.speciesId];
@@ -5177,13 +5321,8 @@ void render() {
 #ifdef TP_WATCH_LAYOUT
     if (!pet.ceremony && !confirmUntil && !pet.awaitingStarter()) drawGymDial(inkColor());   // over the scenery, which hid it
 #endif
-    // lower panel: clean base for bars and buttons over the landscape. It is the day/night panel
-    // colour whatever the scenery, so its labels go back to the ink for it.
-    gDarkBg = false;
-    gfx->fillRect(0, 312, 466, 154, gNight ? UI_BG_NIGHT : UI_BG_DAY);
     {
-      WView v(WBOT_DY);   // the watch: bars, buttons and arrow sit lower, in the bottom band
-      drawBars();
+      WView v(WBOT_DY);   // the watch: buttons and arrow sit lower, in the bottom band
       drawButtons();
       drawUpHint();
     }
@@ -5935,6 +6074,10 @@ void renderClock() {
     renderModePage();
   } else if (settingsPage == SET_REGIONS) {
     renderRegionsPage();
+#if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
+  } else if (settingsPage == SET_CHARGE) {
+    renderChargePage();
+#endif
   } else {
     settingsTitle(T(S_ABOUT));
     drawLogo(196);
@@ -5998,6 +6141,7 @@ void saveScreenOffSaver() {
   bp.putUChar("bsm", gSaverMode);
   bp.putUChar("sto", gScreenTimeout);
   bp.putUChar("sbc", gStandbyClock);
+  bp.putUChar("chg", gChargeSet);
   bp.end();
 }
 
@@ -6099,6 +6243,10 @@ void clockTap(int16_t x, int16_t y) {
     modePageTap(x, y);
   } else if (settingsPage == SET_REGIONS) {
     regionsPageTap(x, y);
+#if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
+  } else if (settingsPage == SET_CHARGE) {
+    chargePageTap(x, y);
+#endif
   } else if (settingsPage == SET_ABOUT) {
     if (y >= 290 && y <= 326 && x >= CX - 130 && x <= CX + 130) { wifiSetNySnow(!weatherNySnow()); sfxPlay(SFX_TAP); }
   }
@@ -8742,8 +8890,7 @@ static void menuRowLabel(int i, char *out, size_t n) {
 void drawMenu() {
   // dim the game behind the panel so the overlay reads as modal, and so it is
   // obvious that tapping the darkened area is a way out
-  for (int y = 0; y < 466; y += 2)
-    gfx->drawFastHLine(0, y, 466, gNight ? 0x0000 : 0x2104);
+  dimScreen();
 
   gfx->fillRoundRect(MENU_X, MENU_Y, MENU_W, MENU_H, 18, UI_WHITE);
   gfx->drawRoundRect(MENU_X, MENU_Y, MENU_W, MENU_H, 18, UI_INK);
@@ -9669,7 +9816,7 @@ void drawPet() {
 static void bathSpawn(int i, uint32_t now, bool low) {
   int cx = (int)beh.x;
   bubbles[i].x = cx - 70 + random(140);
-  bubbles[i].y = PET_GROUND - (low ? random(40) : random(150));
+  bubbles[i].y = petGround() - (low ? random(40) : random(150));
   bubbles[i].r = 8 + random(16);
   bubbles[i].ph = random(64);
   bubbles[i].born = now;
@@ -9768,7 +9915,7 @@ void drawBath() {
     bool flowing = left > 500;                                         // the water stops at the end
     for (int k = 0; k < 9; k++) {
       int x = hx - 28 + k * 7;
-      int y0 = hy + 12, y1 = PET_GROUND - 6;
+      int y0 = hy + 12, y1 = petGround() - 6;
       if (!flowing) y0 += (int)((500 - left) / 500.0f * (y1 - y0));   // the last of it falls away
       int sway = (int)(sinf(now * 0.01f + k) * 2);
       for (int y = y0 + (int)((now / 4 + k * 13) % 18); y < y1; y += 18)
@@ -9776,8 +9923,8 @@ void drawBath() {
     }
     if (flowing) for (int k = 0; k < 6; k++) {                         // splashes at its feet
       int sx = CX - 50 + k * 20, ph = (int)((now / 90 + k * 3) % 6);
-      gfx->drawLine(sx, PET_GROUND - 2, sx - 3 - ph, PET_GROUND - 6 - ph, drop);
-      gfx->drawLine(sx, PET_GROUND - 2, sx + 3 + ph, PET_GROUND - 6 - ph, drop);
+      gfx->drawLine(sx, petGround() - 2, sx - 3 - ph, petGround() - 6 - ph, drop);
+      gfx->drawLine(sx, petGround() - 2, sx + 3 + ph, petGround() - 6 - ph, drop);
     }
     for (int k = 0; k < 3; k++)                                        // a little steam
       gfx->fillCircle(CX - 60 + k * 60 + (int)(sinf(now * 0.002f + k) * 8), 150 - (int)((now / 40 + k * 30) % 50), 8, lerp565(water, UI_WHITE, 6, 8));
@@ -9919,7 +10066,8 @@ void behNext() {
   }
   if (r < 35 && (sprt.has(SPRT_WALKL) || sprt.has(SPRT_WALKR))) {
     beh.mode = 1;  // walk
-    beh.targetX = 180 + random(106);   // narrower: the creature is wider now
+    beh.targetX = walkPickX(random(PET_X_MAX - PET_X_MIN + 1));   // anywhere along the ground
+    beh.ty = depthPick(random(PET_DEPTH_FAR + PET_DEPTH_NEAR + 1));   // and somewhere in the depth of it
     beh.until = now + 15000;
   } else if (r < 60) {
     // random gesture among the available ones
@@ -9979,13 +10127,14 @@ void drawPetSPRT() {
     if (hatAdjust) { beh.mode = 0; beh.until = now + 1000; }   // hold still for the hat
     if (timeUp(now, beh.until)) behNext();
     if (beh.mode == 1) {
-      float d = beh.targetX - beh.x;
-      if (fabsf(d) < 4) {
+      const float d = beh.targetX - beh.x, dy = beh.ty - beh.y;
+      if (fabsf(d) < 4 && fabsf(dy) < 3) {
         behNext();
         act = SPRT_IDLE;
       } else {
-        beh.x += (d > 0 ? 3.0f : -3.0f);
-        act = (d > 0) ? SPRT_WALKR : SPRT_WALKL;
+        if (fabsf(d) >= 4) { beh.x += (d > 0 ? 3.0f : -3.0f); beh.faceR = d > 0; }
+        beh.y = depthStep(beh.y, beh.ty);   // closes in at the same time
+        act = beh.faceR ? SPRT_WALKR : SPRT_WALKL;
       }
     } else {
       act = (beh.mode == 2) ? beh.act : SPRT_IDLE;
@@ -9995,8 +10144,8 @@ void drawPetSPRT() {
   }
 
   drawAccBack();                       // a cape or wings go behind it (placed by the last frame)
-  drawSprtActZ(sprt, act, (int)beh.x, PET_GROUND, now - beh.t0, loop || act == SPRT_IDLE, false, 5,
-              PET_ZOOM, PET_MAX_PX);
+  drawSprtActZ(sprt, act, (int)beh.x, petGround(), now - beh.t0, loop || act == SPRT_IDLE, false, 5,
+              petZoom(), PET_MAX_PX);
   drawHat(act);
   drawAccFront();
 
@@ -10138,41 +10287,45 @@ void drawSweep() {
   }
 }
 
-void drawBars() {
-  drawBar(78, 318, T(S_BAR_FOOD), pet.fullness);
-  drawBar(244, 318, T(S_BAR_JOY), pet.joy);
-  drawBar(78, 340, T(S_BAR_ENE), pet.energy);       // 22 px under the top row, clear of the buttons
-  drawBar(244, 340, T(S_BAR_HYG), pet.hygiene);
+// A gauge ring round a button: a dark well with the level lit in the bar colours, filling clockwise from the
+// top. Dots, not an arc routine, so the cost stays a few hundred small circles a frame.
+static void drawGauge(int cx, int cy, uint8_t val) {
+  const int N = 60, R = 24;
+  static float C[N], S[N];
+  static bool ready = false;
+  if (!ready) { for (int k = 0; k < N; k++) { const float a = k * 6.2831853f / N - 1.5707963f; C[k] = cosf(a); S[k] = sinf(a); } ready = true; }
+  const uint16_t well = C565(34, 38, 58);
+  const uint16_t fill = (val >= 50) ? UI_BAR_OK_PALE : (val >= 25) ? UI_BAR_WARN : UI_BAR_BAD;
+  const int lit = (val * N + 50) / 100;
+  for (int k = 0; k < N; k++) gfx->fillCircle(cx + (int)lroundf(R * C[k]), cy + (int)lroundf(R * S[k]), 3, well);
+  for (int k = 0; k < lit; k++) gfx->fillCircle(cx + (int)lroundf(R * C[k]), cy + (int)lroundf(R * S[k]), 2, fill);
 }
 
-void drawBar(int x, int y, const char *label, uint8_t val) {
-  uiTextFit(UIF_TINY, x, y + 12, label, inkColor(), 0, 46);
-  int bx = x + 48, bw = 100, bh = 15;  // +48: leaves room for 4-letter labels (EN)
-  uint16_t fill = (val >= 50) ? UI_BAR_OK_PALE : (val >= 25) ? UI_BAR_WARN : UI_BAR_BAD;
-  gfx->fillRoundRect(bx, y, bw, bh, 4, UI_TRACK_TEXT);
-  int fw = (bw - 4) * val / 100;
-  if (fw > 0) gfx->fillRoundRect(bx + 2, y + 2, fw, bh - 4, 3, fill);
+// The stat a button's ring shows, or -1 for none (train and the map have no ring).
+static int buttonGauge(int i) {
+  return i == BTN_FOOD ? pet.fullness : i == BTN_LIGHT ? pet.energy : i == BTN_BATH ? pet.hygiene : i == BTN_PLAY ? pet.joy : -1;
 }
 
 void drawButtons() {
-  // Soft pastel tile per icon (indexed by BTN_*), a darker ring of the same hue
-  // and a drop shadow, so the row reads as raised buttons.
+  // Soft pastel disc per icon (indexed by BTN_*), a darker ring of the same hue and a drop shadow, so the
+  // row reads as raised buttons; the gauge ring round it shows the matching stat.
   const uint16_t tint[BTN_COUNT]   = { C565(255, 230, 224), C565(255, 244, 204),
-                                       C565(220, 238, 255), C565(226, 232, 248), C565(222, 244, 222) };
+                                       C565(220, 238, 255), C565(226, 232, 248), C565(222, 244, 222), C565(255, 226, 240) };
   const uint16_t accent[BTN_COUNT] = { C565(232, 110, 96), C565(232, 180, 60),
-                                       C565(90, 160, 220), C565(110, 128, 190), C565(90, 170, 100) };
+                                       C565(90, 160, 220), C565(110, 128, 190), C565(90, 170, 100), C565(226, 100, 150) };
   for (int i = 0; i < BTN_COUNT; i++) {
     bool off = uiButtonDisabled(i);   // asleep only LIGHT works
-    int bx = buttons[i].cx - BTN_HALF, by = buttons[i].cy - BTN_HALF;
-    int bs = 2 * BTN_HALF;
+    const int cx = buttons[i].cx, cy = buttons[i].cy;
+    const int g = buttonGauge(i);
+    if (g >= 0) drawGauge(cx, cy, (uint8_t)g);
     if (!pet.sleeping) {
-      gfx->fillRoundRect(bx + 1, by + 4, bs, bs, 14, gNight ? C565(8, 10, 20) : C565(150, 144, 128));
-      gfx->fillRoundRect(bx, by, bs, bs, 14, tint[i]);
-      gfx->fillRoundRect(bx + 4, by + 3, bs - 8, bs / 2 - 4, 10, UI_WHITE);   // gloss
-      gfx->drawRoundRect(bx + 1, by + 1, bs - 2, bs - 2, 13, accent[i]);
+      gfx->fillCircle(cx + 1, cy + 3, 20, gNight ? C565(8, 10, 20) : C565(150, 144, 128));
+      gfx->fillCircle(cx, cy, 20, tint[i]);
+      gfx->fillCircle(cx - 5, cy - 9, 6, UI_WHITE);   // gloss
+      gfx->drawCircle(cx, cy, 19, accent[i]);
     }
-    gfx->drawRoundRect(bx, by, bs, bs, 14, inkColor());
-    if (!off) drawMap(buttons[i].icon, 16, buttons[i].cx - 24, buttons[i].cy - 24, 3, false);   // 48 px in a 52 px tile
+    gfx->drawCircle(cx, cy, 20, inkColor());
+    if (!off) drawMap(buttons[i].icon, 16, cx - 16, cy - 16, 2, false);   // 32 px in a 40 px disc
   }
 }
 
@@ -10190,9 +10343,9 @@ const char *eggMsg() {
 void petHeadAnchor(uint8_t actId, int &hx, int &hy) {
   if (!sprt.loaded) { hx = CX + 30; hy = PET_CY - 40; return; }
   const SprtAct &a = sprt.has(actId) ? sprt.acts[actId] : sprt.acts[SPRT_IDLE];
-  uint32_t sc = sprtScale100(sprt, a, 5, PET_ZOOM, PET_MAX_PX);   // exactly as drawPetSPRT draws it
+  uint32_t sc = sprtScale100(sprt, a, 5, petZoom(), PET_MAX_PX);   // exactly as drawPetSPRT draws it
   hx = (int)beh.x;
-  hy = PET_GROUND - (int)((a.base ? a.base : a.h) * sc / 100) + 6;
+  hy = petGround() - (int)((a.base ? a.base : a.h) * sc / 100) + 6;
 }
 
 // Snoring: Zs drift up and to the right from the creature's head, growing as
@@ -10312,7 +10465,7 @@ void drawEatFood() {
   }
   if (bites >= EAT_BITES) return;   // the last bite finished it
   int cx = sprt.loaded ? (int)beh.x : CX;
-  const int S = 4, x0 = cx - 8 * S, y0 = PET_GROUND - 88 + jolt;
+  const int S = 4, x0 = cx - 8 * S, y0 = petGround() - 88 + jolt;
   for (int r = 0; r < 16; r++)
     for (int c = 0; c < 16; c++) {
       char ch = ic[r][c];
@@ -10542,7 +10695,7 @@ void drawSickGerm() {
 void drawMoodFX() {
   if (pet.isEgg() || pet.sleeping || pet.atWork() || pet.evolving() || pet.eating() || bathUntil) return;
   uint32_t t = millis();
-  int px = (int)beh.x, top = PET_GROUND - 150;
+  int px = (int)beh.x, top = petGround() - 150;
   switch (pet.look()) {
     case LOOK_DIRTY: {
       for (int i = 0; i < 3; i++) {                     // wavy whiffs drifting up
@@ -11473,8 +11626,7 @@ int topBarHit(int16_t x, int16_t y) {
 }
 
 static void drawPanelBase() {
-  for (int y = 0; y < 466; y += 2)
-    gfx->drawFastHLine(0, y, 466, gNight ? 0x0000 : 0x2104);
+  dimScreen();
   gfx->fillRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 18, UI_WHITE);
   gfx->drawRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 18, UI_INK);
 }
@@ -13183,7 +13335,7 @@ void drawLightsOff() {
   // halve every pixel of the scene (each 565 channel at once) and tint it blue
   uint16_t *fb = gfx->getFramebuffer();
   if (!fb) return;
-  for (int y = 104; y < 312; y++) {
+  for (int y = LIGHTS_TOP; y < LIGHTS_BOT; y++) {
     uint16_t *row = fb + y * 466;
     for (int x = 0; x < 466; x++) row[x] = ((row[x] >> 1) & 0x7BEF) | 0x0004;
   }
@@ -13213,7 +13365,7 @@ void drawShine() {
   for (int k = 0; k < 6; k++) {
     if (((now / 180) + k) % 3 == 0) continue;  // twinkle
     int sx = (int)beh.x + (int)(cosf(k * 1.05f + now * 0.0015f) * 70);
-    int sy = PET_GROUND - 90 + (int)(sinf(k * 1.05f + now * 0.0015f) * 60);
+    int sy = petGround() - 90 + (int)(sinf(k * 1.05f + now * 0.0015f) * 60);
     gfx->fillRect(sx - 1, sy - 5, 3, 11, UI_WHITE);
     gfx->fillRect(sx - 5, sy - 1, 11, 3, UI_WHITE);
   }
@@ -13223,7 +13375,7 @@ void drawShine() {
 void drawBathDuck() {
   if (!bathUntil || bathKind != 1 || !pet.ownsDecor(DEC_DUCK)) return;
   int bob = (int)(sinf(millis() * 0.006f) * 4);
-  drawMap(SPR_DEC_DUCK, 16, (int)beh.x + 40, PET_GROUND - 60 + bob, 3, false);
+  drawMap(SPR_DEC_DUCK, 16, (int)beh.x + 40, petGround() - 60 + bob, 3, false);
 }
 
 // ===========================================================================
@@ -14296,6 +14448,33 @@ void regionsPageTap(int16_t x, int16_t y) {
     return;
   }
 }
+
+#if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
+// The charge current page: one row that steps 100 / 200 / 300 / 400 mA, and the warning that goes with it.
+void renderChargePage() {
+  settingsTitle(T(S_CHG_TITLE));
+  const int y = PAR_ROW_Y(0);
+  gfx->fillRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_WHITE);
+  gfx->drawRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_INK);
+  char v[24];
+  const int ma = batChargeMa();
+  if (ma > 0) snprintf(v, sizeof(v), "%d mA", ma); else snprintf(v, sizeof(v), "?");
+  uiTextFit(UIF_SMALL, PAR_ROW_X + 16, y + 34, T(S_CHG_NOW), UI_INK, 0, 140);
+  uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, y + 36, v, gChargeSet ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+  if (!gChargeSet) uiTextFit(UIF_TINY, CX, y + PAR_ROW_H + 18, T(S_CHG_DEFAULT), UI_TRACK_TEXT, 1, 280);
+  uiTextFit(UIF_SMALL, CX, 250, T(S_CHG_WARN), UI_BAR_WARN, 1, 300);
+  uiTextFit(UIF_TINY, CX, 280, T(S_CHG_HOT), UI_TRACK_TEXT, 1, 300);
+}
+
+void chargePageTap(int16_t x, int16_t y) {
+  if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W || y < PAR_ROW_Y(0) || y > PAR_ROW_Y(0) + PAR_ROW_H) return;
+  const int next = chargeNextMa(batChargeMa());
+  if (!batSetChargeMa(next)) { sfxPlay(SFX_DENY); return; }
+  gChargeSet = (uint8_t)(next / CHARGE_STEP_MA);
+  saveScreenOffSaver();
+  sfxPlay(SFX_TAP);
+}
+#endif
 
 void renderCarePage() {
   settingsTitle(T(S_CARE_TITLE));
@@ -15651,9 +15830,9 @@ void drawRoom(bool night) {
   for (int x = 18; x < 466; x += 36) gfx->fillRect(x, 0, 10, ROOM_WALL_Y, accent);     // stripes
   gfx->fillRect(0, ROOM_WALL_Y - 10, 466, 10, night ? C565(0x50, 0x3c, 0x30) : C565(0xb0, 0x7a, 0x45));   // skirting
   uint16_t wood = night ? C565(0x5a, 0x40, 0x2c) : C565(0xc8, 0x9a, 0x60);
-  gfx->fillRect(0, ROOM_WALL_Y, 466, 312 - ROOM_WALL_Y, wood);
-  for (int y = ROOM_WALL_Y + 14; y < 312; y += 16) gfx->drawFastHLine(0, y, 466, lerp565(wood, UI_INK, 1, 6));
-  for (int k = 0; k < 12; k++) gfx->drawFastVLine((k * 83 + (k % 3) * 40) % 466, ROOM_WALL_Y + (k % 5) * 16, 16, lerp565(wood, UI_INK, 1, 6));
+  gfx->fillRect(0, ROOM_WALL_Y, 466, 466 - ROOM_WALL_Y, wood);   // the floor runs to the bottom edge, behind the buttons
+  for (int y = ROOM_WALL_Y + 14; y < 466; y += 16) gfx->drawFastHLine(0, y, 466, lerp565(wood, UI_INK, 1, 6));
+  for (int k = 0; k < 30; k++) gfx->drawFastVLine((k * 83 + (k % 3) * 40) % 466, ROOM_WALL_Y + (k % 15) * 16, 16, lerp565(wood, UI_INK, 1, 6));
   if (pet.rugOn) {
     fpEllipse(CX, PET_GROUND - 2, 120, 16, C565(0xe8, 0x50, 0x3a));
     fpEllipse(CX, PET_GROUND - 2, 100, 11, C565(0xff, 0xcb, 0x05));

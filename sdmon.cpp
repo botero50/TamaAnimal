@@ -1,5 +1,6 @@
 #include <Preferences.h>
 #include "sdmon.h"
+#include "scenetrim.h"
 #include "rtcbat.h"   // boardIs175C
 #include "noart.h"
 #include "scenesmall.h"
@@ -260,15 +261,16 @@ void sdCopyClear() {
 }
 
 bool PaintedScene::load(uint8_t k, bool atNight) {
-  const bool hab = picIsHabitat(k);
+  const bool hab = picIsHabitat(k) || picIsBiome(k);
   if (!hab) atNight = false;                         // the Terror sceneries are night already
   if (id == (int8_t)k && night == atNight) return true;
-  if (missing == (int8_t)k) return false;          // looked already: not on the card
+  if (isMissing(k)) return false;          // looked already: not on the card
   unload();
-  auto fail = [&](File *f) { if (f) f->close(); unload(); if (!hab) return loadSmall(k); missing = (int8_t)k; return false; };
+  auto fail = [&](File *f) { if (f) f->close(); unload(); if (!hab) return loadSmall(k); setMissing(k); return false; };
   if (!sdReady) return fail(nullptr);
   char path[28];
-  if (hab) snprintf(path, sizeof(path), "/animals/hab%02u.bin", (unsigned)picFile(k));
+  if (picIsBiome(k)) snprintf(path, sizeof(path), "/animals/bio%u.bin", (unsigned)(k - PIC_BIO_FIRST));
+  else if (hab) snprintf(path, sizeof(path), "/animals/hab%02u.bin", (unsigned)picFile(k));
   else snprintf(path, sizeof(path), "/animals/scn%02u.bin", (unsigned)picFile(k));
   File f = SD_MMC.open(path, FILE_READ);
   if (!f) return fail(nullptr);
@@ -282,6 +284,7 @@ bool PaintedScene::load(uint8_t k, bool atNight) {
   size_t rb = (size_t)nr * sizeof(SceneRun), pb = (size_t)ww * hh * 2;
   if ((rb && (size_t)f.read((uint8_t *)runs, rb) != rb) || (size_t)f.read((uint8_t *)px, pb) != pb) return fail(&f);
   f.close();
+  sceneTrimMargins(px, ww, hh);                      // a flat border of the picture itself would show as a strip
   if (atNight) {                                     // the daylight picture, dimmed toward a night blue once
     for (size_t i = 0; i < (size_t)ww * hh; i++) {
       const uint16_t c = px[i];
@@ -289,7 +292,7 @@ bool PaintedScene::load(uint8_t k, bool atNight) {
       px[i] = (uint16_t)(((r * 2 / 5 + 1) << 11) | ((g * 2 / 5 + 3) << 5) | (b / 2 + 6));
     }
   }
-  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1; night = atNight;
+  w = ww; h = hh; nRuns = nr; id = (int8_t)k; night = atNight;
   return true;
 }
 
@@ -303,16 +306,16 @@ void PaintedScene::unload() {
 // No Terror pack on the card, or no card: the small copy inside the firmware, so each scenery the shop
 // sells still looks like itself (they all used to fall back to the same graveyard).
 bool PaintedScene::loadSmall(uint8_t k) {
-  if (picIsHabitat(k) || picFile(k) >= SCENE_SMALL_COUNT) return false;
+  if (picIsHabitat(k) || picIsBiome(k) || picFile(k) >= SCENE_SMALL_COUNT) return false;
   const int side = 466;
   px = (uint16_t *)ps_malloc((size_t)side * side * 2);
-  if (!px) { missing = (int8_t)k; return false; }
+  if (!px) { setMissing(k); return false; }
   sceneSmallDraw(picFile(k), px, side);
-  w = h = side; nRuns = 0; id = (int8_t)k; missing = -1; night = false; small = true;
+  w = h = side; nRuns = 0; id = (int8_t)k; night = false; small = true;
   return true;
 }
 
-void PaintedScene::forget() { missing = -1; if (small) unload(); }   // a pack was just sent: look on the card again
+void PaintedScene::forget() { memset(missing, 0, sizeof(missing)); if (small) unload(); }   // a pack was just sent: look on the card again
 
 bool nvsUsage(uint16_t *used, uint16_t *total) {
   nvs_stats_t st;

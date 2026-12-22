@@ -2,6 +2,7 @@
 // TPK2/TPTH parser, just reading from a directory instead of the SD card.
 #include "Arduino.h"
 #include "sdmon.h"
+#include "scenetrim.h"
 #include "scenesmall.h"
 #include "rtcbat.h"
 #include "imu.h"
@@ -112,31 +113,33 @@ void SprtMon::unload() {
 // The painted sceneries, from the scenery folder next to the sprites (build/scenes) when there is one.
 // The habitats (k >= 10) from build/habitats, dimmed at night like on the board.
 bool PaintedScene::load(uint8_t k, bool atNight) {
-  const bool hab = picIsHabitat(k);
+  const bool hab = picIsHabitat(k) || picIsBiome(k);
   if (!hab) atNight = false;
   if (id == (int8_t)k && night == atNight) return true;
-  if (missing == (int8_t)k) return false;
+  if (isMissing(k)) return false;
   unload();
   char p[300];
-  if (hab) snprintf(p, sizeof(p), "%s/../../habitats/hab%02u.bin", g_spriteDir.c_str(), (unsigned)picFile(k));
+  if (picIsBiome(k)) snprintf(p, sizeof(p), "%s/../../biomes/bio%u.bin", g_spriteDir.c_str(), (unsigned)(k - PIC_BIO_FIRST));
+  else if (hab) snprintf(p, sizeof(p), "%s/../../habitats/hab%02u.bin", g_spriteDir.c_str(), (unsigned)picFile(k));
   else snprintf(p, sizeof(p), "%s/../../scenes/scn%02u.bin", g_spriteDir.c_str(), (unsigned)picFile(k));
   uint32_t size = 0;
   uint8_t *b = slurp(p, &size);
-  if (!b || size < 10 || memcmp(b, "TSCN", 4)) { if (b) free(b); if (!hab) return loadSmall(k); missing = (int8_t)k; return false; }
+  if (!b || size < 10 || memcmp(b, "TSCN", 4)) { if (b) free(b); if (!hab) return loadSmall(k); setMissing(k); return false; }
   uint16_t ww = b[4] | (b[5] << 8), hh = b[6] | (b[7] << 8), nr = b[8] | (b[9] << 8);
   size_t rb = (size_t)nr * sizeof(SceneRun), pb = (size_t)ww * hh * 2;
-  if (size < 10 + rb + pb) { free(b); missing = (int8_t)k; return false; }
+  if (size < 10 + rb + pb) { free(b); setMissing(k); return false; }
   runs = nr ? (SceneRun *)malloc(rb) : nullptr;
   px = (uint16_t *)malloc(pb);
   if (nr) memcpy(runs, b + 10, rb);
   memcpy(px, b + 10 + rb, pb);
   free(b);
+  sceneTrimMargins(px, ww, hh);
   if (atNight)
     for (size_t i = 0; i < (size_t)ww * hh; i++) {
       const uint16_t c = px[i], r = (c >> 11) & 31, g = (c >> 5) & 63, bl = c & 31;
       px[i] = (uint16_t)(((r * 2 / 5 + 1) << 11) | ((g * 2 / 5 + 3) << 5) | (bl / 2 + 6));
     }
-  w = ww; h = hh; nRuns = nr; id = (int8_t)k; missing = -1; night = atNight;
+  w = ww; h = hh; nRuns = nr; id = (int8_t)k; night = atNight;
   return true;
 }
 void PaintedScene::unload() {
@@ -147,15 +150,15 @@ void PaintedScene::unload() {
 // No Terror pack on the card, or no card: the small copy inside the firmware, so each scenery the shop
 // sells still looks like itself (they all used to fall back to the same graveyard).
 bool PaintedScene::loadSmall(uint8_t k) {
-  if (picIsHabitat(k) || picFile(k) >= SCENE_SMALL_COUNT) return false;
+  if (picIsHabitat(k) || picIsBiome(k) || picFile(k) >= SCENE_SMALL_COUNT) return false;
   const int side = 466;
   px = (uint16_t *)malloc((size_t)side * side * 2);
-  if (!px) { missing = (int8_t)k; return false; }
+  if (!px) { setMissing(k); return false; }
   sceneSmallDraw(picFile(k), px, side);
-  w = h = side; nRuns = 0; id = (int8_t)k; missing = -1; night = false; small = true;
+  w = h = side; nRuns = 0; id = (int8_t)k; night = false; small = true;
   return true;
 }
-void PaintedScene::forget() { missing = -1; if (small) unload(); }
+void PaintedScene::forget() { memset(missing, 0, sizeof(missing)); if (small) unload(); }
 
 bool SdThumbs::load() {
   data = slurp(g_spriteDir + "/thumbs.bin", &size);
@@ -204,6 +207,9 @@ int g_emuBatPct = 87;   // tests set it
 int batPercent() { return g_emuBatPct; }
 int batSmoothMv() { return 3950; }
 bool batCharging() { return false; }
+int g_emuChargeMa = 200;   // the stubbed PMU's charge current
+int batChargeMa() { return g_emuChargeMa; }
+bool batSetChargeMa(int ma) { if (ma < 100 || ma > 400 || ma % 100) return false; g_emuChargeMa = ma; return true; }
 int batLogCount() { return 0; }
 bool batLogGet(int, uint16_t *, uint16_t *, uint8_t *, uint8_t *, uint8_t *, uint8_t *) { return false; }
 bool g_emuUsb = false;   // tests set it: the standby clock and self-care need USB power

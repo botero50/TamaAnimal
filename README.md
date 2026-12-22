@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.12.1-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.13.0-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2011%20memes%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -201,6 +201,24 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
+## A clear home screen (1.13.0)
+
+- **Rings instead of bars.** The wall and the four bars at the bottom are gone, so the place your animal
+  lives in fills the whole screen. The buttons are round, and the ring around each one is its gauge: food,
+  sleep, bath and the new **joy** button, which opens the Fun games. Green is fine, yellow is getting low,
+  red needs you. Training and the map have no ring.
+- **It walks all over the place:** from side to side across the screen and into the distance, where it looks
+  smaller, or up close. Stroke it wherever it is.
+- **Seven painted landscapes:** the meadow, beach, forest, volcano, mountain, snow and graveyard of the shop
+  are paintings now, with petals, leaves, embers, snow or fireflies moving over them, and darker at night. The
+  egg waits in the meadow. They come in the **Backgrounds** pack: send it again. Without it you keep the drawn
+  ones, whose ground now runs to the bottom edge too.
+- **Lights off** darkens the whole picture, and so do the menus.
+- **Stroking is quieter:** its voice sounds at most every six seconds, with no chime on each tap in between.
+- **Charge current (2.06 watch only):** a new last page in Settings steps between 100, 200, 300 and 400 mA.
+  Until you choose, the charger keeps its own value. Never choose more mA than your battery's mAh, and expect
+  faster charging to warm it.
+
 ## New memes (1.12.0)
 
 Sixteen of the old memes are gone and four new characters joined the region (see [Memes](#memes)). Every
@@ -219,7 +237,7 @@ Pop, the rest into El Fuicioso. Install the Memes pack again to get the new art.
 - **Two Christmas sceneries:** *Christmas Eve*, with rockets bursting over the lit roofs and
   firecrackers going off on the cobbles, and *Christmas home*, a living room with a tree whose lights
   twinkle, a fireplace and snow outside the window.
-- The installer has a new **Backgrounds** pack: all 48 painted backgrounds on their own. The Christmas
+- The installer has a new **Backgrounds** pack: all the painted backgrounds on their own (55 since 1.13.0). The Christmas
   pictures come in it; without it the sceneries show the firmware's small copies.
 
 **Card transfers:** a command repeated by a slow transfer can no longer end up inside a file (it once wiped

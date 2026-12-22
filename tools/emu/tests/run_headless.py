@@ -21,8 +21,8 @@ EMU = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(EMU))
 CORE = ['gbsynth', 'pet', 'i18n', 'party', 'battle', 'link', 'linknow', 'save', 'steps', 'cry', 'talk', 'album', 'weather']
 NEEDS_SKETCH = re.compile(r'needs_sketch\(\) \{ case "\$1" in ([^)]*)\)')
-STANDALONE = {'synth_test', 'cry_test'}
-NEEDS_HOST = {'sprite_test'}
+STANDALONE = {'synth_test', 'cry_test', 'depth_test', 'scenetrim_test'}
+NEEDS_HOST = {'sprite_test', 'charge_test'}
 TIMEOUT = 300
 
 
@@ -90,7 +90,7 @@ def main():
         lines = [l for l in t.stdout.splitlines() if not re.match(r'(Tamanimals fw|emu:|RTC )', l)]
         shutil.rmtree(workdir, ignore_errors=True)
         fails = [l for l in lines if l.lstrip().startswith('FAIL') and l.strip() not in ('FAILED', 'FAILURES')]
-        return name, ('PASS' if t.returncode == 0 else 'FAIL %d' % t.returncode), '\n'.join(fails[:30] + lines[-2:])
+        return name, ('PASS' if t.returncode == 0 else 'FAIL %d' % t.returncode), '\n'.join(fails[:30] + lines[-6:])
 
     wanted = flt.split(',')
     suites = sorted(s for s in glob.glob(os.path.join(HERE, '*_test.cpp')) if any(w in os.path.basename(s) for w in wanted))

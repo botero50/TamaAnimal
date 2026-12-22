@@ -28,10 +28,16 @@ struct SceneRun { uint16_t y, x, n; uint8_t group, pad; };
 #define PIC_MORE 100
 static inline bool picIsHabitat(uint8_t k) { return k >= 10 && k < PIC_MORE; }
 static inline uint8_t picFile(uint8_t k) { return k < 10 ? k : k < PIC_MORE ? k - 10 : k - PIC_MORE + 10; }   // the NN of its file
+// 110..116: the seven drawn landscapes painted as pictures (bio0..bio6.bin, tools/gen/gen_biomes.py), one per Biome
+// in the enum's order. They stand in for the drawn scenery when the card has them, and are dimmed at night.
+#define PIC_BIO_FIRST 110
+#define PIC_BIO_COUNT 7
+static inline bool picIsBiome(uint8_t k) { return k >= PIC_BIO_FIRST && k < PIC_BIO_FIRST + PIC_BIO_COUNT; }
 static inline uint8_t picOfPainted(uint8_t n) { return n < 10 ? n : PIC_MORE + n - 10; }   // the shop's n-th painted scenery
 struct PaintedScene {
   int8_t id = -1;            // which one is loaded; -1 none
-  int8_t missing = -1;       // looked for this one and it was not on the card
+  uint32_t missing[4] = {};  // a bit per picture looked for and not on the card. One each: the screen asks for the
+                             // animal's own place and then its landscape every frame, and must not search twice
   bool small = false;        // the firmware's own small copy (scenesmall.h): the pack is not on the card
   bool night = false;        // a habitat (k >= HABITAT_FIRST) loaded dimmed for the night
   uint16_t w = 0, h = 0, nRuns = 0;
@@ -41,6 +47,8 @@ struct PaintedScene {
   bool loadSmall(uint8_t k);
   void unload();
   void forget();
+  bool isMissing(uint8_t k) const { return missing[(k >> 5) & 3] >> (k & 31) & 1; }
+  void setMissing(uint8_t k) { missing[(k >> 5) & 3] |= 1UL << (k & 31); }
 };
 
 // actions of the SPRT sprites (TPK2 format)
