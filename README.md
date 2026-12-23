@@ -2,8 +2,8 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.13.0-8A2BE2)
-![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2011%20memes%20%2B%2027%20terror-58B868)
+![Firmware](https://img.shields.io/badge/firmware-v1.14.0-8A2BE2)
+![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaAnimal?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaAnimal/stargazers)
@@ -68,14 +68,14 @@ don't have to send the SD packs first, and you can mix, for example HD Africa wi
 |---|---|---|
 | **Look** | 56 px, drawn by code from shapes, with light, shadow and coloured outlines | 112 px, twice the detail, painted |
 | **Poses** | 18 animations, all drawn | Painted walk, happy, eat, sleep, sad, sick and tired poses, plus the 18 animations made from them |
-| **In the installer** | One pack per region: Africa, Asia, Americas, Legends, Memes, Terror | Packs of about 30 animals: Africa 1–5, Asia 1–2, Americas 1–4, Legends 1–2, Memes, Terror |
+| **In the installer** | One pack per region: Africa, Asia, Americas, Legends, Terror | Packs of about 30 animals: Africa 1–5, Asia 1–2, Americas 1–4, Legends 1–2, Terror |
 | **On the card** | 10–67 MB per region, 216 MB for all of them | About 55 MB per pack, 810 MB for all of them |
 | **Download** | The same as on the card | About 4 MB per pack, 59 MB for all of them (the installer unzips them) |
 
 - **For HD, send all the packs of a region.** A region's eggs and wild animals turn on once its
   first, middle and last animals are on the card. Africa, for example, needs HD Africa 1 to 5.
 - **To switch a region back,** send its other look: the SD pack replaces the HD art and the other way round.
-- **Memes and Terror have HD too** (1.9.0), one pack each.
+- **Terror has HD too** (1.9.0), in one pack.
 - **Both looks carry the voices** (1.9.1) **and the habitats** (1.10.0): the same calls and painted
   places come with the SD and the HD packs.
 - Both looks run on the same firmware, at the same size on the screen.
@@ -98,6 +98,10 @@ the Muisca serpent of Bachué, the Wayuu weaving spider and the Barranquilla Car
 Torito. With them come the Maya, Aztec, Andean and Amazonian legends, and the best-known creatures
 of world myth, from Bigfoot and the Loch Ness Monster to Pegasus, the Phoenix and the Kraken.
 
+In 1.14.0 forty-four of them were **drawn again as the characters the stories tell of**, not as animals: La Madremonte
+is a spirit made of leaves and moss, La Patasola hops on her one leg, El Sombrerón is a man in black under a huge
+hat, and the three-legged horse has three legs. They grow from cub to adult like everyone else.
+
 Its ghosts and spirits bring a 14th type, **Spirit**: strong against Smarts and Sound, weak against
 a Pack and Armor, and hard to hurt with brute Strength or Speed. The region has its own rangers, from
 Tayrona to the Head Ranger, and its own sprite pack in the installer.
@@ -107,22 +111,11 @@ Tayrona to the Head Ranger, and its own sprite pack in the installer.
 | <img src="docs/screens/guide_legends.png" width="240"> | <img src="docs/screens/ranger_legends.png" width="240"> | <img src="docs/screens/battle_legend.png" width="240"> |
 | The Legends field guide | The Legends rangers | A wild eagle of San Agustín |
 
-## Memes
-
-A fifth region of **11 Colombian internet and TV memes**, each drawn as a made-up cartoon person dressed
-for the joke and named after it rather than after anyone: La del Metrocable, Par de Catres, El del
-Tapabocas (wearing it over the eyes), El Fuicioso in Nacional's colours, El Tormento Tuyo, the Querubín
-Rebelde, La del Eh Eh Eh and, since 1.12.0, **Inglés Pop** (a pop singer), **La de los Frenos** (the clever
-secretary), **La Peliteñida** (the office diva) and **El Escamoso** (the dancing ladies' man). They have
-their own rangers, from the TransMilenio to the stadium, and they come drawn or painted in HD.
-
-<p align="center"><img src="docs/memes-hd.png" alt="Some of the memes painted in HD"></p>
-
 ## Terror
 
 <p align="center"><img src="docs/terror.png" alt="The Terror characters painted in HD"></p>
 
-A sixth region (1.9.0) of **27 horror characters**, with knives, axes, hooks and cartoon blood: the
+A fifth region (1.9.0) of **27 horror characters**, with knives, axes, hooks and cartoon blood: the
 classic monsters of old novels and folk tales (a vampire count, the patchwork monster, the mummy, the
 werewolf, the headless horseman, the witch, the banshee, a grey ghost nun of legend, the ghost in the
 well, the faceless one), and creepy characters of our own (the broken porcelain doll, the circus clown,
@@ -201,6 +194,60 @@ ones sway under circling stars.
 Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, the weather, a
 12 h or 24 h clock, and a "tap to wake" switch so a pocket cannot wake the screen.
 
+## On a desk or in a classroom (1.14.0)
+
+Settings has a new **Desk** page:
+
+- **Turn screen:** 0, 90, 180 or 270 degrees, for a stand that needs the cable on another side. The touch and
+  the tilt games turn with it. The 2.06 watch is not square, so it turns only upside down.
+- **Desk mode:** for a Tamanimals that stays plugged in on a table.
+  - After 90 seconds untouched, the buttons go away and the animal stays in view instead of the standby
+    clock, from 6:00 to 20:00. A touch brings the buttons back. The screen is gentler and the picture
+    moves a few pixels every minute, so nothing burns in.
+  - Nobody has to walk: a game counts as 500 steps, a meal or brushed teeth as 150 and a bath as 300, up to
+    10,000 a day. They move the gyms, the routes and the step missions on, like real steps.
+  - One minute in five it shows a page of your animal's book, each time the next one.
+
+And a **Class mode** page, for a device that children share:
+
+- It keeps the Terror region out of eggs, visits, games, gyms and the field guide, and the horror sceneries
+  out of the shop. An animal you already have from there stays.
+- No sound at all, not even the alarm, which still shows on the screen.
+- Settings are locked, and so is letting an animal go. You choose four digits to turn it on, and the same four
+  turn it off. The code is never part of a backup. Forgot it? The installer has an **Unlock class mode** button
+  (or type `CLASS OFF` on the serial console).
+
+**An animal quiz.** The first game under Brain: ten questions made from the encyclopedia. Which animal is this, where
+does it live, what does it eat, which one is the heaviest, which one is in danger of extinction. After a miss it
+shows the right answer. The questions are in the 8 languages.
+
+| The encyclopedia | Its real size | Its young | The animal quiz | Class mode |
+|---|---|---|---|---|
+| <img src="docs/screens/encyclopedia.png" width="160"> | <img src="docs/screens/encyclopedia_size.png" width="160"> | <img src="docs/screens/encyclopedia_young.png" width="160"> | <img src="docs/screens/animal_quiz.png" width="160"> | <img src="docs/screens/class_page.png" width="160"> |
+
+**One button for every game.** The joy button, the one with the ring, opens all the games by category. The
+dumbbell beside it led to the same place and is gone, so the buttons are a little further apart. Every game now
+fills the joy ring: a silver or a bronze in the Stadium and a school quiz with few right answers used to
+add nothing, and the punching bag and the reaction test always added the same little.
+
+**An encyclopedia.** The book under the gym's dial opens six pages about your animal as it is in real life:
+a short "Did you know?"; where it lives, its habitat and food; its size, weight, life and conservation status;
+the animal to scale beside a child or a child's hand; how its young are born and raised, with the cub; and its
+family, with its relatives in the game. That is for the 325 real animals. The legends and Terror characters
+have six pages too: their story, what they are like, what they do, where they come from, what is real behind
+the tale and a question to think about.
+The field guide has the same book for every animal you have met. The sheet is in the 8 languages, the text in
+Spanish and English (other languages show it in English). Sizes, status and texts were compared with Wikipedia
+where its article gives them; not every figure could be, so treat them as approximate. The sources are in
+`tools/gen/facts`.
+
+**The legends as they are.** See [Legends](#legends). Send both Legends packs again to see them, SD or HD, and the
+Americas pack (the second one in HD) for the new fer-de-lance.
+
+**No more memes.** The Memes region is gone, with its rangers and its packs. If you were raising one, it is now the
+Marimonda and keeps its level, age, bond and records. Everything of the other regions stays: stamps, eggs, the field
+guide and your choices in Settings > Regions.
+
 ## A clear home screen (1.13.0)
 
 - **Rings instead of bars.** The wall and the four bars at the bottom are gone, so the place your animal
@@ -219,12 +266,7 @@ Also: feeding, sleep, baths, chores, furniture, hats, missions, a step counter, 
   Until you choose, the charger keeps its own value. Never choose more mA than your battery's mAh, and expect
   faster charging to warm it.
 
-## New memes (1.12.0)
-
-Sixteen of the old memes are gone and four new characters joined the region (see [Memes](#memes)). Every
-other creature keeps its number, so saves, sprites and voices still match. If you are raising one that is
-gone, it becomes one that exists and keeps its level, age, bond and records: the singers turn into Inglés
-Pop, the rest into El Fuicioso. Install the Memes pack again to get the new art.
+## Sceneries (1.12.0)
 
 **Sceneries:**
 
@@ -257,7 +299,7 @@ screen (our own rules, drawing and code). The game lists now hold six games each
 | **Waterfall** | Defence | Hold to raise the focus, let go to drop it; stay in the green band | The band wanders faster and narrows. Leaves the pet cleaner |
 | **Runner** | Strength | Run round a little planet and tap to jump | The planet turns faster; tall cacti from 8 points |
 | **Peekaboo** | Fun | Tap the side of the tree the pet peeks from | Shorter peeks, over-the-top from 10 points, strangers you must not tap from 4 |
-| **Rhythm** | Brain | Listen to the pet's beat, then tap it back | Longer beats, a tighter timing window, and by ear (no spacing shown) from 20 points |
+| **Rhythm** | Defence (since 1.14.0) | Listen to the pet's beat, then tap it back | Longer beats, a tighter timing window, and by ear (no spacing shown) from 20 points |
 | **Keepy-up** | Strength | Tap the ball before it lands; it bounces off the round edge | Stronger gravity and a smaller ball |
 | **Clean up** | Fun | Rub the mud off the pet before time runs out | More spots each round, sticky mud later. Leaves the pet cleaner |
 | **Shield** | Defence | Turn the shield round the pet with a finger to block acorns | Faster acorns, more of them, quick ones, a narrower shield |
@@ -292,9 +334,9 @@ The weekly records keep the old games' scores when the save is from before 1.11.
   under a river, an African river, a lake, a wetland, the rocky coast, the sky among the clouds, the
   grassland, the Mongolian steppe, a cave, the ice age, a prehistoric land, a Mayan temple, a Greek
   temple, Egypt, a Norse fjord, a Japanese shrine, a volcano, the Colombian countryside, a Scottish loch,
-  a Colombian city street, the Barranquilla carnival and the underworld. Each of the 423 creatures has
+  a Colombian city street, the Barranquilla carnival and the underworld. Each of the 412 creatures has
   its own (`tools/gen/habitats.py`): the lion lives in the savanna, the river dolphin under the river,
-  the penguin on the ice, the memes in the city. The Terror characters live in its ten painted sceneries.
+  the penguin on the ice. The Terror characters live in its ten painted sceneries.
 - **Alive** (1.10.1, cleaned up in 1.10.2): seeds on the wind, birds, bubbles, snow, falling leaves,
   cherry petals, fireflies at night, embers, blowing sand, motes of light and carnival confetti drift
   over the still picture. (1.10.1 also shifted rows of the picture for wind and water; on the glass
@@ -317,7 +359,7 @@ The weekly records keep the old games' scores when the save is from before 1.11.
   on a pill, where the corner used to hide it.
 - **One a day, a new animal every day,** is now the game mode of a new game (Settings, Game mode).
   An existing save keeps the mode it had.
-- **More voices:** 10 memes, Terror characters and legends that had kept the synthesised call now have
+- **More voices:** Terror characters and legends that had kept the synthesised call now have
   their own.
 
 ## Real voices (1.9.1)
@@ -329,7 +371,7 @@ giggles, the tree frog croaks, the macaw squawks, the Llorona sobs and the clown
   domain, CC0, CC BY or CC BY-SA); the extinct animals and the legends use a living relative's call,
   pitched deeper for a bigger beast. Who recorded each one is in [docs/voices-credits.md](docs/voices-credits.md).
 - **177 were made with Stable Audio Open** in ComfyUI on our own computer, from a description of the sound:
-  the spirits, the memes, Terror, and the animals with no free recording whose made call CLAP (a model
+  the spirits, Terror, and the animals with no free recording whose made call CLAP (a model
   that compares a sound with words) was sure about. Never anyone's real voice.
 - **56 keep their synthesised call**, where neither a recording nor a made call sounded right, and the
   16 that make no sound (the giraffes, the scorpion, the fish, the chameleon, the pangolins and some
@@ -342,7 +384,7 @@ without them, or an older firmware, plays the synthesised calls as before.
 
 | | |
 |:---:|:---:|
-| <img src="docs/screens/home_battery.png" width="240"> | <img src="docs/screens/mode_page.png" width="240"> |
+| <img src="docs/screens/hab_savanna.png" width="240"> | <img src="docs/screens/mode_page.png" width="240"> |
 | The charge next to the battery icon | Settings, Game mode |
 
 - **The battery as a number:** the home screen shows the charge next to the battery icon (for example
@@ -361,7 +403,7 @@ without them, or an older firmware, plays the synthesised calls as before.
   at the same level). Since 1.12.1, with 2 days it grows up at 20:00 on day one and 12:00 on day two;
   with 3 days at 8:00 on days two and three, so it stays a cub the whole day it is born. It goes to the box at the 8:00 after its last day. Changing it starts a fresh
   cycle for the one at home; it never sends it away on the spot. The choice is part of **Save my pet**.
-- **Terror, a sixth region,** and **HD memes**: see [Terror](#terror) and [Memes](#memes).
+- **Terror, a new region**: see [Terror](#terror).
 - **10 painted sceneries** with flickering lights, lightning and mist, in the shop once the Terror pack
   is on the card. The graveyard gets lightning at night too.
 - **Eating with a bowl:** an animal painted in HD eats from its own bowl, which now stays put for the

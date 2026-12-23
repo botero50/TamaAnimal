@@ -63,7 +63,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.13.0"
+#define FW_VERSION "1.14.0"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -74,6 +74,11 @@ Arduino_CO5300 *panel = nullptr;
 // Framebuffer completo en PSRAM: dibujamos todo y hacemos flush() (sin parpadeo)
 // Canvas that also draws UTF-8 text (zh/ko): ASCII still goes through the stock
 // 5x7 font, everything else from the generated 12x12 table in cjkfont.h.
+#include "turn.h"
+#include "desk.h"
+#include "facts.h"
+#include "animalquiz.h"
+static const int GLASS_W = PANEL_W, GLASS_H = PANEL_H;   // the real panel: further down PANEL_W is the width of a menu
 #ifndef TP_EMU_CANVAS   // the emulator's stub canvas does this in print() itself
 class TpCanvas : public Arduino_Canvas {
 public:
@@ -152,6 +157,7 @@ public:
     keepBands = true;
   }
   // Any screen that repaints everything puts the bands back to the plain rule.
+  void plainBands() { keepBands = false; }   // the same for a scene that paints every row itself
   void fillScreen(uint16_t color) { keepBands = false; Arduino_Canvas::fillScreen(color); }
   void flush(bool force_flush = false) override {
     if (!_output || !base) return;
@@ -164,10 +170,27 @@ public:
     topPrep = botPrep = false;
     const int x0 = winX0(WIDTH, PANEL_W);
     for (int y = 0; y < PANEL_H; y++) memcpy(glass + (size_t)y * PANEL_W, base + (size_t)y * WIDTH + x0, (size_t)PANEL_W * 2);
-    _output->draw16bitRGBBitmap(0, 0, glass, PANEL_W, PANEL_H);
+    sendTurned(glass, PANEL_W, PANEL_H);
+  }
+#else
+  void flush(bool force_flush = false) override {
+    if (_output) sendTurned(_framebuffer, WIDTH, HEIGHT);
   }
 #endif
 private:
+  // Sends the finished picture, turned and moved as asked (turn.h). The strip lives in the chip's own memory:
+  // turning inside PSRAM would cost far more time.
+  void sendTurned(uint16_t *px, int w, int h) {
+    const uint8_t t = turnValid(gTurn, w, h);
+    if ((t || gShiftX || gShiftY) && !strip) strip = (uint16_t *)heap_caps_malloc((size_t)w * TURN_STRIP * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if ((!t && !gShiftX && !gShiftY) || !strip) { _output->draw16bitRGBBitmap(0, 0, px, w, h); return; }
+    for (int y = 0; y < h; y += TURN_STRIP) {
+      const int n = h - y < TURN_STRIP ? h - y : TURN_STRIP;
+      turnStrip(px, w, h, t, gShiftX, gShiftY, y, n, strip);
+      _output->draw16bitRGBBitmap(0, y, strip, w, n);
+    }
+  }
+  uint16_t *strip = nullptr;
   CjkState cjk;
 #ifdef TP_BOARD_206
   uint16_t *glass = nullptr, *base = nullptr;
@@ -319,11 +342,17 @@ char partyBannerName[14] = "";
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT,
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_DESK, SET_CLASS, SET_ABOUT,
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
        SET_CHARGE,    // watch: the charge current (its 400 mAh battery); the ball keeps the chip's own value
 #endif
        SET_PAGES };
+bool gDesk = false;             // desk mode, saved under "dsk"
+uint16_t gClassCode = 0;        // class mode: the teacher's 4 digits + 1, 0 = off (saved under "cls", never in a backup)
+uint8_t classPad = 0;           // the keypad on the class page: 0 closed, 1 choosing the code, 2 asking for it
+char classTyped[5] = "";
+uint8_t gDeskFact = 0;          // desk mode is showing this page of your animal's book, from 1
+bool gDeskOn = false;           // plugged in and untouched in desk mode: only the animal and its place show
 uint8_t gChargeSet = 0;        // charge current in hundreds of mA the owner picked, 0 = never touched (saved under "chg")
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
@@ -549,6 +578,8 @@ bool spdNewHi = false;
 bool gymOpen = false;
 bool gymCardOpen = false;   // phase 34: the next leader's challenge card
 bool stepsOpen = false;     // phase 35: the steps panel
+int16_t encDex = 0;         // the encyclopedia: whose page is open, 0 = closed
+uint8_t encPage = 0;
 int8_t gymToastFor = -1;    // the challenge already announced this boot (region * 16 + leader)
 bool gymHard = false;   // which ladder the list is showing
 
@@ -876,29 +907,27 @@ struct Btn {
 // can draw it (0 apple, 1 blueberry, 2 pear, 3 candy). Not saved.
 static uint8_t eatItem = 0;
 
-#define BTN_COUNT 6
+#define BTN_COUNT 5
 // Referred to by NAME, never by literal index. Removing the ball icon shifted
 // every index by one and drawButtons() still had `i != 2` meaning LIGHT -- which
 // silently made the BATH button the one that wakes the pet.
 #define BTN_FOOD  0
 #define BTN_LIGHT 1
 #define BTN_BATH  2
-#define BTN_TRAIN 3
+#define BTN_PLAY  3   // joy: every game, by category (training, fun, the arcade)
 #define BTN_MAP   4   // phase 28: the map left its floating spot on the right for the row
-#define BTN_PLAY  5   // joy: the games list on its Fun page. It is last in the table only so older indices stay put; it sits 4th on screen
-// Six round buttons 55 px apart on a shallow curve, each ringed by a gauge. There is no panel behind them any
-// more: the scenery runs to the bottom edge. The ring of the outer ones still lies inside the round panel
-// (centre distance 198 + ring 27 < 229). Left to right: food, light, bath, joy, train, map.
+// Five round buttons 62 px apart on a shallow curve, all but the map ringed by a gauge. There is no panel behind
+// them any more: the scenery runs to the bottom edge. The ring of the outer ones still lies inside the round panel
+// (centre distance 192 + ring 27 < 229). Left to right: food, light, bath, joy, map.
 Btn buttons[BTN_COUNT] = {
-  { 96, 376, SPR_ICON_FOOD },     // eat
-  { 151, 396, SPR_ICON_LIGHT },   // light
-  { 206, 410, SPR_ICON_CLEAN },   // bath
-  { 316, 396, SPR_ICON_TRAIN },   // train
-  { 371, 376, SPR_PLACE_MAP },    // the map: places to go
-  { 261, 410, SPR_ICON_PLAY },    // joy
+  { 109, 380, SPR_ICON_FOOD },    // eat
+  { 171, 402, SPR_ICON_LIGHT },   // light
+  { 233, 410, SPR_ICON_CLEAN },   // bath
+  { 295, 402, SPR_ICON_PLAY },    // joy: the games
+  { 357, 380, SPR_PLACE_MAP },    // the map: places to go
 };
 #define BTN_HALF 22  // the round tile is 20 px in radius; the gauge ring sits just outside it
-#define BTN_HIT 27   // touch radius: half the spacing, so neighbours never share a tap
+#define BTN_HIT 31   // touch radius: half the spacing, so neighbours never share a tap
 
 // egg cracks ('k' pixels over the sprite)
 static const uint8_t CRACK1[][2] = { {15,8},{16,9},{15,10} };
@@ -950,6 +979,9 @@ uint32_t lastRender = 0;
 // AMOLED protection: dimmed on inactivity
 uint32_t lastInteract = 0;
 uint32_t lastTouchAt = 0;    // a real touch, unlike lastInteract, which events also move
+bool gDeskDark = false;      // desk mode: the screen went off by itself (not with PWR), so the day brings it back
+uint32_t gFrames = 0;        // frames drawn since it started
+uint16_t gFrameMs = 0;        // how long the last frame took to draw and send (HEALTH prints it)
 bool gStandbyOn = false;     // the standby clock is showing (plugged in and untouched, see standby.h)
 uint32_t gSleepWakes = 0;    // light-sleep cycles since boot (STATS)
 bool tourOpen = false;       // the Stadium (Tournament) is open
@@ -1154,6 +1186,9 @@ void setup() {
     gScreenOffSaver = bp.getUChar("sos", 1) ? 1 : 0;
     gScreenTimeout = bp.getUChar("sto", gScreenTimeout); if (gScreenTimeout >= STO_COUNT) gScreenTimeout = 0;
     gStandbyClock = bp.getUChar("sbc", gStandbyClock) ? 1 : 0;
+    gTurn = turnValid(bp.getUChar("trn", 0), GLASS_W, GLASS_H);
+    gDesk = bp.getUChar("dsk", 0) != 0; pet.deskMode = gDesk;
+    gClassCode = bp.getUShort("cls", 0); if (gClassCode > 10000) gClassCode = 0; gClassMode = gClassCode != 0;
     gChargeSet = bp.getUChar("chg", 0); if (gChargeSet > CHARGE_MAX_MA / CHARGE_STEP_MA) gChargeSet = 0;
     { char dn[24] = "", dm[64] = ""; bp.getString("ddn", dn, sizeof(dn)); bp.getString("ddm", dm, sizeof(dm)); dedSet(dn, dm); }
     gSaverMode = bp.getUChar("bsm", BSM_AUTO); if (gSaverMode > BSM_ALWAYS) gSaverMode = BSM_AUTO;
@@ -1249,7 +1284,8 @@ void loop() {
     for (uint8_t i = 0; i < na; i++)                 // oldest first, each with the time it was read
       got += stepper.feed(acc[i * 3], acc[i * 3 + 1], acc[i * 3 + 2], accMs[i]);
     if (got) pet.addSteps(got);
-    gAccX = acc[(na - 1) * 3]; gAccY = acc[(na - 1) * 3 + 1]; gAccZ = acc[(na - 1) * 3 + 2];
+    { float tx, ty; turnVec(turnValid(gTurn, GLASS_W, GLASS_H), -acc[(na - 1) * 3], acc[(na - 1) * 3 + 1], tx, ty); gAccX = -tx; gAccY = ty; }   // X grows to the left of the panel
+    gAccZ = acc[(na - 1) * 3 + 2];
     gAccFresh = true;                                // the tilt games read the last sample
   }
 
@@ -1293,7 +1329,7 @@ void loop() {
   handleTouch();
   handleSerial();
   ensureMon();
-  audioSetQuiet(soundQuietNow(now));
+  audioSetQuiet(gClassMode || soundQuietNow(now));
 
   // A sprite pack can arrive long after the card was mounted: the web installer
   // streams it over PUT into the FIRMWARE THAT IS ALREADY RUNNING. gRegionArt was
@@ -1358,7 +1394,18 @@ void loop() {
                       pet.ceremony || pet.evolving() || alarmRinging || pet.awaitingStarter() ||
                       pet.isEgg() || pet.hasLearnOffer(),
                       idle };
-    gStandbyOn = gStandbyClock && standbyDue(sc);
+    DeskCtx dc = { gDesk, usb, !screenOff, uiCurrentScreen() == SCR_MAIN || uiCurrentScreen() == SCR_LEARN,
+                   pet.ceremony || pet.evolving() || alarmRinging || pet.awaitingStarter(), sceneHour(), idle };
+    if (gDeskDark && !screenOff) gDeskDark = false;
+    if (gDeskDark) {                                  // it went dark by itself for the night: back with the day
+      dc.screenOn = true;
+      if (deskDue(dc)) { gDeskDark = false; screenOff = false; pet.setScreenOff(false); }
+      else dc.screenOn = false;
+    }
+    gDeskOn = deskDue(dc);
+    if (gDeskOn) { int sx, sy; standbyShift(pet.lastSeenEpoch / 60, sx, sy); gShiftX = (int8_t)sx; gShiftY = (int8_t)sy; }
+    else gShiftX = gShiftY = 0;
+    gStandbyOn = gStandbyClock && !gDeskOn && standbyDue(sc);
     pet.setPlugged(selfCareDue(usb, idle));
 
     // On battery and untouched the screen goes off by itself, like a short PWR press (the steps
@@ -1488,7 +1535,7 @@ void loop() {
   uint32_t renderGap = (gameOpen || sackOpen || spdOpen || fpOpen || scrubOpen || placeScene) ? 85 : 100;
   // Nobody is watching a clock or a dimmed pet screen: draw it at 2-3 frames a second, not 10.
   if (gStandbyOn) renderGap = 500;
-  else if (dimStage >= 1 && uiCurrentScreen() == SCR_MAIN) renderGap = 300;
+  else if (dimStage >= 1 && !gDeskOn && uiCurrentScreen() == SCR_MAIN) renderGap = 300;
   renderGap = powerRenderGap(gPowerLevel, renderGap);
   if (!screenOff && now - lastRender >= renderGap) {
     lastRender = now;
@@ -1497,7 +1544,11 @@ void loop() {
     // scrubbing) left almost none before the next one began painting over the buffer
     // the previous flush was still sending: the screen flickered. Keep 55 ms clear.
     uint32_t end = millis();
-    if (end - now > renderGap - 55) lastRender = end - (renderGap - 55);
+    gFrameMs = (uint16_t)(end - now); gFrames++;
+    // A turned picture takes about 25 ms more to send, but it leaves from its own strip and is all out when
+    // flush() returns, so it needs less of that pause: the pace stays the same.
+    const uint32_t clear = turnValid(gTurn, GLASS_W, GLASS_H) ? 30 : 55;
+    if (end - now > renderGap - clear) lastRender = end - (renderGap - clear);
   }
   // Screen-off power saver. With the screen dark nothing needs the loop at 1 kHz: the
   // accelerometer task keeps its own 10 ms poll and its 128-sample queue (~2 s), so the
@@ -1557,6 +1608,13 @@ void powerTick(uint32_t now) {
 }
 
 // brightness according to sleep + inactivity (AMOLED protection)
+// Desk mode: a menu someone left open would keep the animal off the screen all day.
+static void deskCloseMenus() {
+  menuOpen = missionsOpen = walletOpen = hubOpen = shopOpen = bagOpen = foodOpen = bathOpen = sleepOpen = false;
+  mapOpen = trophyOpen = stepsOpen = gymCardOpen = cardOpen = trainOpen = clockOpen = false;
+  fpMenuCat = 0; arcadeView = 0; mirrorItem = -1; encDex = 0;
+}
+
 void updateBrightness(uint32_t now) {
   // short visible events keep the screen up while they play
   if (pet.evolving() || pet.ceremony || pet.eating() || pet.showHeart()) {
@@ -1565,7 +1623,14 @@ void updateBrightness(uint32_t now) {
   uint32_t idle = idleSince(now);
   dimStage = (idle > powerDimMs(gPowerLevel, 2)) ? 2 : (idle > powerDimMs(gPowerLevel, 1)) ? 1 : 0;
   bool installer = lastSerialAt && now - lastSerialAt < 30000;
-  if (!screenOff && idle > AUTO_OFF_MS && !installer && !gStandbyOn) {   // plugged in: the standby clock stays
+  bool deskStay = false;
+  if (gDesk && !screenOff && idle > AUTO_OFF_MS && usbPresent() && deskDay(sceneHour()) && !gDeskOn) {
+    deskCloseMenus();
+    const uint8_t scr = uiCurrentScreen();   // the animal is in view again: nothing to switch off
+    deskStay = (scr == SCR_MAIN || scr == SCR_LEARN) && !pet.ceremony && !pet.evolving() && !alarmRinging;
+  }
+  if (!screenOff && idle > AUTO_OFF_MS && !installer && !gStandbyOn && !gDeskOn && !deskStay) {   // plugged in: the standby clock and the desk stay
+    gDeskDark = gDesk;
     screenOff = true;
     pet.setScreenOff(true);          // the same as a press of PWR: a touch or PWR wakes it
   }
@@ -1587,6 +1652,7 @@ void updateBrightness(uint32_t now) {
   uint8_t target = pet.sleeping ? 25 : base;
   if (dimStage == 1) target = pet.sleeping ? 10 : (base < 60 ? base : 60);
   else if (dimStage == 2) target = gStandbyOn ? (base < 60 ? base : 60) : 8;   // the clock stays readable
+  if (gDeskOn) target = pet.sleeping ? 25 : (base < DESK_BRIGHT_MAX ? base : DESK_BRIGHT_MAX);
   target = powerBrightCap(gPowerLevel, target);
   if (screenOff) target = 0;
   static uint8_t current = 255;
@@ -1985,6 +2051,10 @@ void handleSerial() {
       if (pet.isRegistered(i)) Serial.printf(" %d", i);
     Serial.println();
     Serial.println("DONE");
+  } else if (line.startsWith("TURN ")) {   // TURN 0|90|180|270: which way up the picture is
+    gTurn = turnValid((uint8_t)(line.substring(5).toInt() / 90), GLASS_W, GLASS_H);
+    saveScreenOffSaver();
+    Serial.println("DONE");
   } else if (line == "HEALTH") {
     Serial.printf("up=%lus heap=%u min=%u sd=%d mon=%d\n",
                   (unsigned long)(millis() / 1000), ESP.getFreeHeap(),
@@ -1992,9 +2062,13 @@ void handleSerial() {
     // PSRAM is where the sprites and the framebuffer live, so a memory problem
     // shows up here long before it shows up in the heap figure above.
     Serial.printf("charge=%dmA set=%u\n", batChargeMa(), (unsigned)gChargeSet);
+    Serial.printf("frame=%ums n=%lu turn=%u desk=%d/%d\n", (unsigned)gFrameMs, (unsigned long)gFrames, (unsigned)gTurn * 90, gDesk, gDeskOn);
     Serial.printf("psram=%u screen=%s btlspr=%d/%d\n", (unsigned)ESP.getFreePsram(),
                   SCREEN_NAME[uiCurrentScreen() % SCR_COUNT],
                   btlSprt[0].loaded ? 1 : 0, btlSprt[1].loaded ? 1 : 0);
+    Serial.println("DONE");
+  } else if (line == "CLASS OFF") {     // a forgotten code: the web installer's button sends this
+    classSet(0);
     Serial.println("DONE");
   } else if (line == "POWER") {
     // the power log: per state, the minutes on battery and the percent lost an hour, then the estimate
@@ -2079,6 +2153,7 @@ void handleTouch() {
   i2cLock();                                   // shared with the IMU task
   bool pressed = touch.getPoint(&x, &y, 1) > 0;
   i2cUnlock();
+  if (pressed) { int cx, cy; turnPoint(turnValid(gTurn, GLASS_W, GLASS_H), LCD_WIDTH, LCD_HEIGHT, x, y, cx, cy); x = (int16_t)cx; y = (int16_t)cy; }
 #ifdef TP_BOARD_206
   if (pressed) y = (int16_t)winDesignY(y, LCD_HEIGHT, uiCurrentScreen() == SCR_MAIN);   // bands and the shifted main-screen groups
 #endif
@@ -2119,7 +2194,7 @@ void handleTouch() {
     tY0 = tYl = y;
     tStart = millis();
     holdFired = false;
-    swallowGesture = (dimStage > 0) || screenOff || gStandbyOn;  // si estaba a oscuras, solo despierta
+    swallowGesture = (dimStage > 0) || screenOff || gStandbyOn || gDeskOn;  // si estaba a oscuras, solo despierta
     // ...except the moon of a sleeping pet: a dim screen there is only the night
     // dimming, and swallowing the touch made the first tap "do nothing" (the pet
     // stayed asleep and it looked stuck). The moon is the only live icon asleep.
@@ -2153,7 +2228,8 @@ void handleTouch() {
     if (!holdFired && !swallowGesture && uiCurrentScreen() == SCR_MAIN && millis() - tStart > 3000 &&
         abs(tXl - tX0) < 30 && abs(tYl - tY0) < 30 && inPetZone(tX0, tY0) &&
         !pet.isEgg() && !confirmUntil && !pet.ceremony) {
-      confirmUntil = millis() + 10000;
+      if (gClassMode) fpShowToast(S_CLASS_LOCKED, UI_BAR_BAD);
+      else confirmUntil = millis() + 10000;
       holdFired = true;
     }
   } else if (wasPressed) {  // finger lifts: resolve the gesture
@@ -2180,6 +2256,7 @@ void openClock();  // prototype
 
 void onSwipeV(int dir) {
   if (pet.awaitingStarter()) return;  // blocked during the starter choice
+  if (encDex) { encClose(); return; }   // up or down closes the book
   if (uiCurrentScreen() == SCR_DEXPICK || uiCurrentScreen() == SCR_GYMPICK)
     return;                 // on the chooser, vertical does nothing: pick a row
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
@@ -2197,7 +2274,7 @@ void onSwipeV(int dir) {
   if (lanOpen) { lanLeave(); lanOpen = false; return; }
   if (gymOpen) {
     // Same gesture as the field guide: vertical changes region, horizontal pages.
-    gymRegion = (uint8_t)((gymRegion + (dir > 0 ? 1 : GYM_REGIONS - 1)) % GYM_REGIONS);
+    gymRegion = (uint8_t)((gymRegion + (dir > 0 ? 1 : regionsShown() - 1)) % regionsShown());
     gymPage = 0;
     sfxPlay(SFX_TAP);
     return;
@@ -2218,7 +2295,7 @@ void onSwipeV(int dir) {
   if (gameOpen || sackOpen || spdOpen || fpOpen) return;
   if (galleryOpen) {
     if (galleryDetail) { galleryDetail = 0; gallerySprt.unload(); galleryDirty = true; return; }
-    galleryRegion = (uint8_t)((galleryRegion + (dir > 0 ? 1 : GAL_REGIONS - 1)) % GAL_REGIONS);
+    { const uint8_t n = rpickRegions(RPICK_FOR_DEX); galleryRegion = (uint8_t)((galleryRegion + (dir > 0 ? 1 : n - 1)) % n); }
     galleryPage = 0;
     galleryDirty = true;
     sfxPlay(SFX_TAP);
@@ -2288,7 +2365,7 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
   uiTextFit(UIF_SMALL, PDET_L_X + PDET_L_W / 2, PDET_BTN_Y + PDET_BTN_H / 2 + 7,
             leftLbl, leftOk ? UI_BG_DAY : 0x8410, 1, PDET_L_W - 8);
 
-  gfx->fillRoundRect(PDET_R_X, PDET_BTN_Y, PDET_R_W, PDET_BTN_H, 10, UI_BAR_BAD);
+  gfx->fillRoundRect(PDET_R_X, PDET_BTN_Y, PDET_R_W, PDET_BTN_H, 10, gClassMode ? UI_TRACK_TEXT : UI_BAR_BAD);
   gfx->drawRoundRect(PDET_R_X, PDET_BTN_Y, PDET_R_W, PDET_BTN_H, 10, UI_INK);
   uiTextFit(UIF_SMALL, PDET_R_X + PDET_R_W / 2, PDET_BTN_Y + PDET_BTN_H / 2 + 7,
             T(S_RELEASE_BTN), UI_WHITE, 1, PDET_R_W - 8);
@@ -2316,6 +2393,7 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
     drawConfirmPanel(q, T(S_RELEASE_GONE), nullptr, UI_BAR_BAD,
                      T(S_YES), UI_BAR_BAD, UI_WHITE, T(S_NO), UI_TRACK_TEXT, UI_INK);
   }
+  if (gClassMode) drawFpToast();
   gfx->flush();
 }
 
@@ -2466,6 +2544,7 @@ void partyTap(int16_t x, int16_t y) {
       return;
     }
     if (monSheetBtn(x, y, false)) {          // RELEASE -- ask first, always
+      if (gClassMode) { fpShowToast(S_CLASS_LOCKED, UI_BAR_BAD); return; }
       releaseConfirm = true;
       sfxPlay(SFX_TAP);
       return;
@@ -2547,6 +2626,7 @@ void onSwipe(int dir) {
   if (rpickSwipe(dir)) return;
   if (pet.awaitingStarter()) return;  // blocked during the starter choice
   if (tourOpen) { tourSwipe(dir); return; }
+  if (encDex) { encTurn(dir > 0 ? -1 : 1); return; }
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
   if (shopSwipe(dir)) return;
   if (missionsOpen || walletOpen || hubOpen || shopOpen || bagOpen || hatAdjust || foodOpen || bathOpen || sleepOpen || mapOpen || placeScene || trophyOpen || choresOpen || piggyOpen || diaryOpen || mailOpen) {
@@ -2607,6 +2687,7 @@ void onSwipe(int dir) {
   if (gameOpen || spdOpen || fpOpen) return;   // the X is the only way out of a game
   if (kbOpen) return;
   if (clockOpen) {   // settings: horizontal pages, circular; OK/cancel close it
+    if (gClassMode || classPad) return;
     int p = (int)settingsPage + (dir > 0 ? -1 : 1);
     settingsPage = (uint8_t)((p + SET_PAGES) % SET_PAGES);
     return;
@@ -2667,6 +2748,7 @@ void onTap(int16_t x, int16_t y) {
   if (uiCurrentScreen() == SCR_MAIN && !pet.awaitingStarter() && !pet.ceremony) {
     if (gymButtonHit(x, y)) { sfxPlay(SFX_TAP); gymCardOpen = true; return; }   // phase 34: the next leader is waiting
     if (gymDialHit(x, y) || stepPlateHit(x, y)) { sfxPlay(SFX_TAP); stepsOpen = true; return; }   // phase 35: how far
+    if (encButtonHit(x, y)) { sfxPlay(SFX_TAP); encOpenFor(pet.speciesId); return; }
     if (!confirmUntil && teamButtonHit(x, y)) { sfxPlay(SFX_TAP); partyOpen = true; return; }      // phase 38: the team
   }
   if (pet.awaitingStarter()) {  // first game: region, then starter
@@ -2841,6 +2923,7 @@ void onTap(int16_t x, int16_t y) {
     partyTap(x, y);
     return;
   }
+  if (encDex) { encTap(x, y); return; }
   if (galleryOpen) {
     if (galleryPick) {
       if (exitHit(x, y)) { galleryOpen = false; sfxPlay(SFX_TAP); return; }
@@ -3003,7 +3086,6 @@ void onTap(int16_t x, int16_t y) {
       else if (i == BTN_LIGHT) { if (pet.sleeping) pet.toggleLight(); else sleepOpen = true; }
       else if (i == BTN_BATH) bathOpen = true;
       else if (i == BTN_MAP) mapOpen = true;
-      else if (i == BTN_PLAY) { if (!fpBlockedBySick()) fpMenuCat = 5; }   // the Fun games list (FP_CAT_FUN + 1, defined further down)
       else if (!fpBlockedBySick()) trainOpen = true;
       return;
     }
@@ -5011,6 +5093,7 @@ RTC_NOINIT_ATTR uint32_t gCrumbHeap;
 // Which screen is on the panel RIGHT NOW, in the same order render() tests.
 uint8_t uiCurrentScreen() {
   if (pet.awaitingStarter()) return starterRegionDone ? SCR_STARTER : SCR_REGION;
+  if (encDex) return SCR_MENU;
   if (galleryOpen) return galleryPick ? SCR_DEXPICK : SCR_GALLERY;
   if (movePickOpen) return SCR_MOVEPICK;
   if (partyOpen) return boxOpen ? SCR_BOX : SCR_PARTY;
@@ -5081,6 +5164,11 @@ void render() {
     else renderStarterSelect();
     return;
   }
+  gDeskFact = 0;
+  if (gDeskOn && !pet.isEgg() && !pet.sleeping) {              // the desk teaches too: a page now and then
+    gDeskFact = deskFact(pet.lastSeenEpoch / 60);
+  }
+  if (encDex || gDeskFact) { renderEnc(); return; }
   if (galleryOpen) {
     if (galleryPick) { renderRegionPick(RPICK_FOR_DEX); return; }
     renderGallery();
@@ -5216,7 +5304,7 @@ void render() {
     renderPlayer();
     return;
   }
-  if (pet.hasLearnOffer()) {
+  if (pet.hasLearnOffer() && !gDeskOn) {   // on the desk it waits for a touch
     renderLearn();
     return;
   }
@@ -5303,8 +5391,10 @@ void render() {
     const char *base = pet.nick[0] ? pet.nick : dexName(d);
     snprintf(name, sizeof(name), T(S_NAME_FMT), pet.shiny ? "*" : "", base, pet.level());
     drawHeader(name, gNight || gDarkBg ? UI_INK_NIGHT : nameOnSky(d.accent), statusMsg());
-    { WView v(WTOP_DY); drawStreakBadge(); }
-    drawTopBar();
+    if (!gDeskOn) {   // the desk shows the animal and its place, nothing to press
+      { WView v(WTOP_DY); drawStreakBadge(); }
+      drawTopBar();
+    }
     drawDecor();
     drawPet();
     drawEatFood();
@@ -5317,11 +5407,12 @@ void render() {
     drawPoops();
     drawSweep();
     drawLightsOff();
-    { WView v(WTOP_DY); const bool dk = gDarkBg; gDarkBg = false; drawStepPlate(); gDarkBg = dk; }   // a white plate: the day ink
+    if (!gDeskOn) { WView v(WTOP_DY); const bool dk = gDarkBg; gDarkBg = false; drawStepPlate(); gDarkBg = dk; }   // a white plate: the day ink
 #ifdef TP_WATCH_LAYOUT
-    if (!pet.ceremony && !confirmUntil && !pet.awaitingStarter()) drawGymDial(inkColor());   // over the scenery, which hid it
+    if (!gDeskOn && !pet.ceremony && !confirmUntil && !pet.awaitingStarter()) drawGymDial(inkColor());   // over the scenery, which hid it
 #endif
-    {
+    if (!gDeskOn) drawEncButton(inkColor());
+    if (!gDeskOn) {
       WView v(WBOT_DY);   // the watch: buttons and arrow sit lower, in the bottom band
       drawButtons();
       drawUpHint();
@@ -5438,6 +5529,7 @@ void respawnBall() {
 // happiness, and a pet that just played should be happier for it. The
 // gameOver/over guards stop a swipe during the results screen paying twice.
 void drawExitBtn() {
+  { WView v(-1); }                       // the watch: the band above is copied before the X is there, or it shows twice
   gfx->fillCircle(CX, EXIT_BTN_Y, EXIT_BTN_R, UI_BAR_BAD);
   gfx->drawCircle(CX, EXIT_BTN_Y, EXIT_BTN_R, UI_WHITE);
   for (int t = -1; t <= 1; t++) {        // a thick X, 3 pixels wide
@@ -5615,6 +5707,9 @@ void renderSack() {
 
 // minigame background: the creature's habitat (sky by hour + biome ground)
 void drawGameScene() {
+#ifdef TP_WATCH_LAYOUT
+  gfx->plainBands();                     // no leftovers of the main screen above and below the game
+#endif
   int hh = sceneHour();
   bool night = hh < 6 || hh >= 20;
   uint16_t top, bot;
@@ -5770,7 +5865,8 @@ void openClock() {
   if (!e) e = pet.lastSeenEpoch;
   clockH = (e / 3600) % 24;
   clockM = (e / 60) % 60;
-  settingsPage = SET_TIME;
+  settingsPage = gClassMode ? SET_CLASS : SET_TIME;   // in class mode that page is the only one
+  classPad = 0;
   clockOpen = true;
 }
 
@@ -6074,6 +6170,10 @@ void renderClock() {
     renderModePage();
   } else if (settingsPage == SET_REGIONS) {
     renderRegionsPage();
+  } else if (settingsPage == SET_DESK) {
+    renderDeskPage();
+  } else if (settingsPage == SET_CLASS) {
+    renderClassPage();
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
   } else if (settingsPage == SET_CHARGE) {
     renderChargePage();
@@ -6106,7 +6206,8 @@ void renderClock() {
 
   // page dots, like the player card's
   for (uint8_t i = 0; i < SET_PAGES; i++) {
-    int dx = CX - (SET_PAGES - 1) * 13 + i * 26;
+    if (gClassMode || classPad) break;
+    int dx = CX - (SET_PAGES - 1) * 12 + i * 24;
     if (i == settingsPage) gfx->fillCircle(dx, SET_DOTS_Y, 5, UI_INK);
     else gfx->drawCircle(dx, SET_DOTS_Y, 4, UI_INK);
   }
@@ -6115,6 +6216,7 @@ void renderClock() {
   uiText(UIF_BIG, CX, SET_OK_Y + 34, "OK", UI_BG_DAY, 1);
 
   uiTextFit(UIF_SMALL, CX, 434, T(S_CLOCK_CANCEL), UI_TRACK_TEXT, 1, 220);
+  if (gClassMode) drawFpToast();
   gfx->flush();
 }
 
@@ -6142,6 +6244,8 @@ void saveScreenOffSaver() {
   bp.putUChar("sto", gScreenTimeout);
   bp.putUChar("sbc", gStandbyClock);
   bp.putUChar("chg", gChargeSet);
+  bp.putUChar("trn", gTurn);
+  bp.putUChar("dsk", gDesk ? 1 : 0);
   bp.end();
 }
 
@@ -6173,6 +6277,7 @@ void clockTap(int16_t x, int16_t y) {
   // OK is on every page; only the time page has something to apply
   if (y >= SET_OK_Y && y <= SET_OK_Y + SET_OK_H && x >= SET_OK_X && x <= SET_OK_X + SET_OK_W) {
     if (settingsPage == SET_TIME) applyClock();
+    else if (classPad) classPadOk();
     else clockOpen = false;
     return;
   }
@@ -6243,6 +6348,10 @@ void clockTap(int16_t x, int16_t y) {
     modePageTap(x, y);
   } else if (settingsPage == SET_REGIONS) {
     regionsPageTap(x, y);
+  } else if (settingsPage == SET_DESK) {
+    deskPageTap(x, y);
+  } else if (settingsPage == SET_CLASS) {
+    classPageTap(x, y);
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
   } else if (settingsPage == SET_CHARGE) {
     chargePageTap(x, y);
@@ -8620,7 +8729,9 @@ static_assert(RPICK_DOTS_Y - RPICK_DOT_R > RPICK_Y(2) + RPICK_H,
 // happily: built, reachable, and looking absent. That is the exact failure the
 // chooser was added to prevent.
 uint8_t rpickRegions(uint8_t mode) {
-  return (mode == RPICK_FOR_GYMS) ? (uint8_t)GYM_REGIONS : (uint8_t)GAL_REGIONS;
+  static_assert(GYM_REGIONS == GAL_REGIONS, "a ladder in every region");
+  (void)mode;
+  return regionsShown();                 // in class mode without TERROR
 }
 
 uint8_t rpickPageCount(uint8_t mode) {
@@ -8991,6 +9102,7 @@ void boxTap(int16_t x, int16_t y) {
       return;
     }
     if (monSheetBtn(x, y, false)) {         // RELEASE -- ask first, always
+      if (gClassMode) { fpShowToast(S_CLASS_LOCKED, UI_BAR_BAD); return; }
       releaseConfirm = true;
       sfxPlay(SFX_TAP);
       return;
@@ -9185,6 +9297,9 @@ void keyboardTap(int16_t x, int16_t y) {
 #define GAL_X 73
 #define GAL_Y 84
 #define GAL_CELL 80
+#define GALBOOK_X 372         // the book in the field guide's detail view
+#define GALBOOK_Y 336
+static bool bookHit(int cx, int cy, int x, int y) { const int dx = x - cx, dy = y - cy; return dx * dx + dy * dy <= 34 * 34; }
 
 // draws a thumbnail centred in its cell; sil=true paints it in ink
 void drawThumb(const uint8_t *b, int x, int y, int s, bool sil) {
@@ -9220,6 +9335,7 @@ void renderGallery() {
       const uint8_t *t = thumbs.get(galleryDetail);
       if (t) drawThumb(t, CX - GAL_CELL, 135, 4, !reg);
     }
+    if (reg) drawBookIcon(GALBOOK_X, GALBOOK_Y, UI_INK);
     uiText(UIF_SMALL, CX, 422, T(S_DETAIL_BACK), UI_INK, 1);
     gfx->flush();
     return;
@@ -9267,6 +9383,7 @@ void renderGallery() {
 }
 
 void galleryTap(int16_t x, int16_t y) {
+  if (galleryDetail && pet.isRegistered(galleryDetail) && bookHit(GALBOOK_X, GALBOOK_Y, x, y)) { sfxPlay(SFX_TAP); encOpenFor(galleryDetail); return; }
   if (galleryDetail) {  // back to the grid
     galleryDetail = 0;
     gallerySprt.unload();
@@ -9441,6 +9558,325 @@ bool drawGymDial(uint16_t ink) {
   return true;
 }
 
+// ---------- the encyclopedia ----------
+// A book under the gym's dial: what the animal is like in real life (facts.h). The sheet is in the
+// board's 8 languages, the text in Spanish and English (English for the rest).
+
+#ifdef TP_WATCH_LAYOUT
+#define ENCBTN_X GYMBTN_X
+#define ENCBTN_Y (GYMBTN_Y + 62)
+#else
+#define ENCBTN_X 411          // the same arc as the dial, just below it
+#define ENCBTN_Y 297
+#endif
+#define ENCBTN_R 25
+
+void drawBookIcon(int x, int y, uint16_t ink) {
+  gfx->fillCircle(x, y, ENCBTN_R, gNight ? C565(0x1c, 0x26, 0x44) : UI_WHITE);
+  gfx->drawCircle(x, y, ENCBTN_R, ink);
+  const uint16_t cover = C565(0xc9, 0x5a, 0x3a), page = C565(0xff, 0xf6, 0xdf), line = C565(0xa8, 0x9a, 0x80);
+  gfx->fillRoundRect(x - 16, y - 9, 33, 21, 3, cover);
+  for (int s = -1; s <= 1; s += 2) {                    // two pages, a little higher at the outside
+    const int l = s < 0 ? x - 14 : x + 1;
+    gfx->fillRect(l, y - 10, 14, 19, page);
+    gfx->drawRect(l, y - 10, 14, 19, ink);
+    for (int k = 0; k < 3; k++) gfx->drawFastHLine(l + 3, y - 6 + k * 5, 8, line);
+  }
+  gfx->drawFastVLine(x, y - 9, 20, ink);
+}
+
+static bool encButtonShown() { return !pet.isEgg() && !pet.ceremony && !confirmUntil && !pet.awaitingStarter(); }
+void drawEncButton(uint16_t ink) {
+  if (!encButtonShown()) return;
+  drawBookIcon(ENCBTN_X, ENCBTN_Y, ink);
+}
+bool encButtonHit(int16_t x, int16_t y) { return encButtonShown() && bookHit(ENCBTN_X, ENCBTN_Y, x, y); }
+void encOpenFor(int16_t id) { encDex = id; encPage = 0; }
+
+// Text with accents: a byte 1..8 before a letter is its mark, drawn over the ASCII font.
+static int encWidth(const UiFont &f, const char *s) {
+  for (const char *c = s; *c; c++) if ((uint8_t)*c >= 127) return uiTextWidth(f, s);
+  int w = 0;
+  for (; *s; s++) w += *s == 7 ? f.g['?' - 32].adv : *s == 8 ? f.g['!' - 32].adv : *s >= 32 ? f.g[*s - 32].adv : 0;
+  return w;
+}
+static void encMark(const UiFont &f, char m, char c, int x, int y, uint16_t col) {
+  const UiGlyph &g = f.g[c - 32];
+  const int cx = x + g.xo + g.w / 2;
+  if (m == 6) { gfx->fillRect(cx, y, 2, 3, col); gfx->fillRect(cx - 2, y + 3, 3, 2, col); return; }
+  const int t = y + (c == 'i' ? f.g['x' - 32].yo : g.yo) - 1;    // the letter's top
+  for (int k = 0; k < 2; k++) {                       // two pixels thick
+    const int b = t - 1 - k;
+    if (m == 1) gfx->drawLine(cx - 1, b, cx + 3, b - 4, col);
+    else if (m == 4) gfx->drawLine(cx + 1, b, cx - 3, b - 4, col);
+    else if (m == 5) { gfx->drawLine(cx - 4, b, cx, b - 3, col); gfx->drawLine(cx, b - 3, cx + 4, b, col); }
+    else if (m == 2) { gfx->drawLine(cx - 4, b - 1, cx - 2, b - 3, col); gfx->drawLine(cx - 2, b - 3, cx + 1, b - 1, col); gfx->drawLine(cx + 1, b - 1, cx + 4, b - 3, col); }
+  }
+  if (m == 3) { gfx->fillRect(cx - 4, t - 5, 3, 3, col); gfx->fillRect(cx + 2, t - 5, 3, 3, col); }
+}
+static void encText(const UiFont &f, int x, int y, const char *s, uint16_t col, int align) {
+  for (const char *c = s; *c; c++) if ((uint8_t)*c >= 127) { uiText(f, x, y, s, col, align); return; }
+  if (align) x -= encWidth(f, s) / (align == 1 ? 2 : 1);
+  char run[2] = { 0, 0 };
+  for (char m = 0; *s; s++) {
+    if (*s > 0 && *s < 7) { m = *s; continue; }
+    if (*s == 7 || *s == 8) {                         // the opening ? and !: the glyph turned round, a little lower
+      const UiGlyph &g = f.g[(*s == 7 ? '?' : '!') - 32];
+      for (int j = 0; j < g.h; j++)
+        for (int i = 0; i < g.w; i++) {
+          const int n = j * g.w + i;
+          if (((f.bits[g.off + (n >> 1)] >> ((n & 1) ? 0 : 4)) & 15) > 6) gfx->drawPixel(x + g.xo + g.w - 1 - i, y + g.yo + 4 + g.h - 1 - j, col);
+        }
+      x += g.adv; continue;
+    }
+    const UiGlyph &g = f.g[*s - 32];
+    if (m && *s == 'i') {                             // an i with a mark loses its dot
+      const int top = f.g['x' - 32].yo - 1;
+      for (int j = 0; j < g.h; j++)
+        for (int i = 0; i < g.w; i++) {
+          const int n = j * g.w + i;
+          if (g.yo + j >= top && ((f.bits[g.off + (n >> 1)] >> ((n & 1) ? 0 : 4)) & 15) > 6) gfx->drawPixel(x + g.xo + i, y + g.yo + j, col);
+        }
+    } else { run[0] = *s; uiText(f, x, y, run, col, 0); }
+    if (m) { encMark(f, m, *s, x, y, col); m = 0; }
+    x += g.adv;
+  }
+}
+
+// Centred lines of at most maxW; returns how many. With draw false it only counts them.
+static int encWrap(const UiFont &f, int y, int lineH, int maxW, const char *s, uint16_t col, bool draw) {
+  char line[96]; int n = 0;
+  while (*s) {
+    int best = 0, i = 0;
+    for (; s[i] && i < (int)sizeof(line) - 1; i++) {
+      line[i] = s[i]; line[i + 1] = 0;
+      if (s[i + 1] == ' ' || !s[i + 1]) { if (encWidth(f, line) > maxW) break; best = i + 1; }
+    }
+    if (!best) best = i ? i : 1;                      // one word wider than the line: as it is
+    memcpy(line, s, best); line[best] = 0;
+    if (draw) encText(f, CX, y + n * lineH, line, col, 1);
+    n++;
+    s += best; while (*s == ' ') s++;
+  }
+  return n;
+}
+
+int encLines(const char *s, int maxW) { return encWrap(UIF_SMALL, 0, 0, maxW, s, 0, false); }   // for the test
+static void encNum(char *b, size_t n, float v) {      // 1.5, or 1,5 where that is how it is written
+  if (v >= 10 || v == (int)v) snprintf(b, n, "%d", (int)(v + 0.5f));
+  else snprintf(b, n, "%.1f", v);
+  if (gLang != LANG_EN && gLang != LANG_ZH && gLang != LANG_KO) for (; *b; b++) if (*b == '.') *b = ',';
+}
+void encRange(char *b, size_t n, float lo, float hi, const char *unit) {
+  char p[12], q[12];
+  encNum(p, sizeof(p), lo); encNum(q, sizeof(q), hi);
+  if (!strcmp(p, q)) snprintf(b, n, "%s %s", p, unit);
+  else snprintf(b, n, "%s - %s %s", p, q, unit);
+}
+void encSize(int id, char *b, size_t n) {   // plain types: the emulator writes its own prototypes
+  const FactSheet &f = *factSheet(id);
+  if (f.mmHi >= 1000) encRange(b, n, f.mmLo / 1000.0f, f.mmHi / 1000.0f, "m");
+  else if (f.mmLo >= 10) encRange(b, n, f.mmLo / 10.0f, f.mmHi / 10.0f, "cm");
+  else encRange(b, n, f.mmLo / 10.0f, f.mmHi / 10.0f, "cm");
+}
+void encWeight(int id, char *b, size_t n) {
+  const FactSheet &f = *factSheet(id);
+  if (f.gHi >= 1000000 && f.gLo >= 1000000) encRange(b, n, f.gLo / 1e6f, f.gHi / 1e6f, "t");
+  else if (f.gHi >= 1000) encRange(b, n, f.gLo / 1000.0f, f.gHi / 1000.0f, "kg");
+  else encRange(b, n, (float)f.gLo, (float)f.gHi, "g");
+}
+// "Forest, rivers and lakes": the codes of a list, 1-based, in the active language
+void encList(char *b, size_t n, int first, const uint8_t *codes, int count) {
+  size_t k = 0; b[0] = 0;
+  for (int i = 0; i < count; i++)
+    if (codes[i]) k += snprintf(b + k, k < n ? n - k : 0, "%s%s", k ? ", " : "", T((StrId)(first + codes[i] - 1)));
+  char *c = b; while (*c > 0 && *c < 9) c++;          // the first letter in capitals
+  if (*c >= 'a' && *c <= 'z') *c -= 32;
+}
+#define ENC_TEXT_W 322   // the last line of a text sits low in the circle
+#define ENC_PAGES 6      // for every creature: an animal's sheet, or five pages on a legend
+
+static void encRow(int &y, StrId label, const char *val, uint16_t col, int maxW) {
+  encText(UIF_TINY, CX, y, T(label), UI_BAR_BAD, 1);
+  y += 25;
+  y += encWrap(UIF_SMALL, y, 24, maxW, val, col, true) * 24 + 10;
+}
+
+// a pale accent (yellow, cream) goes darker until it reads on the cream page
+static uint16_t encInk(uint16_t c) {
+  for (int k = 0; k < 4 && (c >> 11) * 2 * 30 + (c >> 5 & 63) * 59 + (c & 31) * 2 * 11 > 3000; k++) c = lerp565(c, RGB565_BLACK, 1, 5);
+  return c;
+}
+
+// The big sprite of the page: your own animal as it is now, or this species as a cub (0) or an adult (2) from the card.
+static int16_t encSprId = 0; static uint8_t encSprGrowth = 2;   // the last one asked for, so a missing file is not retried
+static SprtMon *encSprite(int16_t id, uint8_t growth, bool own) {
+  if (own && id == pet.speciesId && !galleryOpen && sprt.loaded) return &sprt;
+  if (encSprId != id || encSprGrowth != growth || (gallerySprt.dex != id && gallerySprt.loaded)) {
+    encSprId = id; encSprGrowth = growth;
+    gallerySprt.load(id, galleryOpen ? pet.isShinyRegistered(id) : pet.shiny, growth);
+  }
+  return gallerySprt.loaded ? &gallerySprt : nullptr;
+}
+void encClose() {
+  encDex = 0; encSprId = 0; galleryDirty = true;
+  if (galleryOpen && galleryDetail) gallerySprt.load(galleryDetail, pet.isShinyRegistered(galleryDetail));
+  else gallerySprt.unload();
+}
+
+// A heading and its text at the bottom of the page, the creature above them
+static void encStory(int16_t id, SprtMon *m, uint8_t act, StrId head, uint8_t part) {
+  char b[FACT_TEXT_MAX];
+  factText(id, gLang == LANG_ES ? part + 1 : part, b, sizeof(b));
+  const int n = encWrap(UIF_SMALL, 0, 0, ENC_TEXT_W, b, 0, false);
+  const int top = 392 - n * 25;
+  if (m) drawSprtActM(*m, m->has(act) ? act : SPRT_IDLE, CX, top - 40, millis(), true, false, n > 5 ? 3 : 4);
+  else if (const uint8_t *t = thumbs.get(id)) drawThumb(t, CX - GAL_CELL / 2, n > 5 ? top - 112 : top - 140, n > 5 ? 2 : 3, false);
+  encText(UIF_SMALL, CX, top - 8, T(head), UI_BAR_BAD, 1);
+  encWrap(UIF_SMALL, top + 20, 25, ENC_TEXT_W, b, UI_INK, true);
+}
+
+// The painted part of the first idle frame, in art pixels
+static bool encBox(const SprtAct &a, int &x0, int &y0, int &w, int &h) {
+  int x1 = -1, y1 = -1; x0 = a.w; y0 = a.h;
+  for (int r = 0; r < a.h; r++) for (int c = 0; c < a.w; c++)
+    if (a.data[r * a.w + c] != 0xFF) { if (c < x0) x0 = c; if (c > x1) x1 = c; if (r < y0) y0 = r; y1 = r; }
+  w = x1 - x0 + 1; h = y1 - y0 + 1;
+  return x1 >= 0;
+}
+// A child 1.30 m tall, standing on (cx, gy) and h pixels high
+static void encChild(int cx, int gy, int h, uint16_t col) {
+  const int u = h > 24 ? h : 24;
+  gfx->fillCircle(cx, gy - h + u * 9 / 100, u * 9 / 100, col);
+  gfx->fillRoundRect(cx - u * 9 / 100, gy - u * 79 / 100, u * 18 / 100, u * 36 / 100, u * 4 / 100, col);
+  for (int s = -1; s <= 1; s += 2) {
+    gfx->fillRoundRect(cx + s * u * 13 / 100 - u * 3 / 100, gy - u * 78 / 100, u * 6 / 100, u * 34 / 100, u * 3 / 100, col);
+    gfx->fillRect(cx + s * u * 5 / 100 - u * 7 / 200, gy - u * 46 / 100, u * 7 / 100, u * 46 / 100, col);
+  }
+}
+// A child's open hand, 14 cm from the wrist to the fingertips
+static void encHand(int cx, int gy, int h, uint16_t col) {
+  static const uint8_t TOP[4] = { 88, 98, 100, 90 };
+  const int f = h * 11 / 100;
+  gfx->fillRoundRect(cx - h * 26 / 100, gy - h * 56 / 100, h * 52 / 100, h * 56 / 100, h * 14 / 100, col);
+  for (int i = 0; i < 4; i++)
+    gfx->fillRoundRect(cx + h * (i * 14 - 26) / 100, gy - h * TOP[i] / 100, f, h * (TOP[i] - 40) / 100, f / 2, col);
+  for (int i = 0; i < 12; i++) gfx->fillCircle(cx + h * (20 + i * 2) / 100, gy - h * (22 + i * 3) / 100, h * 6 / 100, col);   // the thumb
+}
+
+// The animal at its largest, to scale beside a child (or a child's hand when it is small)
+static void encScale(int16_t id, SprtMon *m) {
+  const FactSheet &f = *factSheet(id);
+  const bool hand = f.mmHi < 400;
+  const int objH = hand ? 140 : 1300, objW = hand ? 100 : 420, ground = 312;
+  int bx = 0, by = 0, bw = 1, bh = 1;
+  if (m && !encBox(m->acts[SPRT_IDLE], bx, by, bw, bh)) m = nullptr;
+  const float len = f.mmHi;                                   // the measured side, in mm
+  const float aw = f.kind == 1 ? len * bw / bh : len * f.wide / 100, ah = f.kind == 1 ? len : aw * bh / bw;
+  const float blockW = f.kind == 1 ? aw : max(aw, len), tall = max(ah, (float)objH);
+  const float s = min(330.0f / (blockW + objW), 188.0f / tall);
+  const int bpx = max(2, (int)(blockW * s)), opx = (int)(objW * s), gap = f.kind == 1 ? 34 : 20;
+  const int left = CX - (bpx + gap + opx) / 2, ax = left + bpx / 2;
+  const uint16_t rule = C565(0x7a, 0x72, 0x5c);
+  gfx->drawFastHLine(CX - 180, ground, 360, UI_TRACK_TEXT);
+  if (m) {
+    const SprtAct &a = m->acts[SPRT_IDLE];
+    const int pw = max(2, (int)(aw * s)), ph = max(2, (int)(ah * s));
+    for (int y = 0; y < ph; y++) for (int x = 0; x < pw;) {   // nearest pixel, whatever the scale; runs of one colour at once
+      const uint8_t *row = a.data + (by + y * bh / ph) * a.w + bx;
+      const uint8_t i = row[x * bw / pw];
+      int e = x + 1; while (e < pw && row[e * bw / pw] == i) e++;
+      if (i != 0xFF) gfx->drawFastHLine(ax - pw / 2 + x, ground - ph + y, e - x, m->pal[i]);
+      x = e;
+    }
+  }
+  const int ox = left + bpx + gap + opx / 2;
+  if (hand) encHand(ox, ground, (int)(objH * s), C565(0xd9, 0x9a, 0x6c));
+  else encChild(ox, ground, (int)(objH * s), C565(0x2f, 0x7f, 0x9e));
+  if (f.kind == 1) {                                          // the measuring line
+    const int x = left + bpx + 10, t = ground - (int)(len * s);
+    gfx->drawFastVLine(x, t, ground - t, rule); gfx->drawFastHLine(x - 4, t, 9, rule); gfx->drawFastHLine(x - 4, ground, 9, rule);
+  } else {
+    gfx->drawFastHLine(left, ground + 9, bpx, rule); gfx->drawFastVLine(left, ground + 5, 9, rule); gfx->drawFastVLine(left + bpx - 1, ground + 5, 9, rule);
+  }
+  char b[FACT_TEXT_MAX];
+  encText(UIF_TINY, CX, 346, T(f.kind == 0 ? S_ENC_LEN : f.kind == 1 ? S_ENC_HEIGHT : S_ENC_WING), UI_BAR_BAD, 1);
+  encSize(id, b, sizeof(b)); encText(UIF_SMALL, CX, 372, b, UI_INK, 1);
+  encText(encWidth(UIF_SMALL, T(hand ? S_ENC_HAND : S_ENC_CHILD)) > 310 ? UIF_TINY : UIF_SMALL, CX, 400, T(hand ? S_ENC_HAND : S_ENC_CHILD), rule, 1);
+}
+
+// "Lynx, puma": the relatives of an animal that are in the game
+void encRelatives(int id, char *b, size_t n) {
+  size_t k = 0; b[0] = 0;
+  for (int i = 0; i < 3; i++)
+    if (const uint16_t r = factSheet(id)->rel[i]) k += snprintf(b + k, k < n ? n - k : 0, "%s%s", k ? ", " : "", dexName(DEX_TBL[r]));
+  if (!k) snprintf(b, n, "%s", T(S_ENC_ALONE));
+}
+void encFamily(int id, char *b, size_t n) {
+  const FactFamily &f = FACT_FAMILY[factSheet(id)->fam];
+  snprintf(b, n, "%s (%s)", f.name, gLang == LANG_ES ? f.es : f.en);
+}
+
+void renderEnc() {
+  gfx->fillScreen(RGB565_BLACK);
+  fillPageBg(UI_BG_DAY);
+  const int16_t id = gDeskFact ? pet.speciesId : encDex;
+  const uint8_t page = gDeskFact ? gDeskFact - 1 : encPage;
+  const DexEntry &d = DEX_TBL[id];
+  const FactSheet *f = factSheet(id);
+  char b[FACT_TEXT_MAX];
+  uiTextFit(UIF_BIG, CX, 72, dexName(d), encInk(d.accent), 1, 240);
+  factText(id, gLang == LANG_ES ? FACT_FROM_ES : FACT_FROM_EN, b, sizeof(b));
+  encText(encWidth(UIF_SMALL, b) > 290 ? UIF_TINY : UIF_SMALL, CX, 96, b, C565(0x7a, 0x72, 0x5c), 1);
+  if (page == 0) encStory(id, encSprite(id, 2, true), SPRT_IDLE, S_ENC_KNOW, FACT_EN);
+  else if (!f) {                                               // a legend: what it is like, what it does, its origin, the real part, a question
+    static const StrId HEAD[5] = { S_ENC_LOOKS, S_ENC_DOES, S_ENC_FROM, S_ENC_REAL, S_ENC_THINK };
+    static const uint8_t ACT[5] = { SPRT_IDLE, SPRT_ATTACK, SPRT_WALKR, SPRT_IDLE, SPRT_HAPPY };
+    encStory(id, encSprite(id, 2, true), ACT[page - 1], HEAD[page - 1], FACT_MORE + (page - 1) * 2);
+  } else if (page == 1) {
+    uint8_t pl[9]; int k = 0;
+    for (uint8_t i = 0; i < 9; i++) if (f->place >> i & 1) pl[k++] = i + 1;
+    int y = 136;
+    encList(b, sizeof(b), S_ENC_PL_0, pl, k); encRow(y, S_ENC_LIVES, b, UI_INK, 350);
+    encList(b, sizeof(b), S_ENC_HAB_1, f->hab, 3); encRow(y, S_ENC_HAB, b, UI_INK, 360);
+    encList(b, sizeof(b), S_ENC_FOOD_1, f->food, 5); encRow(y, S_ENC_FOOD, b, UI_INK, 350);
+  } else if (page == 2) {
+    int y = 136;
+    encSize(id, b, sizeof(b)); encRow(y, f->kind == 0 ? S_ENC_LEN : f->kind == 1 ? S_ENC_HEIGHT : S_ENC_WING, b, UI_INK, 350);
+    encWeight(id, b, sizeof(b)); encRow(y, S_ENC_WEIGHT, b, UI_INK, 350);
+    if (f->years) { snprintf(b, sizeof(b), T(S_ENC_LIFE_FMT), (unsigned)f->years); encRow(y, S_ENC_LIFE, b, UI_INK, 350); }
+    const uint8_t s = f->status;
+    const uint16_t col = s == 0 ? C565(0x2f, 0x8a, 0x45) : s <= 2 ? C565(0xb5, 0x6a, 0x10) : s <= 5 ? C565(0xc4, 0x35, 0x22) : UI_INK;
+    encRow(y, S_ENC_STATUS, T((StrId)(S_ENC_ST_0 + s)), col, 350);
+  } else if (page == 3) encScale(id, encSprite(id, 2, false));
+  else if (page == 4) encStory(id, encSprite(id, 0, false), SPRT_IDLE, f->egg ? S_ENC_EGG : S_ENC_LIVE, FACT_MORE);
+  else {
+    int y = 136;
+    encRow(y, S_ENC_CLASS, T((StrId)(S_ENC_CL_0 + FACT_FAMILY[f->fam].cls)), UI_INK, 350);
+    encFamily(id, b, sizeof(b)); encRow(y, S_ENC_FAMILY, b, UI_INK, 350);
+    encRelatives(id, b, sizeof(b)); encRow(y, S_ENC_RELATIVES, b, UI_INK, 350);
+  }
+  if (gDeskFact) { gfx->flush(); return; }                  // nothing to press on the desk
+  for (int i = 0; i < ENC_PAGES; i++) {
+    const int x = CX + i * 16 - (ENC_PAGES - 1) * 8;
+    if (i == encPage) gfx->fillCircle(x, 432, 5, UI_INK);
+    else gfx->drawCircle(x, 432, 5, UI_TRACK_TEXT);
+  }
+  for (int s = -1; s <= 1; s += 2) {                // a tap on either half turns the page
+    const int x = CX + s * 62;
+    gfx->fillTriangle(x + s * 12, 432, x, 422, x, 442, UI_BAR_WARN);
+  }
+  drawExitBtn();
+  gfx->flush();
+}
+
+void encTurn(int by) { encPage = (uint8_t)((encPage + by + ENC_PAGES) % ENC_PAGES); }
+void encTap(int16_t x, int16_t y) {
+  sfxPlay(SFX_TAP);
+  if (exitHit(x, y)) { encClose(); return; }
+  encTurn(x < CX ? -1 : 1);
+}
+
 // "Steps done! The challenge comes in N days" -- or tomorrow
 void gymWaitText(char *b, size_t n) {
   uint8_t d = pet.gymWaitDays();
@@ -9558,8 +9994,11 @@ void drawUpHint() {
 
 void drawHeader(const char *name, uint16_t nameColor, const char *msg) {
   { WView v(WTOP_DY); drawBattery(); }                    // the clock row sits in the top band on the watch
-  drawSwipeHints();
-  { WView v(WTOP_DY); drawMenuHint(); }
+  if (!gDeskOn) {
+    drawSwipeHints();
+    WView v(WTOP_DY);
+    drawMenuHint();
+  }
   // narrower than the band so the two top buttons (drawTopBar) stay clear
   uiTextFit(UIF_BIG, CX, 48 + 21, name, nameColor, 1, 220);
   uiTextFit(UIF_SMALL, CX, 84 + 14, msg, inkColor(), 1, 220);
@@ -10301,7 +10740,7 @@ static void drawGauge(int cx, int cy, uint8_t val) {
   for (int k = 0; k < lit; k++) gfx->fillCircle(cx + (int)lroundf(R * C[k]), cy + (int)lroundf(R * S[k]), 2, fill);
 }
 
-// The stat a button's ring shows, or -1 for none (train and the map have no ring).
+// The stat a button's ring shows, or -1 for none (the map has no ring).
 static int buttonGauge(int i) {
   return i == BTN_FOOD ? pet.fullness : i == BTN_LIGHT ? pet.energy : i == BTN_BATH ? pet.hygiene : i == BTN_PLAY ? pet.joy : -1;
 }
@@ -10310,9 +10749,9 @@ void drawButtons() {
   // Soft pastel disc per icon (indexed by BTN_*), a darker ring of the same hue and a drop shadow, so the
   // row reads as raised buttons; the gauge ring round it shows the matching stat.
   const uint16_t tint[BTN_COUNT]   = { C565(255, 230, 224), C565(255, 244, 204),
-                                       C565(220, 238, 255), C565(226, 232, 248), C565(222, 244, 222), C565(255, 226, 240) };
+                                       C565(220, 238, 255), C565(255, 226, 240), C565(222, 244, 222) };
   const uint16_t accent[BTN_COUNT] = { C565(232, 110, 96), C565(232, 180, 60),
-                                       C565(90, 160, 220), C565(110, 128, 190), C565(90, 170, 100), C565(226, 100, 150) };
+                                       C565(90, 160, 220), C565(226, 100, 150), C565(90, 170, 100) };
   for (int i = 0; i < BTN_COUNT; i++) {
     bool off = uiButtonDisabled(i);   // asleep only LIGHT works
     const int cx = buttons[i].cx, cy = buttons[i].cy;
@@ -10530,8 +10969,8 @@ enum : uint8_t { FP_G_BAG = 100, FP_G_REACT, FP_G_BALL, FP_G_PRIZES, FP_G_BOARD,
 static const uint8_t FP_CATS[FP_CAT_COUNT][FPM_ROWS] = {
   { FP_G_BAG,   MINI_MOLE,    MINI_MAZE,    MINI_BALLOON, MINI_RUNNER, MINI_KEEPY  },   // strength
   { FP_G_REACT, MINI_DROP,    MINI_ROPE,    MINI_FLAPPY,  MINI_SHAKE,  MINI_SLED   },   // speed
-  { FP_G_BALL,  MINI_CATCH,   MINI_BALANCE, MINI_SHIELD,  MINI_FALLS,  FP_G_NONE   },   // defence
-  { MINI_WHO,   MINI_MEMORY,  MINI_SIMON,   MINI_QUIZ,    MINI_SLIDE,  MINI_SONG   },   // brain
+  { FP_G_BALL,  MINI_CATCH,   MINI_BALANCE, MINI_SHIELD,  MINI_FALLS,  MINI_SONG   },   // defence
+  { MINI_ANIMAL, MINI_WHO,    MINI_MEMORY,  MINI_SIMON,   MINI_QUIZ,   MINI_SLIDE  },   // brain
   { MINI_DANCE, MINI_HIDE,    MINI_LR,      MINI_HL,      MINI_PEEK,   MINI_CLEAN  },   // fun: joy and bond
   { MINI_BUBBLES, MINI_DRAW,  MINI_GEARS,   FP_G_PRIZES,  FP_G_BOARD,  FP_G_NONE   },   // arcade, its prize counter and records
 };
@@ -10620,7 +11059,7 @@ static StrId fpTitle(uint8_t g) {
     S_GAME_LR, S_GAME_HL, S_GAME_WHO, S_GAME_DROP, S_GAME_MOLE, S_GAME_ROPE, S_GAME_DANCE, S_GAME_HIDE,
     S_GAME_MEMORY, S_GAME_SIMON, S_GAME_FLAPPY, S_GAME_MAZE,
     S_GAME_BALLOON, S_GAME_SHAKE, S_GAME_CATCH, S_GAME_BALANCE, S_GAME_QUIZ, S_GAME_SLIDE, S_GAME_BUBBLES, S_GAME_DRAW,
-    S_GAME_SLED, S_GAME_FALLS, S_GAME_RUNNER, S_GAME_PEEK, S_GAME_SONG, S_GAME_KEEPY, S_GAME_CLEAN, S_GAME_SHIELD, S_GAME_GEARS
+    S_GAME_SLED, S_GAME_FALLS, S_GAME_RUNNER, S_GAME_PEEK, S_GAME_SONG, S_GAME_KEEPY, S_GAME_CLEAN, S_GAME_SHIELD, S_GAME_GEARS, S_GAME_ANIMAL
   };
   return T_[g % MINI_COUNT];
 }
@@ -10957,7 +11396,7 @@ static void whoRound() {
     bool dup;
     do {
       d = whoRandomDex();
-      if (random(3) == 0) do d = 1 + random(DEX_COUNT); while (dexRetired(d));   // the odd wild guess
+      if (random(3) == 0) do d = 1 + random(DEX_COUNT); while (dexRetired(d) || (gClassMode && !regionAvailable(regionOfDex(d))));   // the odd wild guess
       dup = (d == fpWhoDex);
       for (int j = 0; j < i; j++) dup = dup || d == fpWhoOpt[j];
     } while (dup);
@@ -11473,6 +11912,7 @@ void startFunPackGame(uint8_t g) {
     case MINI_CLEAN: cleanStart(); break;
     case MINI_SHIELD: shieldStart(); break;
     case MINI_GEARS: gearsStart(); break;
+    case MINI_ANIMAL: animalQuizStart(); break;
   }
   sfxPlay(SFX_TAP);
 }
@@ -12133,26 +12573,39 @@ void startBath();
 extern uint32_t bathUntil;
 bool feedFromBag(uint8_t f);   // defined with the food menu
 
+// In class mode the graveyard and the ten horror sceneries leave the shop and the bag; what was bought is still owned.
+bool scenerySafe(uint8_t id) { return id >= SCENERY_COUNT || (id != BIOME_GRAVEYARD && (id < SCENERY_PAINTED || id >= SCENERY_PAINTED + 10)); }
+static uint8_t sceneCount() {
+  uint8_t n = 1;                                          // the Default background
+  for (uint8_t i = 0; i < SCENERY_COUNT; i++) if (!gClassMode || scenerySafe(i)) n++;
+  return n;
+}
+static uint8_t sceneItem(uint8_t i) {
+  if (i == 0) return SCENERY_DEFAULT;
+  for (uint8_t k = 0; k < SCENERY_COUNT; k++) if ((!gClassMode || scenerySafe(k)) && --i == 0) return k;
+  return SCENERY_DEFAULT;
+}
+
 // everything there is in a category (the bag) ...
 static uint8_t catCountAll(uint8_t c) {
   return c == CAT_HATS ? HAT_COUNT + ACC_COUNT : c == CAT_TOYS ? DEC_TOY_COUNT : c == CAT_DECOR ? DEC_COUNT - DEC_TOY_COUNT
-       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT + 1 : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 + FRUIT_KINDS : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // GARDEN: the seeds and the training fruits
+       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? sceneCount() : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 + FRUIT_KINDS : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // GARDEN: the seeds and the training fruits
 }
 // ... and what the shop sells: the arcade prizes are won, never bought
 static uint8_t catCount(uint8_t c) {
   return c == CAT_HATS ? HAT_SHOP_COUNT + ACC_COUNT : c == CAT_TOYS ? DEC_TOY_COUNT : c == CAT_DECOR ? DEC_SHOP_COUNT - DEC_TOY_COUNT
-       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? SCENERY_COUNT + 1 : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // CARE: soap, brush; GARDEN: seeds
+       : c == CAT_FOOD ? FOOD_SHOP_COUNT : c == CAT_SCENE ? sceneCount() : c == CAT_FURN ? FURN_COUNT : c == CAT_GARDEN ? 1 : c == CAT_BALLS ? WILD_BALL_KINDS : 2;   // CARE: soap, brush; GARDEN: seeds
 }
 static uint8_t catPages(uint8_t c) { return (catCount(c) + SHOP_PER_PAGE - 1) / SHOP_PER_PAGE; }
 // the catalogue id (HatId or DecorId) of item i in category c
 static uint8_t catItem(uint8_t c, uint8_t i) {
-  if (c == CAT_SCENE) return i == 0 ? SCENERY_DEFAULT : i - 1;   // the Default background first
+  if (c == CAT_SCENE) return sceneItem(i);   // the Default background first
   if (c == CAT_HATS && i >= HAT_SHOP_COUNT) return HAT_COUNT + (i - HAT_SHOP_COUNT);   // past the shop's hats: the accessories
   if (c == CAT_GARDEN) return 2;                          // the seeds are care item 2
   return c == CAT_DECOR ? DEC_TOY_COUNT + i : i;
 }
 // the bag lists everything owned, prizes included
-static uint8_t bagItem(uint8_t c, uint8_t i) { return c == CAT_SCENE ? (i == 0 ? SCENERY_DEFAULT : i - 1) : c == CAT_GARDEN ? 2 + i : c == CAT_DECOR ? DEC_TOY_COUNT + i : i; }
+static uint8_t bagItem(uint8_t c, uint8_t i) { return c == CAT_SCENE ? sceneItem(i) : c == CAT_GARDEN ? 2 + i : c == CAT_DECOR ? DEC_TOY_COUNT + i : i; }
 
 static StrId decorName(uint8_t d) {
   static const StrId T_[DEC_COUNT] = {
@@ -14416,14 +14869,15 @@ void modePageTap(int16_t x, int16_t y) {
   sfxPlay(SFX_TAP);
 }
 
-// Settings > Regions: a switch per region, two columns of three. Eggs, trips and visitors only come
+// Settings > Regions: a switch per region, two columns. Eggs, trips and visitors only come
 // from the regions that are on (pet.cpp, regionAvailable). A region without its pack is shown dim.
 #define RGN_ROW_Y(i) (110 + (i) * 48)
 #define RGN_ROW_H 40
 #define RGN_COL_W 146
 static void regionCell(uint8_t r, int16_t *x, int16_t *y) {
   const uint8_t i = r < REGION_ALL ? r : 0;
-  *x = PAR_ROW_X + (i % 2) * (RGN_COL_W + 8);
+  const bool alone = i % 2 == 0 && i + 1 == REGION_ALL;      // the odd one out goes in the middle
+  *x = PAR_ROW_X + (alone ? (RGN_COL_W + 8) / 2 : (i % 2) * (RGN_COL_W + 8));
   *y = RGN_ROW_Y(i / 2);
 }
 void renderRegionsPage() {
@@ -14475,6 +14929,113 @@ void chargePageTap(int16_t x, int16_t y) {
   sfxPlay(SFX_TAP);
 }
 #endif
+
+// The desk page: which way up the picture is, for a stand that needs the cable somewhere else, and desk mode.
+void renderDeskPage() {
+  settingsTitle(T(S_DESK_TITLE));
+  for (int i = 0; i < 2; i++) {
+    const int y = PAR_ROW_Y(i);
+    gfx->fillRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_WHITE);
+    gfx->drawRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_INK);
+    uiTextFit(UIF_SMALL, PAR_ROW_X + 16, y + 34, T(i ? S_DESK_MODE : S_DESK_TURN), UI_INK, 0, 180);
+    if (i) { uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, y + 36, T(gDesk ? S_SND_ON : S_SND_OFF), gDesk ? UI_BAR_OK : UI_TRACK_TEXT, 2); continue; }
+    char v[8]; snprintf(v, sizeof(v), "%d", turnValid(gTurn, GLASS_W, GLASS_H) * 90);
+    const uint16_t c = gTurn ? UI_BAR_OK : UI_TRACK_TEXT;
+    uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 26, y + 36, v, c, 2);
+    gfx->drawCircle(PAR_ROW_X + PAR_ROW_W - 20, y + 22, 3, c);   // the degree sign, which the font lacks
+    gfx->drawCircle(PAR_ROW_X + PAR_ROW_W - 20, y + 22, 4, c);
+  }
+  uiTextFit(UIF_TINY, CX, 276, T(S_DESK_HINT1), UI_INK, 1, 310);
+  uiTextFit(UIF_TINY, CX, 298, T(S_DESK_HINT2), UI_INK, 1, 310);
+}
+
+void deskPageTap(int16_t x, int16_t y) {
+  if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W) return;
+  if (y >= PAR_ROW_Y(0) && y <= PAR_ROW_Y(0) + PAR_ROW_H) {
+    gTurn = turnNext(gTurn, GLASS_W, GLASS_H);
+  } else if (y >= PAR_ROW_Y(1) && y <= PAR_ROW_Y(1) + PAR_ROW_H) {
+    gDesk = !gDesk;
+    pet.deskMode = gDesk;
+  } else return;
+  saveScreenOffSaver();
+  sfxPlay(SFX_TAP);
+}
+
+// The class page. Class mode keeps TERROR out (regionAvailable), the sound off, and the settings and every
+// "let go" button locked behind the four digits the teacher chose.
+#define CLS_KEY_W 80
+#define CLS_KEY_H 46
+#define CLS_KEY_X(c) (CX - 128 + (c) * 88)
+#define CLS_KEY_Y(r) (136 + (r) * 52)
+static const char CLS_KEYS[13] = "123456789<0 ";
+
+void classSet(uint16_t code) {
+  gClassCode = code;
+  gClassMode = code != 0;
+  classPad = 0; classTyped[0] = 0;
+  if (gClassMode && !scenerySafe((uint8_t)pet.sceneryPick)) pet.pickScenery(-1);
+  releaseConfirm = false; confirmUntil = 0;
+  Preferences bp;
+  if (bp.begin("tamanimals", false)) { bp.putUShort("cls", code); bp.end(); }
+}
+
+void renderClassPage() {
+  if (classPad) {
+    settingsTitle(T(classPad == 1 ? S_CLASS_NEW : S_CLASS_ASK));
+    for (int i = 0, n = strlen(classTyped); i < 4; i++) {          // the digits: shown while choosing, hidden after
+      const int x = CX - 54 + i * 36;
+      if (i < n && classPad == 1) { const char d[2] = { classTyped[i], 0 }; uiText(UIF_BIG, x, 114, d, UI_INK, 1); }
+      else if (i < n) gfx->fillCircle(x, 104, 7, UI_INK);
+      gfx->fillRect(x - 12, 120, 24, 3, i < n ? UI_INK : UI_TRACK_TEXT);
+    }
+    for (int k = 0; k < 11; k++) {
+      const int x = CLS_KEY_X(k % 3), y = CLS_KEY_Y(k / 3);
+      gfx->fillRoundRect(x, y, CLS_KEY_W, CLS_KEY_H, 12, UI_WHITE);
+      gfx->drawRoundRect(x, y, CLS_KEY_W, CLS_KEY_H, 12, UI_INK);
+      const char d[2] = { CLS_KEYS[k], 0 };
+      uiText(UIF_BIG, x + CLS_KEY_W / 2, uiMidY(UIF_BIG, y, CLS_KEY_H), d, UI_INK, 1);
+    }
+    return;
+  }
+  settingsTitle(T(S_CLASS_TITLE));
+  const int y = PAR_ROW_Y(0);
+  gfx->fillRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_WHITE);
+  gfx->drawRoundRect(PAR_ROW_X, y, PAR_ROW_W, PAR_ROW_H, 14, UI_INK);
+  gfx->drawRoundRect(PAR_ROW_X + 19, y + 12, 14, 18, 7, UI_INK);    // a padlock
+  gfx->drawRoundRect(PAR_ROW_X + 20, y + 13, 12, 16, 6, UI_INK);
+  gfx->fillRoundRect(PAR_ROW_X + 15, y + 22, 22, 17, 4, gClassMode ? UI_BAR_OK : UI_TRACK_TEXT);
+  uiTextFit(UIF_SMALL, PAR_ROW_X + 48, y + 34, T(S_CLASS_TITLE), UI_INK, 0, 150);
+  uiText(UIF_MID, PAR_ROW_X + PAR_ROW_W - 16, y + 36, T(gClassMode ? S_SND_ON : S_SND_OFF), gClassMode ? UI_BAR_OK : UI_TRACK_TEXT, 2);
+  uiTextFit(UIF_SMALL, CX, 216, T(S_CLASS_H1), UI_INK, 1, 330);
+  uiTextFit(UIF_SMALL, CX, 244, T(S_CLASS_H2), UI_INK, 1, 330);
+  uiTextFit(UIF_TINY, CX, 276, T(S_CLASS_FORGOT), UI_TRACK_TEXT, 1, 320);
+}
+
+void classPadOk() {                                                // the OK button under the keypad
+  if (strlen(classTyped) < 4) { classPad = 0; classTyped[0] = 0; return; }   // nothing chosen: back to the page
+  const uint16_t code = (uint16_t)(atoi(classTyped) + 1);
+  if (classPad == 1) classSet(code);
+  else if (code == gClassCode) { classSet(0); sfxPlay(SFX_TAP); }
+  else { classTyped[0] = 0; fpShowToast(S_CLASS_LOCKED, UI_BAR_BAD); }
+}
+
+void classPageTap(int16_t x, int16_t y) {
+  if (!classPad) {
+    if (x < PAR_ROW_X || x > PAR_ROW_X + PAR_ROW_W || y < PAR_ROW_Y(0) || y > PAR_ROW_Y(0) + PAR_ROW_H) return;
+    classPad = gClassMode ? 2 : 1; classTyped[0] = 0;
+    sfxPlay(SFX_TAP);
+    return;
+  }
+  for (int k = 0; k < 11; k++) {
+    const int kx = CLS_KEY_X(k % 3), ky = CLS_KEY_Y(k / 3);
+    if (x < kx || x > kx + CLS_KEY_W || y < ky || y > ky + CLS_KEY_H) continue;
+    const size_t n = strlen(classTyped);
+    if (CLS_KEYS[k] == '<') { if (n) classTyped[n - 1] = 0; }
+    else if (n < 4) { classTyped[n] = CLS_KEYS[k]; classTyped[n + 1] = 0; }
+    sfxPlay(SFX_TAP);
+    return;
+  }
+}
 
 void renderCarePage() {
   settingsTitle(T(S_CARE_TITLE));
@@ -16444,6 +17005,118 @@ static void typeQuizRender(uint32_t now) {
   gfx->flush();
 }
 
+// ---------- the animal quiz ----------
+// Ten questions from the encyclopedia (animalquiz.h): two kinds show one animal and three answers, two show three animals.
+
+AqQuestion aqNow;
+uint8_t aqN = 0, aqFirst = 0;
+int8_t aqPicked = -1;
+uint32_t aqNextAt = 0;
+int16_t aqSeen[AQ_QUESTIONS];
+#define AQ_ROW_X (CX - 150)
+#define AQ_ROW_W 300
+#define AQ_ROW_H 42
+#define AQ_ROW_Y(i) (246 + (i) * 48)
+#define AQ_CARD_W 112
+#define AQ_CARD_H 150
+#define AQ_CARD_X(i) (CX - 176 + (i) * 120)
+#define AQ_CARD_Y 186
+
+static bool aqCards() { return aqNow.kind == AQ_HEAVY || aqNow.kind == AQ_DANGER; }
+static void aqNew() {
+  auto rnd = [](int n) { return (int)random(n); };
+  auto fresh = [](int16_t c) { for (int i = 0; i < aqN; i++) if (aqSeen[i] == c) return false; return true; };
+  auto good = [&](int16_t c) { return thumbs.get(c) && regionAvailable(regionOfDex(c)) && fresh(c); };
+  const uint8_t kind = (uint8_t)((aqFirst + aqN) % AQ_KINDS);
+  if (!aqMake(kind, good, rnd, aqNow))                       // few animals on the card, or their regions switched off
+    if (!aqMake(kind, fresh, rnd, aqNow)) aqMake(AQ_PLACE, [](int16_t) { return true; }, rnd, aqNow);
+  aqSeen[aqN] = aqNow.animal;
+  aqPicked = -1;
+}
+void animalQuizStart() { aqN = 0; fpLives = 0; aqFirst = (uint8_t)random(AQ_KINDS); aqNew(); }
+
+static int aqHit(int16_t x, int16_t y) {
+  for (int i = 0; i < 3; i++) {
+    if (aqCards()) { if (x >= AQ_CARD_X(i) && x <= AQ_CARD_X(i) + AQ_CARD_W && y >= AQ_CARD_Y && y <= AQ_CARD_Y + AQ_CARD_H) return i; }
+    else if (x >= AQ_ROW_X && x <= AQ_ROW_X + AQ_ROW_W && y >= AQ_ROW_Y(i) && y <= AQ_ROW_Y(i) + AQ_ROW_H) return i;
+  }
+  return -1;
+}
+void animalQuizTap(int16_t x, int16_t y) {
+  const int i = aqPicked >= 0 ? -1 : aqHit(x, y);
+  if (i < 0) return;
+  aqPicked = (int8_t)i;
+  if (i == aqNow.right) fpPoint(1); else sfxPlay(SFX_DENY);
+  aqNextAt = millis() + (i == aqNow.right ? 900 : 2200);      // after a miss, time to read the right one
+}
+
+// A name on a card: one line, or two when it is long ("LOBO DE / TIERRA")
+static void aqName(int cx, int y, const char *n) {
+  const int maxW = AQ_CARD_W - 8;
+  const char *cut = nullptr; int best = 9999;
+  if (uiTextWidth(UIF_SMALL, n) > maxW)
+    for (const char *c = n; *c; c++) if (*c == ' ') {          // the space nearest the middle
+      const int off = abs((int)(c - n) * 2 - (int)strlen(n));
+      if (off < best) { best = off; cut = c; }
+    }
+  if (!cut) { uiTextFit(UIF_SMALL, cx, y + 6, n, UI_INK, 1, maxW); return; }
+  char a[32]; snprintf(a, sizeof(a), "%.*s", (int)(cut - n), n);
+  uiTextFit(UIF_TINY, cx, y - 2, a, UI_INK, 1, maxW);
+  uiTextFit(UIF_TINY, cx, y + 16, cut + 1, UI_INK, 1, maxW);
+}
+
+void animalQuizRender(uint32_t now) {
+  if (aqPicked >= 0 && fpReached(now, aqNextAt)) {
+    if (++aqN >= AQ_QUESTIONS) { fpFinish(MINI_ANIMAL); return; }
+    aqNew();
+  }
+  drawGameScene();
+  fpHeader(MINI_ANIMAL, S_AQ_HINT);
+  char b[48];
+  snprintf(b, sizeof(b), "%u/%u", (unsigned)(aqN + 1), (unsigned)AQ_QUESTIONS);
+  uiText(UIF_SMALL, CX - 16, 87, b, fpInk(), 1);
+  static const StrId Q[AQ_KINDS] = { S_AQ_NAME, S_AQ_PLACE, S_AQ_FOOD, S_AQ_HEAVY, S_AQ_DANGER };
+  gfx->fillRoundRect(CX - 190, 104, 380, aqCards() ? 68 : 34, 12, UI_WHITE);   // a plate: the question reads over any scene
+  gfx->drawRoundRect(CX - 190, 104, 380, aqCards() ? 68 : 34, 12, UI_INK);
+  const char *q = T(Q[aqNow.kind]);
+  if (aqCards()) {
+    const int lines = encWrap(UIF_SMALL, 0, 0, 356, q, 0, false);
+    encWrap(UIF_SMALL, lines > 1 ? 132 : 144, 26, 356, q, UI_INK, true);
+  } else {                                                    // "GIRAFFE: What does it eat?"
+    char l[96];
+    if (aqNow.kind == AQ_NAME) snprintf(l, sizeof(l), "%s", q);
+    else snprintf(l, sizeof(l), "%s: %s", dexName(aqNow.animal), q);
+    const int nw = aqNow.kind == AQ_NAME ? 0 : uiTextWidth(UIF_SMALL, dexName(aqNow.animal)) + uiTextWidth(UIF_SMALL, ": ");
+    encText(nw + encWidth(UIF_SMALL, q) > 360 ? UIF_TINY : UIF_SMALL, CX, 127, l, UI_INK, 1);
+  }
+  if (!aqCards()) {
+    gfx->fillRoundRect(CX - 60, 146, 120, 92, 14, UI_BG_DAY);
+    gfx->drawRoundRect(CX - 60, 146, 120, 92, 14, UI_INK);
+    fpThumb(aqNow.animal, CX, 192, 2, false);
+  }
+  for (int i = 0; i < 3; i++) {
+    uint16_t fill = UI_WHITE;
+    if (aqPicked >= 0 && i == aqNow.right) fill = UI_BAR_OK;
+    else if (aqPicked == i) fill = UI_BAR_BAD;
+    if (aqCards()) {
+      const int x = AQ_CARD_X(i);
+      gfx->fillRoundRect(x, AQ_CARD_Y, AQ_CARD_W, AQ_CARD_H, 14, fill);
+      gfx->drawRoundRect(x, AQ_CARD_Y, AQ_CARD_W, AQ_CARD_H, 14, UI_INK);
+      fpThumb(aqNow.opt[i], x + AQ_CARD_W / 2, AQ_CARD_Y + 62, 2, false);
+      aqName(x + AQ_CARD_W / 2, AQ_CARD_Y + 126, dexName(aqNow.opt[i]));
+      continue;
+    }
+    gfx->fillRoundRect(AQ_ROW_X, AQ_ROW_Y(i), AQ_ROW_W, AQ_ROW_H, 14, fill);
+    gfx->drawRoundRect(AQ_ROW_X, AQ_ROW_Y(i), AQ_ROW_W, AQ_ROW_H, 14, UI_INK);
+    uint8_t code = (uint8_t)aqNow.opt[i];
+    if (aqNow.kind == AQ_NAME) snprintf(b, sizeof(b), "%s", dexName(aqNow.opt[i]));
+    else if (aqNow.kind == AQ_PLACE) { code++; encList(b, sizeof(b), S_ENC_PL_0, &code, 1); }
+    else encList(b, sizeof(b), S_ENC_FOOD_1, &code, 1);
+    encText(UIF_SMALL, CX, uiMidY(UIF_SMALL, AQ_ROW_Y(i), AQ_ROW_H), b, UI_INK, 1);
+  }
+  gfx->flush();
+}
+
 // ---------- slide puzzle ----------
 
 #define SL_N 3
@@ -17327,6 +18000,7 @@ bool fpTapPhase15(int16_t x, int16_t y) {
     case MINI_CLEAN: cleanTap(x, y); return true;
     case MINI_SHIELD: shieldTap(x, y); return true;
     case MINI_GEARS: gearsTap(x, y); return true;
+    case MINI_ANIMAL: animalQuizTap(x, y); return true;
   }
   return false;
 }
@@ -17350,6 +18024,7 @@ bool fpRenderPhase15(uint32_t now) {
     case MINI_CLEAN: cleanRender(now); return true;
     case MINI_SHIELD: shieldRender(now); return true;
     case MINI_GEARS: gearsRender(now); return true;
+    case MINI_ANIMAL: animalQuizRender(now); return true;
   }
   return false;
 }
@@ -17948,7 +18623,7 @@ void drawSeasonDecor() {
   EventId e = pet.eventToday();
   if (e == EVENT_HALLOWEEN) {                              // pumpkins in the grass, a little ghost
     for (int k = 0; k < 2; k++) {
-      int x = k ? 392 : 74, y = PET_GROUND - 14;
+      int x = k ? 358 : 74, y = PET_GROUND - 14;   // clear of the encyclopedia button
       fpEllipse(x, y, 18, 14, C565(0xf5, 0x86, 0x3d));
       gfx->fillRect(x - 2, y - 20, 4, 8, C565(0x3c, 0x8a, 0x4c));
       gfx->fillTriangle(x - 9, y - 4, x - 3, y - 4, x - 6, y - 10, UI_INK);
@@ -17961,7 +18636,7 @@ void drawSeasonDecor() {
     gfx->fillCircle(90, gy - 3, 3, UI_INK);
     gfx->fillCircle(102, gy - 3, 3, UI_INK);
   } else if (e == EVENT_WINTER) {                          // a snowman beside the creature
-    int x = 386, y = PET_GROUND;
+    int x = 106, y = PET_GROUND;          // on the left: the right edge has the dial and the book
     gfx->fillCircle(x, y - 22, 22, UI_WHITE);
     gfx->fillCircle(x, y - 56, 15, UI_WHITE);
     gfx->drawCircle(x, y - 22, 22, C565(0xb8, 0xd8, 0xe8));

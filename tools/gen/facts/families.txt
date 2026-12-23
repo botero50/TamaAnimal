@@ -1,0 +1,140 @@
+# family|class (M mammal, B bird, R reptile, A amphibian, F fish, S arachnid)|order|English|Spanish
+Bovidae|M|Artiodactyla|cattle, goats and antelopes|vacas, cabras y antílopes
+Felidae|M|Carnivora|cats|felinos
+Accipitridae|B|Accipitriformes|hawks, eagles and vultures|gavilanes, águilas y buitres
+Psittacidae|B|Psittaciformes|parrots|loros
+Mustelidae|M|Carnivora|weasels, otters and badgers|comadrejas, nutrias y tejones
+Canidae|M|Carnivora|dogs, wolves and foxes|perros, lobos y zorros
+Camelidae|M|Artiodactyla|camels and llamas|camellos y llamas
+Boidae|R|Squamata|boas|boas
+Elapidae|R|Squamata|cobras and coral snakes|cobras y corales
+Cercopithecidae|M|Primates|Old World monkeys|monos del Viejo Mundo
+Manidae|M|Pholidota|pangolins|pangolines
+Viperidae|R|Squamata|vipers|víboras
+Ciconiidae|B|Ciconiiformes|storks|cigüeñas
+Ursidae|M|Carnivora|bears|osos
+Agamidae|R|Squamata|dragon lizards|lagartos dragón
+Cracidae|B|Galliformes|guans and chachalacas|pavas de monte y guacharacas
+Hyaenidae|M|Carnivora|hyenas|hienas
+Threskiornithidae|B|Pelecaniformes|ibises and spoonbills|ibis y espátulas
+Varanidae|R|Squamata|monitor lizards|varanos
+Gruidae|B|Gruiformes|cranes|grullas
+Strigidae|B|Strigiformes|owls|búhos
+Ramphastidae|B|Piciformes|toucans|tucanes
+Anatidae|B|Anseriformes|ducks, geese and swans|patos, gansos y cisnes
+Ardeidae|B|Pelecaniformes|herons|garzas
+Viverridae|M|Carnivora|civets and genets|civetas y ginetas
+Cervidae|M|Artiodactyla|deer|ciervos
+Rhinocerotidae|M|Perissodactyla|rhinos|rinocerontes
+Laridae|B|Charadriiformes|gulls, terns and skimmers|gaviotas, charranes y rayadores
+Equidae|M|Perissodactyla|horses, donkeys and zebras|caballos, burros y cebras
+Elephantidae|M|Proboscidea|elephants|elefantes
+Hominidae|M|Primates|great apes, and you too|grandes simios, y también tú
+Pythonidae|R|Squamata|pythons|pitones
+Suidae|M|Artiodactyla|pigs|cerdos
+Anhingidae|B|Suliformes|darters|aves serpiente
+Jacanidae|B|Charadriiformes|jacanas|jacanas
+Testudinidae|R|Testudines|tortoises|tortugas de tierra
+Galagidae|M|Primates|bushbabies|gálagos
+Alcedinidae|B|Coraciiformes|kingfishers|martines pescadores
+Megatheriidae|M|Pilosa|giant ground sloths|perezosos gigantes
+Cotingidae|B|Passeriformes|cotingas|cotingas
+Procaviidae|M|Hyracoidea|hyraxes|damanes
+Glyptodontidae|M|Cingulata|glyptodonts|gliptodontes
+Crocodylidae|R|Crocodylia|crocodiles|cocodrilos
+Phasianidae|B|Galliformes|pheasants and chickens|faisanes y gallinas
+Hippopotamidae|M|Artiodactyla|hippos|hipopótamos
+Gekkonidae|R|Squamata|geckos|gecos
+Giraffidae|M|Artiodactyla|giraffes and okapis|jirafas y okapis
+Phorusrhacidae|B|Cariamiformes|terror birds|aves del terror
+Sulidae|B|Suliformes|boobies and gannets|piqueros y alcatraces
+Procyonidae|M|Carnivora|raccoons and coatis|mapaches y coatíes
+Herpestidae|M|Carnivora|mongooses|mangostas
+Thraupidae|B|Passeriformes|tanagers|tangaras
+Tapiridae|M|Perissodactyla|tapirs|tapires o dantas
+Bradypodidae|M|Pilosa|three-toed sloths|perezosos de tres dedos
+Capitonidae|B|Piciformes|barbets|barbudos
+Bucerotidae|B|Bucerotiformes|hornbills|cálaos
+Bucorvidae|B|Bucerotiformes|ground hornbills|cálaos terrestres
+Cryptobranchidae|A|Urodela|giant salamanders|salamandras gigantes
+Cebidae|M|Primates|capuchins and squirrel monkeys|capuchinos y monos ardilla
+Ailuridae|M|Carnivora|red pandas|pandas rojos
+Balaenicipitidae|B|Pelecaniformes|shoebills|picozapatos
+Otididae|B|Otidiformes|bustards|avutardas
+Rallidae|B|Gruiformes|rails and coots|rascones y fochas
+Anhimidae|B|Anseriformes|screamers|chajás
+Atelidae|M|Primates|howler and spider monkeys|monos aulladores y araña
+Chalicotheriidae|M|Perissodactyla|chalicotheres|calicoterios
+Aramidae|B|Gruiformes|limpkins|carraos
+Osphronemidae|F|Anabantiformes|gouramis and bettas|gouramis y bettas
+Alligatoridae|R|Crocodylia|alligators and caimans|aligátores y caimanes
+Dasyproctidae|M|Rodentia|agoutis|ñeques
+Channidae|F|Anabantiformes|snakeheads|peces cabeza de serpiente
+Fregatidae|B|Suliformes|frigatebirds|fragatas
+Chamaeleonidae|R|Squamata|chameleons|camaleones
+Deinotheriidae|M|Proboscidea|deinotheres|deinoterios
+Dendrobatidae|A|Anura|poison dart frogs|ranas dardo
+Emydidae|R|Testudines|pond turtles|tortugas de estanque
+Eurypygidae|B|Eurypygiformes|sunbitterns|tiganas
+Corvidae|B|Passeriformes|crows and jays|cuervos y urracas
+Alcidae|B|Charadriiformes|puffins and auks|frailecillos y araos
+Cuniculidae|M|Rodentia|pacas|lapas o pacas
+Dasypodidae|M|Cingulata|long-nosed armadillos|armadillos de nariz larga
+Picidae|B|Piciformes|woodpeckers|pájaros carpinteros
+Cyprinidae|F|Cypriniformes|carp|carpas
+Colubridae|R|Squamata|colubrid snakes|culebras
+Macraucheniidae|M|Litopterna|macrauchenias|macrauquenias
+Meliphagidae|B|Passeriformes|honeyeaters|mieleros
+Hylobatidae|M|Primates|gibbons|gibones
+Heliornithidae|B|Gruiformes|finfoots|avesoles
+Gavialidae|R|Crocodylia|gharials|gaviales
+Iniidae|M|Artiodactyla|river dolphins|delfines de río
+Lemuridae|M|Primates|lemurs|lémures
+Procellariidae|B|Procellariiformes|petrels|petreles
+Hystricidae|M|Rodentia|Old World porcupines|puercoespines del Viejo Mundo
+Caviidae|M|Rodentia|guinea pigs and capybaras|cuyes y chigüiros
+Hylidae|A|Anura|tree frogs|ranas arborícolas
+Nectariniidae|B|Passeriformes|sunbirds|suimangas
+Lorisidae|M|Primates|lorises|loris
+Pipridae|B|Passeriformes|manakins|saltarines
+Myrmecophagidae|M|Pilosa|anteaters|osos hormigueros
+Tayassuidae|M|Artiodactyla|peccaries|pecaríes
+Phoenicopteridae|B|Phoenicopteriformes|flamingos|flamencos
+Pelecanidae|B|Pelecaniformes|pelicans|pelícanos
+Phalacrocoracidae|B|Suliformes|cormorants|cormoranes
+Orycteropodidae|M|Tubulidentata|aardvarks|cerdos hormigueros
+Odontophoridae|B|Galliformes|New World quails|codornices americanas
+Cuculidae|B|Cuculiformes|cuckoos|cucos
+Scorpionidae|S|Scorpiones|scorpions|escorpiones
+Anguidae|R|Squamata|glass lizards|lagartos sin patas
+Nothrotheriidae|M|Pilosa|small ground sloths|perezosos terrestres
+Opisthocomidae|B|Opisthocomiformes|hoatzins|hoatzines
+Nandiniidae|M|Carnivora|African palm civets|civetas africanas de palmera
+Moschidae|M|Artiodactyla|musk deer|ciervos almizcleros
+Tarsiidae|M|Primates|tarsiers|tarseros
+Scincidae|R|Squamata|skinks|escincos
+Toxodontidae|M|Notoungulata|toxodonts|toxodontes
+Spheniscidae|B|Sphenisciformes|penguins|pingüinos
+Sagittariidae|B|Accipitriformes|secretarybirds|secretarios
+Podicipedidae|B|Podicipediformes|grebes|somormujos
+Scopidae|B|Pelecaniformes|hamerkops|aves martillo
+Furnariidae|B|Passeriformes|ovenbirds|horneros
+Psophiidae|B|Gruiformes|trumpeters|trompeteros
+Pteropodidae|M|Chiroptera|fruit bats|murciélagos fruteros
+Struthionidae|B|Struthioniformes|ostriches|avestruces
+Thylacosmilidae|M|Sparassodonta|marsupial sabretooths|marsupiales dientes de sable
+Tinamidae|B|Tinamiformes|tinamous|tinamúes
+Potamogalidae|M|Afrosoricida|otter shrews|musarañas nutria
+Chlamyphoridae|M|Cingulata|armadillos|armadillos
+Fringillidae|B|Passeriformes|finches|pinzones y canarios
+Serrasalmidae|F|Characiformes|piranhas and pacus|pirañas y pacús
+Trochilidae|B|Apodiformes|hummingbirds|colibríes
+Trichechidae|M|Sirenia|manatees|manatíes
+Cathartidae|B|Cathartiformes|condors and New World vultures|cóndores y gallinazos
+Tyrannidae|B|Passeriformes|tyrant flycatchers|atrapamoscas
+Trogonidae|B|Trogoniformes|trogons and quetzals|trogones y quetzales
+Trionychidae|R|Testudines|softshell turtles|tortugas de caparazón blando
+Iguanidae|R|Squamata|iguanas|iguanas
+Mylodontidae|M|Pilosa|mylodonts|milodontes
+Folivora|M|Pilosa|sloths|perezosos
+Leiothrichidae|B|Passeriformes|laughingthrushes|charlatanes

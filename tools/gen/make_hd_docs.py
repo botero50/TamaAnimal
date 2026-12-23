@@ -5,6 +5,7 @@
 
 docs/sd-vs-hd.png   the same animals in the SD packs (drawn by code) and the HD packs (painted)
 docs/hd-animals.gif HD animals going through their painted poses
+docs/legends.gif    twelve of the legends, still and happy
 
 Reads the drawn art from tools/gen/hdlib.py and the painted art from the Fauna Pals folder (the stills)
 and build/hd-poses (the poses, from tools/gen/hd_poses.py).
@@ -20,6 +21,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 FAUNA = os.path.normpath(os.path.join(ROOT, '..', 'FaunaPals'))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
+import hd_fauna as hf   # noqa: E402
 import hdlib            # noqa: E402
 import spritelib as sl  # noqa: E402
 
@@ -56,6 +58,8 @@ def painted(num, age, pose='still'):
     """The HD art (112 px): the still, or one of the painted poses."""
     p = (os.path.join(STILLS, '%03d_%s.png' % (num, age)) if pose == 'still'
          else os.path.join(POSES, '%03d_%s_%s.png' % (num, age, pose)))
+    if num in hf.REDRAWN:
+        p = hf.redrawn(num, age, None if pose == 'still' else pose)
     return Image.open(p).convert('RGBA')
 
 
@@ -66,7 +70,7 @@ def fit(label, width, size):
 
 
 def compare():
-    picks = [(1, 'adult'), (4, 'cub'), (150, 'adult'), (301, 'adult'), (210, 'juvenile'), (370, 'adult')]
+    picks = [(1, 'adult'), (4, 'cub'), (150, 'adult'), (301, 'adult'), (210, 'juvenile'), (366, 'adult')]
     S, pad, lab, top, left = 224, 14, 40, 70, 150
     w = left + len(picks) * (S + pad) + pad
     h = top + 2 * (S + pad) + lab + pad
@@ -124,6 +128,25 @@ def poses_gif():
     save_gif(os.path.join(DOCS, 'hd-animals.gif'), frames, 900)
 
 
+def legends_gif():
+    ids = [329, 331, 333, 326, 332, 348, 366, 367, 369, 372, 375, 376]
+    cols, S, pad, lab = 6, 168, 10, 30
+    w, h = pad + cols * (S + pad), pad + -(-len(ids) // cols) * (S + lab + pad)
+    frames = []
+    for pose in ('still', 'happy'):
+        im = Image.new('RGB', (w, h), BG)
+        d = ImageDraw.Draw(im)
+        for i, num in enumerate(ids):
+            x, y = pad + (i % cols) * (S + pad), pad + (i // cols) * (S + lab + pad)
+            d.rounded_rectangle((x, y, x + S, y + S + lab), 14, fill=PANEL)
+            big = painted(num, 'adult', pose).resize((S, S), Image.NEAREST)
+            im.paste(big, (x, y), big)
+            d.text((x + S // 2, y + S + lab // 2 - 3), nice(num), font=fit(nice(num), S - 12, 17), fill=INK, anchor='mm')
+        frames.append(im)
+    save_gif(os.path.join(DOCS, 'legends.gif'), frames, 900)
+
+
 if __name__ == '__main__':
     compare()
     poses_gif()
+    legends_gif()

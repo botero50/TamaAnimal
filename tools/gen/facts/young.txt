@@ -1,0 +1,326 @@
+# id|born from (E egg, L its mother)|English|Spanish
+1|L|One to four cubs are born blind, in a hidden den away from the pride. They have spots that fade as they grow.|Nacen de uno a cuatro cachorros ciegos, en un escondite lejos de la manada. Tienen manchas que se borran al crecer.
+2|L|One foal, which stands up and runs soon after birth. It drinks milk for about eleven months.|Un potrillo, que se levanta y corre poco después de nacer. Toma leche unos once meses.
+3|L|After about 15 months one calf is born. It falls almost two metres to the ground, and soon stands up.|Tras unos 15 meses nace una cría. Cae desde casi dos metros de altura y pronto se pone de pie.
+4|L|Three or four cubs, with a long grey mane on their backs. They leave their mother at about 20 months.|Tres o cuatro cachorros, con una larga melena gris en el lomo. Dejan a su madre a los 20 meses.
+5|L|It grows inside its mother for 22 months, longer than any other mammal. At birth it weighs about 100 kg.|Crece 22 meses dentro de su madre, más que ningún otro mamífero. Al nacer pesa unos 100 kg.
+6|L|A single calf after 16 months. For the first two or three days it is unsteady on its feet.|Una sola cría tras 16 meses. Los dos o tres primeros días camina tambaleándose.
+7|L|It is often born under water and must swim up for its first breath. It can drink milk under water too.|Suele nacer bajo el agua y debe subir para respirar por primera vez. También mama bajo el agua.
+8|E|The mother guards the nest for about three months, and then carries the babies to the water in her mouth.|La madre cuida el nido unos tres meses y luego lleva a las crías al agua en la boca.
+9|E|One egg on a mound of mud. The chick is grey, and its parents feed it a red milk made in their throats.|Un huevo sobre un montículo de barro. El polluelo es gris y sus padres le dan una leche roja que hacen en el buche.
+10|E|One to three eggs, in a big nest on top of a thorny tree. Both parents feed the chicks.|De uno a tres huevos, en un nido grande sobre un árbol espinoso. Los dos padres alimentan a los polluelos.
+11|L|Three to seven pups. The adults teach them to eat scorpions, first dead ones and then live ones.|De tres a siete crías. Los adultos les enseñan a comer escorpiones: primero muertos y después vivos.
+12|L|Usually two cubs, with dark brown hair. They are born with their eyes open and teeth in their mouths.|Casi siempre dos cachorros de pelo marrón oscuro. Nacen con los ojos abiertos y con dientes.
+13|E|Several females share a nest of about 20 eggs. The females sit on it by day and the male by night.|Varias hembras comparten un nido de unos 20 huevos. Ellas los cubren de día y el macho de noche.
+14|L|One calf of about 40 kg, born in the middle of the herd after eleven months.|Una cría de unos 40 kg, que nace en medio de la manada tras once meses.
+15|L|Two to four piglets, in a burrow. They follow their mother in a line with their tails up.|De dos a cuatro crías, en una madriguera. Siguen a su madre en fila con la cola levantada.
+16|L|One light brown calf. Most are born in the same few weeks, and in minutes they can run with the herd.|Una cría de color canela. Casi todas nacen en las mismas semanas y en minutos corren con la manada.
+17|E|Two to five eggs. The chicks can run as soon as they hatch.|De dos a cinco huevos. Los polluelos corren en cuanto salen del huevo.
+18|L|One baby, wrinkled and with floppy ears. At two weeks it already goes out of the burrow with its mother.|Una cría arrugada y de orejas caídas. A las dos semanas ya sale de la madriguera con su madre.
+19|L|One calf, which stays hidden in the bushes. Later the young ones play together in a group.|Una cría, que se queda escondida entre los arbustos. Después las pequeñas juegan juntas en grupo.
+20|L|One fawn, which lies still in the grass while its mother eats nearby.|Una cría, que se queda quieta entre la hierba mientras su madre come cerca.
+21|L|One to four kittens. At six months they already hunt on their own.|De uno a cuatro gatitos. A los seis meses ya cazan solos.
+22|L|One or two babies, born in a chamber lined with grass. Their quills are soft at birth.|Una o dos crías, en una cámara forrada de hierba. Al nacer sus púas son blandas.
+23|L|Up to nine pups. Older brothers and sisters often stay to help raise them.|Hasta nueve cachorros. Los hermanos mayores suelen quedarse para ayudar a criarlos.
+24|L|One or two cubs, born blind and without hair. Their mother moves them from den to den in her mouth.|Una o dos crías, ciegas y sin pelo. Su madre las lleva en la boca de una madriguera a otra.
+25|L|About ten pups, more than any other wild dog. The whole pack brings them food.|Unos diez cachorros, más que ningún otro perro salvaje. Toda la manada les trae comida.
+26|L|One calf after nine months. The young ones gather in nursery groups while the adults eat.|Una cría tras nueve meses. Las pequeñas se juntan en guarderías mientras los adultos comen.
+27|L|One calf, which stays hidden among the plants for four or five weeks.|Una cría, que pasa cuatro o cinco semanas escondida entre las plantas.
+28|L|The calf hides for six weeks and then joins the herd. Its horns start to grow very early.|La cría se esconde seis semanas y luego se une a la manada. Sus cuernos crecen muy pronto.
+29|L|One to four pups. They open their eyes after 8 to 11 days and stay with the family even when new ones come.|De uno a cuatro cachorros. Abren los ojos a los 8 u 11 días y siguen con la familia aunque nazcan otros.
+30|L|One calf after about 15 months. It is born without a full hump: it has no fat stored yet.|Una cría tras unos 15 meses. Nace sin la joroba llena, porque aún no ha guardado grasa.
+31|L|The babies are born alive and white. They ride on their mother's back until they first change their skin.|Las crías nacen vivas y blancas. Viajan en la espalda de su madre hasta su primera muda.
+32|L|One baby with pink skin and white fur. At three or four months it has the adults' colours.|Una cría de piel rosada y pelo blanco. A los tres o cuatro meses ya tiene los colores del adulto.
+33|L|One baby after eight months. It drinks milk for about three years and learns by watching its mother.|Una cría tras ocho meses. Mama unos tres años y aprende mirando a su madre.
+34|E|Three to five eggs. The female sits on them for 30 days while the male brings her food.|De tres a cinco huevos. La hembra los cubre 30 días mientras el macho le trae comida.
+35|L|Usually one baby. It rides on its mother's belly first, and then on her back.|Casi siempre una cría. Primero viaja en la barriga de su madre y después en la espalda.
+36|L|One baby with black hair, after six months. It holds on under its mother and later rides on top.|Una cría de pelo negro, tras seis meses. Se agarra debajo de su madre y luego monta encima.
+37|L|Up to five kittens, after 10 or 11 weeks. They are born blind.|Hasta cinco crías, tras 10 u 11 semanas. Nacen ciegas.
+38|L|Usually one baby with soft scales. It rides on its mother's tail.|Casi siempre una cría de escamas blandas. Viaja sobre la cola de su madre.
+39|E|Five to seven eggs in a hole the female digs in damp sand. They hatch after 8 to 10 weeks.|De cinco a siete huevos en un hoyo que la hembra cava en arena húmeda. Nacen a las 8 o 10 semanas.
+40|E|It lays its eggs in a hollow tree or among dry leaves. The babies look after themselves from the first day.|Pone los huevos en un tronco hueco o entre hojas secas. Las crías se cuidan solas desde el primer día.
+41|L|They are born with fur and open eyes, after more than seven months. In a day they are running about.|Nacen con pelo y los ojos abiertos, tras más de siete meses. En un día ya corretean.
+42|L|One tiny fawn after about six months. It is hidden at first, and its mother visits it to feed it.|Una cría diminuta tras unos seis meses. Al principio está escondida y su madre va a darle leche.
+43|E|One to three eggs, in a hanging nest that looks like a little bag tied with spider silk.|De uno a tres huevos, en un nido colgante como una bolsita atada con seda de araña.
+44|E|One to three eggs in a hollow tree. Usually one chick grows up, and the whole group feeds it for years.|De uno a tres huevos en un tronco hueco. Suele crecer un polluelo y todo el grupo lo alimenta años.
+45|E|One to five eggs, in a nest close to many others. Both parents sit on them.|De uno a cinco huevos, en un nido junto a muchos otros. Los dos padres los cubren.
+46|E|One to three eggs in a huge nest of sticks, which the pair use again year after year.|De uno a tres huevos en un nido enorme de ramas, que la pareja usa año tras año.
+47|E|Two or three eggs, in a nest of sticks high in a tree. They hatch after 30 days.|Dos o tres huevos, en un nido de ramas en lo alto de un árbol. Nacen a los 30 días.
+48|E|14 to 40 eggs, buried in the ground. A baby weighs only 40 g; an adult can pass 80 kg.|De 14 a 40 huevos enterrados. Una cría pesa solo 40 g y un adulto puede pasar de 80 kg.
+49|L|About four pups. Each one is looked after by a grown-up helper, which often is not its parent.|Unas cuatro crías. A cada una la cuida un adulto ayudante, que muchas veces no es su padre ni su madre.
+50|L|Antelope calves can stand within an hour. Many stay hidden in the grass for their first weeks.|Las crías de antílope se levantan en menos de una hora. Muchas pasan sus primeras semanas escondidas.
+51|L|One calf of about 9 kg, after eight or nine months. It stops drinking milk at four months.|Una cría de unos 9 kg, tras ocho o nueve meses. Deja la leche a los cuatro meses.
+52|L|One calf. Its mother leaves the herd to give birth and keeps it hidden for some weeks.|Una cría. Su madre se aparta de la manada para tenerla y la esconde unas semanas.
+53|L|One calf after nine months. It is born the colour of sand, which hides it, and it darkens later.|Una cría tras nueve meses. Nace del color de la arena, que la oculta, y después se oscurece.
+54|L|One calf after about eight months. In some herds it follows its mother at once; in others it hides.|Una cría tras unos ocho meses. En unas manadas sigue a su madre enseguida y en otras se esconde.
+55|E|One or two eggs, but only one chick grows up. It first flies at about 110 days.|Uno o dos huevos, pero solo crece un polluelo. Vuela por primera vez hacia los 110 días.
+56|E|A single egg, which takes about 50 days to hatch.|Un solo huevo, que tarda unos 50 días en abrirse.
+57|E|Two to four eggs in an old woodpecker hole. The male brings the food.|De dos a cuatro huevos en un viejo agujero de pájaro carpintero. El macho trae la comida.
+58|E|The nest is a closed ball of sticks over a metre wide. Both parents sit on the eggs for about 30 days.|El nido es una bola cerrada de ramas de más de un metro. Los dos padres cubren los huevos unos 30 días.
+59|E|Three to five eggs. The chicks hatch with a short straight beak: the spoon grows later.|De tres a cinco huevos. Los polluelos nacen con pico corto y recto: la cuchara crece después.
+60|E|Three or four pale blue eggs, each heavier than a hen's egg.|Tres o cuatro huevos azul claro, cada uno más pesado que uno de gallina.
+61|E|The father does it all: he sits on the eggs and can carry the chicks under his wings.|El padre lo hace todo: cubre los huevos y puede llevar a los polluelos bajo las alas.
+62|E|Two eggs in a cave or on a cliff. The second chick may hatch 3 to 5 days after the first.|Dos huevos en una cueva o un acantilado. El segundo polluelo puede nacer de 3 a 5 días después.
+63|E|One or two eggs. The chick flies at about four months and may need its parents for a year.|Uno o dos huevos. El polluelo vuela a los cuatro meses y puede necesitar a sus padres un año.
+64|E|One egg, about 8 weeks to hatch. The chick stays in the nest for four or five months.|Un huevo, que tarda unas 8 semanas en abrirse. El polluelo sigue en el nido cuatro o cinco meses.
+65|E|One or two eggs, 42 days to hatch. The chick flies at about 53 days.|Uno o dos huevos, que se abren a los 42 días. El polluelo vuela hacia los 53 días.
+66|E|Two eggs on the bare ground. The chick walks with its mother for more than a year.|Dos huevos en el suelo, sin nido. El polluelo camina con su madre más de un año.
+67|E|6 to 17 eggs. The young measure 40 to 60 cm and have venom from the day they hatch.|De 6 a 17 huevos. Las crías miden de 40 a 60 cm y tienen veneno desde que nacen.
+68|L|Her young are born alive, often 50 or more. One in a zoo had 156, the record among snakes.|Sus crías nacen vivas, a menudo 50 o más. Una de un zoo tuvo 156, el récord entre las serpientes.
+69|E|It lays eggs. A baby cobra can already open its hood when it hatches.|Pone huevos. Una cobra recién nacida ya puede abrir su capucha.
+70|E|The mother curls around her eggs for about 90 days, and guards the babies for up to two weeks.|La madre se enrosca sobre sus huevos unos 90 días y cuida a las crías hasta dos semanas.
+71|E|It often lays its eggs inside a termite nest, where they stay warm. The babies dig their way out.|Suele poner los huevos dentro de un termitero, donde están calientes. Las crías salen cavando.
+72|E|Most lay eggs in the sand or in an old burrow. The young know how to bury themselves in sand.|Casi todas ponen huevos en la arena o en una madriguera vieja. Las crías ya saben enterrarse.
+73|E|It lays eggs in a damp hidden place. The mother of some species curls around them until they hatch.|Pone huevos en un lugar húmedo y escondido. En algunas especies la madre se enrosca hasta que nacen.
+74|E|10 to 15 eggs, which hatch in 60 to 70 days. The young measure 20 to 25 cm and live on their own.|De 10 a 15 huevos, que se abren en 60 o 70 días. Las crías miden de 20 a 25 cm y viven solas.
+75|E|Eggs that take about three months to hatch. The young measure around 30 cm and have huge eyes.|Huevos que tardan unos tres meses. Las crías miden unos 30 cm y tienen ojos enormes.
+76|E|She can lay dozens of eggs and stays curled around them, without eating, until they hatch.|Puede poner decenas de huevos y se queda enroscada sobre ellos, sin comer, hasta que nacen.
+77|E|Most bury their eggs, from two to 200, but some have live young. They hunt from their first days.|Casi todos entierran sus huevos, de dos a 200, pero algunos paren crías vivas. Cazan desde pequeños.
+78|E|Usually two eggs with a hard shell, stuck in a crack or behind bark.|Casi siempre dos huevos de cáscara dura, pegados en una grieta o detrás de una corteza.
+79|E|More than half of the skinks lay eggs, but in almost half of the species the young are born alive.|Más de la mitad de los escincos pone huevos, pero en casi la mitad de las especies nacen vivos.
+80|E|5 to 30 eggs in a hole. They may take from 8 to 15 months to hatch, depending on the heat.|De 5 a 30 huevos en un hoyo. Pueden tardar de 8 a 15 meses en abrirse, según el calor.
+81|E|It leaves the river to bury its round eggs in the sand of the bank.|Sale del río para enterrar sus huevos redondos en la arena de la orilla.
+82|E|10 to 40 eggs in a rotten log. After 6 or 7 months the young hatch and look after themselves.|De 10 a 40 huevos en un tronco podrido. A los 6 o 7 meses nacen las crías y se cuidan solas.
+83|E|It lays its eggs in a termite nest or a deep burrow. The young dig their way out.|Pone los huevos en un termitero o en una madriguera profunda. Las crías salen cavando.
+84|E|4 to 20 eggs. The heat of the nest decides if more males or females are born.|De 4 a 20 huevos. El calor del nido decide si nacen más machos o más hembras.
+85|E|5 to 40 eggs underground. The young measure 7 to 10 cm and may stay in the mother's burrow for months.|De 5 a 40 huevos bajo tierra. Las crías miden de 7 a 10 cm y pueden seguir meses con la madre.
+86|L|About three piglets with stripes, in a nest of grass. The father also defends them.|Unas tres crías con rayas, en un nido de hierba. El padre también las defiende.
+87|L|One calf, which hides in the thickest bushes for its first months.|Una cría, que se esconde en los arbustos más espesos sus primeros meses.
+88|L|One calf after nearly eight months, on a dry platform of trampled reeds in the swamp.|Una cría tras casi ocho meses, sobre una plataforma seca de juncos pisados en el pantano.
+89|L|One or two babies after about four months. The mother carries them in her mouth and leaves them on a branch.|Una o dos crías tras unos cuatro meses. La madre las lleva en la boca y las deja en una rama.
+90|L|One or two babies, born with fur and open eyes. In a few days they already climb.|Una o dos crías, con pelo y los ojos abiertos. En pocos días ya trepan.
+91|L|Usually two babies, after 133 days. Their mother hides them in a nest of leaves.|Casi siempre dos crías, tras 133 días. Su madre las esconde en un nido de hojas.
+92|L|One to three kittens after 56 to 60 days. House cats come from this wild cat.|De uno a tres gatitos tras 56 a 60 días. Los gatos de casa vienen de este gato salvaje.
+93|L|One to four young, already with fur. They leave the nest at 18 days but still need milk for two months.|De una a cuatro crías, ya con pelo. Dejan el nido a los 18 días, pero toman leche dos meses más.
+94|L|Up to four babies, in a hollow tree. They drink milk for about three months.|Hasta cuatro crías, en un tronco hueco. Toman leche unos tres meses.
+95|L|One or two cubs. They stay with their mother for more than a year and learn to dig and to open beehives.|Una o dos crías. Siguen con su madre más de un año y aprenden a cavar y a abrir colmenas.
+96|L|The cubs of the whole clan live in one den, but each mother feeds only her own.|Los cachorros de todo el clan viven en una guarida, pero cada madre amamanta solo a los suyos.
+97|L|One to four cubs, blind at birth and already striped. Father and mother feed them.|De uno a cuatro cachorros, ciegos al nacer y ya con rayas. El padre y la madre los alimentan.
+98|L|One to five cubs. The whole clan carries food to their den.|De uno a cinco cachorros. Todo el clan les lleva comida a la guarida.
+99|L|Two to five cubs. The father can watch over them for six hours a night while the mother eats termites.|De dos a cinco crías. El padre puede cuidarlas seis horas por noche mientras la madre come termitas.
+100|L|One baby, or rarely two, after about four months. In a few months it can hang by its tail.|Una cría, o rara vez dos, tras unos cuatro meses. En pocos meses se cuelga de la cola.
+101|L|One to seven babies in a nest in a tree. At 5 or 6 weeks they come down and join the group.|De una a siete crías en un nido en un árbol. A las 5 o 6 semanas bajan y se unen al grupo.
+102|L|One or two babies, once or twice a year, in a burrow with its door under the water.|Una o dos crías, una o dos veces al año, en una madriguera con la puerta bajo el agua.
+103|L|Up to five cubs in spring, underground. They come out when they are about eight weeks old.|Hasta cinco crías en primavera, bajo tierra. Salen cuando tienen unas ocho semanas.
+104|L|Three to seven kits after 42 days. At three months they live on their own.|De tres a siete crías tras 42 días. A los tres meses ya viven solas.
+105|L|About four kits, between April and June. In summer they already swim and hunt with their mother.|Unas cuatro crías, entre abril y junio. En verano ya nadan y cazan con su madre.
+106|L|About six kits, pink and without hair. A newborn weighs less than a coin or two.|Unas seis crías, rosadas y sin pelo. Un recién nacido pesa menos que un par de monedas.
+107|L|Its young wait: the mother mates in summer and they are born the next spring, blind and with white down.|Sus crías esperan: la madre se aparea en verano y nacen en la primavera siguiente, ciegas y con pelusa blanca.
+108|L|Five to ten kits at the start of summer. They leave at two or three months.|De cinco a diez crías al empezar el verano. Se van a los dos o tres meses.
+109|L|Up to four young of less than 50 g, blind but already with the mask of the adults.|Hasta cuatro crías de menos de 50 g, ciegas pero ya con el dibujo de los adultos.
+110|L|Only one pair of the pack usually has pups, and everyone looks after them. The pups eat first.|Casi siempre solo una pareja tiene cachorros y todos los cuidan. Los cachorros comen primero.
+111|L|One to six kittens after two or three months. The black tufts on the ears are there from the start.|De uno a seis gatitos tras dos o tres meses. Nacen ya con el negro en la punta de las orejas.
+112|L|One baby with soft, pale scales. They begin to harden on the second day.|Una cría de escamas blandas y claras. Empiezan a endurecerse al segundo día.
+113|L|One baby after 150 days. It stays with its mother for five months, often riding on her tail.|Una cría tras 150 días. Sigue con su madre cinco meses, a menudo montada en su cola.
+114|L|One baby after about 140 days. If there is danger, its mother rolls up around it.|Una cría tras unos 140 días. Si hay peligro, su madre se enrolla alrededor de ella.
+115|L|One baby of about 500 g, with its eyes open and soft scales.|Una cría de unos 500 g, con los ojos abiertos y las escamas blandas.
+116|E|Three to five eggs. Both parents sit on them for up to 29 days.|De tres a cinco huevos. Los dos padres los cubren hasta 29 días.
+117|E|The chicks have black feathers on the head. They become bald when they grow up.|Los polluelos tienen plumas negras en la cabeza. Se quedan calvos al crecer.
+118|E|Two to four eggs, laid on different days: that is why the brothers are of different sizes.|De dos a cuatro huevos, puestos en días distintos: por eso los hermanos son de tamaños diferentes.
+119|E|Two or three eggs in a hollow in the sand. The chicks have the same colour as the sand.|Dos o tres huevos en un hueco en la arena. Los polluelos son del color de la arena.
+120|E|Usually three eggs. The chick pecks at its parent's beak to ask for food.|Casi siempre tres huevos. El polluelo picotea el pico de sus padres para pedir comida.
+121|E|Two or three eggs, in a nest that can float among the reeds.|Dos o tres huevos, en un nido que puede flotar entre los juncos.
+122|E|A single egg. The young one is brown and takes about seven years to get its black and red colours.|Un solo huevo. El joven es marrón y tarda unos siete años en tener sus colores negro y rojo.
+123|E|Three to six white eggs, at the end of a tunnel dug in the river bank.|De tres a seis huevos blancos, al final de un túnel cavado en la orilla del río.
+124|E|Three to five eggs, about 30 days to hatch. The chicks put their heads in their parents' throats to eat.|De tres a cinco huevos, unos 30 días. Los polluelos meten la cabeza en la garganta de sus padres para comer.
+125|E|Three to six eggs in a nest of sticks, over the water.|De tres a seis huevos en un nido de ramas, sobre el agua.
+126|E|Three to five blue-green eggs, 25 days to hatch. The chicks fly at 7 or 8 weeks.|De tres a cinco huevos verdeazulados, 25 días. Los polluelos vuelan a las 7 u 8 semanas.
+127|E|Three to five eggs, about three weeks to hatch. The young fly at six weeks.|De tres a cinco huevos, unas tres semanas. Los jóvenes vuelan a las seis semanas.
+128|E|One to five white eggs in a huge flat nest. The chicks are grey, without the bright colours.|De uno a cinco huevos blancos en un nido enorme y plano. Los polluelos son grises, sin colores vivos.
+129|E|One or two eggs. It is the crane that takes longest to fly: from 100 to 150 days.|Uno o dos huevos. Es la grulla que más tarda en volar: de 100 a 150 días.
+130|E|It rarely raises more than one chick. On hot days the parents pour water over it.|Rara vez cría más de un polluelo. Los días de calor los padres le echan agua encima.
+131|L|Nobody has seen one, but it was a mammal: its young drank milk. Sloths today have one baby at a time.|Nadie las ha visto, pero era un mamífero: sus crías tomaban leche. Los perezosos de hoy tienen una cada vez.
+132|L|The cubs were born with a strong body, and their long teeth came out later, after the milk teeth.|Los cachorros nacían robustos y sus largos colmillos salían después, tras los dientes de leche.
+133|L|We know very little. Hyenas today raise their cubs in dens, and perhaps this one did the same.|Sabemos muy poco. Las hienas de hoy crían en guaridas y quizá esta hacía lo mismo.
+134|L|No one knows for sure. Its living cousin, the African buffalo, has one calf at a time.|No se sabe con seguridad. Su primo vivo, el búfalo africano, tiene una cría cada vez.
+135|L|One calf every two or three years. Baby fur has been found: it was blond.|Una cría cada dos o tres años. Se ha encontrado pelo de una cría: era rubio.
+136|L|We do not know. Giraffes, its living relatives, have one calf that soon stands up.|No lo sabemos. Las jirafas, sus parientes vivas, tienen una cría que pronto se levanta.
+137|L|It surely had one large calf at a time, like the elephants of today.|Seguramente tenía una sola cría grande cada vez, como los elefantes de hoy.
+138|L|The young had tusks of a different shape, so perhaps they ate other things than the adults.|Las crías tenían colmillos de otra forma, así que quizá comían cosas distintas de los adultos.
+139|L|One calf after 190 to 210 days. Its mother hides it on land and comes back to feed it.|Una cría tras 190 a 210 días. Su madre la esconde en tierra y vuelve para darle leche.
+140|L|Nobody knows. Cats today are born blind and learn to hunt with their mother.|Nadie lo sabe. Los felinos de hoy nacen ciegos y aprenden a cazar con su madre.
+141|L|Fossils do not tell us how many it had. Its teeth, like yours, came out twice.|Los fósiles no dicen cuántas tenía. Sus dientes, como los tuyos, salían dos veces.
+142|L|We do not know. Baboons today have one baby, which rides on its mother.|No lo sabemos. Los babuinos de hoy tienen una cría, que viaja sobre su madre.
+143|L|Bones of cubs found in a cave tell us that some mothers raised them there.|Huesos de cachorros hallados en una cueva nos dicen que algunas madres los criaban allí.
+144|L|One baby of less than half a kilo, with black fur. It will be brown later.|Una cría de menos de medio kilo, de pelo negro. Después será marrón.
+145|L|One baby of 640 g after about 175 days, with almost no hair on its belly.|Una cría de 640 g tras unos 175 días, casi sin pelo en la barriga.
+146|L|Two or three cubs. They stay with their mother for about two years.|Dos o tres cachorros. Siguen con su madre unos dos años.
+147|L|The newborn is pink, blind and without teeth. It starts to crawl at 75 to 80 days.|El recién nacido es rosado, ciego y sin dientes. Empieza a gatear a los 75 u 80 días.
+148|L|One to four cubs, born with fur but blind, in a hollow tree lined with leaves.|De una a cuatro crías, con pelo pero ciegas, en un tronco hueco forrado de hojas.
+149|L|Two or three cubs in spring, already with thick fur. Their mother makes a bed with her own hair.|Dos o tres cachorros en primavera, ya con pelo espeso. Su madre hace la cama con su propio pelo.
+150|L|One calf after 18 to 22 months. The other females of the herd help to look after it.|Una cría tras 18 a 22 meses. Las otras hembras de la manada ayudan a cuidarla.
+151|L|One baby, which lives with its mother for six years or more: few animals have such a long childhood.|Una cría, que vive con su madre seis años o más: pocos animales tienen una infancia tan larga.
+152|L|One baby, which holds on to its mother while she swings. Later it sings with its parents.|Una cría, que se agarra a su madre mientras ella se balancea. Después canta con sus padres.
+153|L|One baby. The daughters stay in their mother's group for life; the sons leave when they grow up.|Una cría. Las hijas se quedan siempre en el grupo de su madre; los hijos se van al crecer.
+154|L|One or two cubs of about 325 g. They stay with their mother for about three years.|Una o dos crías de unos 325 g. Siguen con su madre unos tres años.
+155|L|One or two cubs, which open their eyes after four weeks. They ride on their mother's back.|Una o dos crías, que abren los ojos a las cuatro semanas. Viajan en la espalda de su madre.
+156|L|Usually three cubs, after 93 days. At birth they weigh 140 to 280 g, and their spots are solid dark.|Casi siempre tres cachorros, tras 93 días. Al nacer pesan de 140 a 280 g y sus manchas son oscuras y llenas.
+157|L|A litter after 60 to 63 days. The whole pack feeds the pups and their mother.|Una camada tras 60 a 63 días. Toda la manada alimenta a los cachorros y a su madre.
+158|L|About four pups. Their parents may move them to a new den several times.|Unos cuatro cachorros. Sus padres pueden cambiarlos de guarida varias veces.
+159|L|Six to eight pups in April or May. The father helps to look after them.|De seis a ocho cachorros en abril o mayo. El padre ayuda a cuidarlos.
+160|L|One calf, born in May or June. About ten minutes later it can walk.|Una cría, que nace en mayo o junio. Unos diez minutos después ya camina.
+161|L|One calf after about 285 days. It can drink milk for as long as 16 months.|Una cría tras unos 285 días. Puede tomar leche hasta 16 meses.
+162|L|One calf after ten or eleven months. It soon learns to swim and to bathe in the mud.|Una cría tras diez u once meses. Pronto aprende a nadar y a bañarse en el barro.
+163|L|One calf after almost 16 months, born without a horn. It stays by its mother for up to four years.|Una cría tras casi 16 meses, que nace sin cuerno. Sigue junto a su madre hasta cuatro años.
+164|L|One or two fawns with spots, which stay hidden and still for their first weeks.|Una o dos crías con manchas, que pasan escondidas y quietas sus primeras semanas.
+165|L|One fawn of 4.5 to 7 kg after seven months. It drinks milk for up to 10 months.|Una cría de 4,5 a 7 kg tras siete meses. Toma leche hasta 10 meses.
+166|L|One fawn with spots, which it keeps all its life. It is hidden only for its first week.|Una cría con manchas, que conserva toda la vida. Solo se esconde la primera semana.
+167|L|Often twins. Most of the herd gives birth in the same week, and the calves soon run.|A menudo gemelos. Casi toda la manada pare en la misma semana y las crías pronto corren.
+168|L|One calf after about eight months. In three days it can follow its mother up the mountain.|Una cría tras unos ocho meses. En tres días sigue a su madre por la montaña.
+169|L|Four to six piglets with brown and cream stripes. They lose them at a few months old.|De cuatro a seis crías con rayas marrones y crema. Las pierden a los pocos meses.
+170|L|One calf every two years, with spots and stripes like a watermelon. They fade in some months.|Una cría cada dos años, con manchas y rayas como una sandía. Se borran en unos meses.
+171|E|Three to eight eggs, 28 to 30 days. The chicks follow their mother and eat on their own.|De tres a ocho huevos, de 28 a 30 días. Los polluelos siguen a su madre y comen solos.
+172|E|8 to 12 eggs, 22 or 23 days. The young males take about two years to become golden.|De 8 a 12 huevos, 22 o 23 días. Los machos tardan unos dos años en volverse dorados.
+173|E|Usually two eggs, at least 30 days. Both parents feed the chicks, which fly at about 95 days.|Casi siempre dos huevos, al menos 30 días. Los dos padres alimentan a las crías, que vuelan a los 95 días.
+174|E|9 to 12 eggs in a hollow high in a tree. The ducklings jump down to the ground when they hatch.|De 9 a 12 huevos en un hueco alto de un árbol. Los patitos saltan al suelo al nacer.
+175|E|Three to eight eggs in a nest on the ground. The goslings swim with their parents very soon.|De tres a ocho huevos en un nido en el suelo. Los pollos nadan con sus padres muy pronto.
+176|E|One to three eggs, 39 to 45 days. Usually only one chick reaches adulthood.|De uno a tres huevos, de 39 a 45 días. Casi siempre solo un polluelo llega a adulto.
+177|E|Two to four eggs, which hatch on different days. The mother keeps the chicks warm and the father hunts.|De dos a cuatro huevos, que se abren en días distintos. La madre abriga a los polluelos y el padre caza.
+178|E|Three or four eggs in a cup of leaves and twigs, hidden low in the bushes.|Tres o cuatro huevos en una taza de hojas y ramitas, escondida entre los arbustos.
+179|E|The mother closes herself inside a hollow tree with her eggs. The father feeds her through a crack.|La madre se encierra en un tronco hueco con sus huevos. El padre la alimenta por una rendija.
+180|E|About 20 eggs, 7 or 8 months. The young live in the trees so that the adults do not eat them.|Unos 20 huevos, 7 u 8 meses. Las crías viven en los árboles para que los adultos no se las coman.
+181|E|7 to 43 eggs. It is the snake that builds a nest: the mother piles up leaves and guards it.|De 7 a 43 huevos. Es la serpiente que hace un nido: la madre amontona hojas y lo cuida.
+182|E|15 to 80 eggs, about 88 days. The young are already 60 cm long when they hatch.|De 15 a 80 huevos, unos 88 días. Las crías ya miden 60 cm al salir del huevo.
+183|L|In most species the young are born alive, thin and with venom already.|En casi todas las especies las crías nacen vivas, finas y ya con veneno.
+184|E|One or two hard eggs stuck to a wall. The parents guard them until they hatch.|Uno o dos huevos duros pegados a una pared. Los padres los cuidan hasta que nacen.
+185|E|The mother comes down from the tree only to bury 2 to 5 eggs. She guards them for a day and leaves.|La madre baja del árbol solo para enterrar de 2 a 5 huevos. Los cuida un día y se va.
+186|E|The young hatch in July, after 71 to 93 days, and measure 34 to 39 cm. The father guards them too.|Las crías nacen en julio, tras 71 a 93 días, y miden de 34 a 39 cm. El padre también las cuida.
+187|E|40 to 60 eggs. The mother carries the babies to the water in her mouth and stays with them for months.|De 40 a 60 huevos. La madre lleva a las crías al agua en la boca y sigue con ellas meses.
+188|E|Three or four eggs, 70 to 83 days. The heat of the nest decides if they are males or females.|Tres o cuatro huevos, de 70 a 83 días. El calor del nido decide si son machos o hembras.
+189|E|The mother lays hundreds of eggs in a hole under water, and the father guards them.|La madre pone cientos de huevos en un hueco bajo el agua y el padre los cuida.
+190|E|800 to 1,000 eggs in clumps like walnuts. In 10 to 14 days the tadpoles hatch, and later become frogs.|De 800 a 1.000 huevos en grupos como nueces. En 10 a 14 días salen renacuajos, que luego serán ranas.
+191|E|Thousands of tiny eggs, which stick to water plants. The colours of the babies change as they grow.|Miles de huevos diminutos, que se pegan a las plantas. Los colores de las crías cambian al crecer.
+192|E|The parents guard their eggs and then their swarm of babies near the surface.|Los padres cuidan los huevos y después la nube de crías cerca de la superficie.
+193|E|The father makes a nest of bubbles, puts the eggs in it with his mouth and guards them.|El padre hace un nido de burbujas, pone en él los huevos con la boca y los cuida.
+194|L|One or two babies a year. The young one rides on the base of its mother's tail.|Una o dos crías al año. La pequeña viaja sobre la base de la cola de su madre.
+195|L|One baby, called a pup. It holds on to its mother while she flies, and flies at about three months.|Una cría. Se agarra a su madre mientras ella vuela y empieza a volar a los tres meses.
+196|L|One or two babies after about six months. The mother leaves them on a branch while she eats.|Una o dos crías tras unos seis meses. La madre las deja en una rama mientras come.
+197|L|One baby, born with fur, open eyes and a quarter of its mother's weight. It climbs in a day.|Una cría, con pelo, los ojos abiertos y un cuarto del peso de su madre. En un día ya trepa.
+198|L|Usually two babies, after about three months. They hide in their mother's long fur.|Casi siempre dos crías, tras unos tres meses. Se esconden en el pelo largo de su madre.
+199|L|One foal after 11 or 12 months. In about an hour it can walk with the herd.|Un potrillo tras 11 o 12 meses. En una hora puede caminar con la manada.
+200|L|One calf after about 13 months. It stays with its mother for three to five years.|Una cría tras unos 13 meses. Sigue con su madre de tres a cinco años.
+201|L|One to four cubs, blind for two weeks. They drink milk for three months and stay with their mother about two years.|De uno a cuatro cachorros, ciegos dos semanas. Maman tres meses y siguen con su madre unos dos años.
+202|E|Two or three eggs in a hollow palm, 28 days. The chicks leave the nest at about 97 days.|Dos o tres huevos en una palma hueca, 28 días. Los pollos dejan el nido hacia los 97 días.
+203|L|Her young are born alive after six or seven months, and can swim at once.|Sus crías nacen vivas tras seis o siete meses y ya saben nadar.
+204|E|Two to four eggs in a hollow tree. The chicks are born with a small beak, which grows little by little.|De dos a cuatro huevos en un tronco hueco. Los polluelos nacen con pico pequeño, que crece poco a poco.
+205|L|One baby after six months. It lives on its mother's belly and learns from her which leaves to eat.|Una cría tras seis meses. Vive en la barriga de su madre y aprende de ella qué hojas comer.
+206|L|About four babies. Within a week they eat grass, and they drink milk from any mother in the group.|Unas cuatro crías. En una semana comen hierba, y toman leche de cualquier madre del grupo.
+207|E|Two eggs, but only one chick is raised. It flies at six months, and is fed for almost another year.|Dos huevos, pero solo se cría un pollo. Vuela a los seis meses y lo alimentan casi otro año.
+208|E|One egg, 54 to 58 days. Father and mother raise the chick, which flies at about six months.|Un huevo, de 54 a 58 días. El padre y la madre crían al pollo, que vuela hacia los seis meses.
+209|L|One baby after 11 and a half months. In about an hour it stands up and drinks milk.|Una cría tras 11 meses y medio. En una hora se pone de pie y toma leche.
+210|L|One baby after about 11 months, usually in the morning. Mother and baby hum to each other.|Una cría tras unos 11 meses, casi siempre por la mañana. Madre y cría se hablan con zumbidos.
+211|L|Usually two cubs, blind and with dark spots. The spots go when they grow up.|Casi siempre dos cachorros, ciegos y con manchas oscuras. Las manchas se van al crecer.
+212|E|About 5,000 eggs in a nest made by the male. They hatch in two or three days.|Unos 5.000 huevos en un nido que hace el macho. Se abren en dos o tres días.
+213|E|It lays eggs in damp leaves. Then a parent carries the tadpoles on its back to the water.|Pone los huevos en hojas húmedas. Después uno de los padres lleva los renacuajos al agua en la espalda.
+214|L|The young are born alive and measure 38 to 50 cm. They live alone from the first day.|Las crías nacen vivas y miden de 38 a 50 cm. Viven solas desde el primer día.
+215|L|One calf after 13 months, with white spots and stripes. It weighs about 7 kg.|Una cría tras 13 meses, con manchas y rayas blancas. Pesa unos 7 kg.
+216|L|One to five pups in a den on the river bank. They come out after two or three months, and the family teaches them to fish.|De uno a cinco cachorros en una cueva de la orilla. Salen a los dos o tres meses y la familia les enseña a pescar.
+217|L|One baby after about six months. It rides on its mother, holding on with its tail.|Una cría tras unos seis meses. Viaja sobre su madre, agarrada con la cola.
+218|E|20 to 71 eggs buried in the ground. The young come out after 10 to 15 weeks, bright green.|De 20 a 71 huevos enterrados. Las crías salen a las 10 o 15 semanas, de un verde vivo.
+219|L|One to three kittens after two or three months. Their mother moves them to another den to protect them.|De uno a tres gatitos tras dos o tres meses. Su madre los cambia de guarida para protegerlos.
+220|L|One baby after about five months. It takes years to learn to open nuts, watching the others.|Una cría tras unos cinco meses. Tarda años en aprender a abrir nueces, mirando a los demás.
+221|L|One to three cubs of about 300 g. They leave the den when they can see and walk.|De uno a tres oseznos de unos 300 g. Salen de la guarida cuando ya ven y caminan.
+222|L|One pup, born while its mother stands up. It rides on her back, where its stripe hides it.|Una cría, que nace con su madre de pie. Viaja en su espalda, donde su franja la oculta.
+223|L|One calf after about 12 months. It drinks milk under water, from behind its mother's flipper.|Una cría tras unos 12 meses. Toma leche bajo el agua, detrás de la aleta de su madre.
+224|L|Nearly always four twins from the same egg, so the four are identical.|Casi siempre cuatro gemelos de un mismo óvulo, así que los cuatro son idénticos.
+225|E|14 to 40 eggs, 90 days. The babies call from inside the egg and their mother helps them to come out.|De 14 a 40 huevos, 90 días. Las crías llaman desde el huevo y su madre las ayuda a salir.
+226|L|One fawn with white spots, which is kept hidden. The spots go in two or three months.|Una cría con manchas blancas, que se queda escondida. Las manchas se van en dos o tres meses.
+227|L|Usually twins, after about five months. In a day they can follow the herd.|Casi siempre gemelos, tras unos cinco meses. En un día siguen a la manada.
+228|L|The mothers raise their young together. The little ones learn to dig with their long noses.|Las madres crían juntas a sus pequeños. Las crías aprenden a cavar con su larga nariz.
+229|L|Two to four pups after three months, in a burrow lined with leaves. They soon run and eat.|De dos a cuatro crías tras tres meses, en una cueva forrada de hojas. Pronto corren y comen.
+230|L|One baby, sometimes two, after about 118 days. It comes out of the burrow when its mother calls.|Una cría, a veces dos, tras unos 118 días. Sale de la cueva cuando su madre la llama.
+231|L|One baby in a hollow tree. The mother carries it with her when there is danger.|Una cría en un tronco hueco. La madre la lleva con ella cuando hay peligro.
+232|L|A single kitten after about 80 days. It soon climbs like its mother.|Un solo gatito tras unos 80 días. Pronto trepa como su madre.
+233|L|Two to six pups, born with black fur. The orange colour and the long legs come later.|De dos a seis cachorros, de pelo negro al nacer. El naranja y las patas largas llegan después.
+234|L|Three to six pups, blind and very small. All the family helps to raise them.|De tres a seis cachorros, ciegos y muy pequeños. Toda la familia ayuda a criarlos.
+235|L|One or two babies in a deep burrow. Their mother closes its door with earth to protect them.|Una o dos crías en una cueva honda. Su madre tapa la entrada con tierra para protegerlas.
+236|L|One calf of 80 cm after about eleven months. It is grey: the pink comes with age.|Una cría de 80 cm tras unos once meses. Es gris: el rosado llega con la edad.
+237|L|We know nothing for sure, but jaguars today have one to four cubs, with their spots from birth.|No se sabe nada seguro, pero los jaguares de hoy tienen de uno a cuatro cachorros, con manchas desde que nacen.
+238|L|An adult was found with two young of different ages: they looked after them for a long time.|Se halló un adulto con dos crías de edades distintas: las cuidaban durante mucho tiempo.
+239|L|Smilodon cubs were sturdy from birth. Their long teeth took years to finish growing.|Las crías de Smilodon eran robustas desde que nacían. Sus colmillos tardaban años en crecer.
+240|L|Nobody has seen them. Armadillos, their relatives, are born with a soft shell that hardens.|Nadie las ha visto. Los armadillos, sus parientes, nacen con un caparazón blando que se endurece.
+241|L|We do not know. Most boas, its relatives, have live young, so perhaps it did too.|No lo sabemos. Casi todas las boas, sus parientes, paren crías vivas, así que quizá también ella.
+242|L|Bones of young ones have been found next to adults: perhaps they lived in groups.|Se han encontrado huesos de crías junto a adultos: quizá vivían en grupo.
+243|L|It is a mystery. It was a mammal, so its young drank milk.|Es un misterio. Era un mamífero, así que sus crías tomaban leche.
+244|L|We do not know how many it had. It left no close relatives alive to compare.|No sabemos cuántas tenía. No dejó parientes cercanos vivos para comparar.
+245|L|A mystery too. Baby armadillos have a soft shell, and perhaps its young did as well.|Otro misterio. Las crías de armadillo tienen el caparazón blando y quizá las suyas también.
+246|L|It was a mammal and gave milk. Caves with its skin have been found, but its babies are a mystery.|Era un mamífero y daba leche. Hay cuevas con restos de su piel, pero sus crías son un misterio.
+247|E|It was a bird, so it laid eggs. No one is sure of having found one.|Era un ave, así que ponía huevos. Nadie está seguro de haber encontrado uno.
+248|E|Like all birds, it laid eggs. The seriema, its closest living relative, lays two.|Como todas las aves, ponía huevos. La seriema, su pariente vivo más cercano, pone dos.
+249|L|Nobody knows. Most of its living relatives, such as badgers and weasels, are born blind.|Nadie lo sabe. Casi todos sus parientes vivos, como tejones y comadrejas, nacen ciegos.
+250|L|It was closer to the opossums than to cats: its young were surely born tiny and grew with milk.|Era más pariente de las zarigüeyas que de los gatos: sus crías nacerían diminutas y crecían con leche.
+251|L|We do not know. Its cousins the sloths have one baby and carry it with them.|No lo sabemos. Sus primos los perezosos tienen una cría y la llevan encima.
+252|L|Not known. Llamas and guanacos, its relatives, have one baby after about 11 months.|No se sabe. Las llamas y los guanacos, sus parientes, tienen una cría tras unos 11 meses.
+253|L|Not known for sure. Horses, its relatives, have one foal that walks in about an hour.|No se sabe seguro. Los caballos, sus parientes, tienen un potrillo que camina en una hora.
+254|L|Not known. Its relatives the llamas have one baby, which soon follows the herd.|No se sabe. Sus parientes las llamas tienen una cría, que pronto sigue al rebaño.
+255|L|It is a mystery. It was a distant cousin of horses and rhinos, which have one baby at a time.|Es un misterio. Era primo lejano de caballos y rinocerontes, que tienen una cría cada vez.
+256|L|6 to 14 live young, red or orange. They turn green in about a year.|De 6 a 14 crías vivas, rojas o naranjas. Se vuelven verdes en cerca de un año.
+257|E|Up to 25 eggs, which the mother keeps warm. The young are yellow or red, and later green.|Hasta 25 huevos, que la madre abriga. Las crías son amarillas o rojas y después verdes.
+258|E|It lays eggs, which is rare among the vipers of the Americas. The mother guards them.|Pone huevos, algo raro entre las víboras de América. La madre los cuida.
+259|L|Its young are born alive, sometimes dozens at once, already with venom. Never touch one, however small.|Sus crías nacen vivas, a veces decenas a la vez, ya con veneno. Nunca toques una, por pequeña que sea.
+260|E|It lays a few eggs in the ground or in dead leaves. The young have the same rings as the adults.|Pone unos pocos huevos en la tierra o entre hojarasca. Las crías tienen los mismos anillos.
+261|L|Few people have studied it. Like the other anacondas, it has live young that can swim.|Poca gente la ha estudiado. Como las otras anacondas, pare crías vivas que ya nadan.
+262|L|4 to 82 live young after six months. They can be about 60 cm long.|De 4 a 82 crías vivas tras seis meses. Pueden medir unos 60 cm.
+263|E|Two or three eggs, five weeks. The chicks fly at 90 days and leave their parents a year later.|Dos o tres huevos, cinco semanas. Los pollos vuelan a los 90 días y dejan a sus padres un año después.
+264|E|One or two eggs in a hollow tree. Usually only the first chick survives.|Uno o dos huevos en un tronco hueco. Casi siempre solo sobrevive el primer pollo.
+265|E|One egg, in a nest in a very tall tree of the mountain. Few nests have ever been found.|Un huevo, en un nido en un árbol muy alto de la montaña. Se han hallado muy pocos nidos.
+266|E|Two eggs, but only one chick is known to hatch. It flies at 100 to 110 days.|Dos huevos, pero solo se sabe de un pollo por nido. Vuela a los 100 o 110 días.
+267|E|Usually one egg, in a nest of sticks near the water. The young one is brown with streaks.|Casi siempre un huevo, en un nido de ramas cerca del agua. El joven es marrón con rayas.
+268|E|The chicks have two claws on each wing. If there is danger they jump into the water and climb back up.|Los polluelos tienen dos garras en cada ala. Si hay peligro saltan al agua y vuelven trepando.
+269|E|Two or three white eggs. The chicks can climb and flutter a few days after hatching.|Dos o tres huevos blancos. Los polluelos trepan y revolotean pocos días después de nacer.
+270|E|Usually two eggs, 34 to 36 days. The chicks leave the nest three to six days later.|Casi siempre dos huevos, de 34 a 36 días. Los polluelos dejan el nido de tres a seis días después.
+271|E|Two to five white eggs in a nest so big that a person would fit inside.|De dos a cinco huevos blancos en un nido tan grande que cabría una persona.
+272|E|Two eggs with spots, in an open nest in a tree. Both parents take turns.|Dos huevos con manchas, en un nido abierto en un árbol. Los dos padres se turnan.
+273|E|Two to seven eggs. The mother sits on them by day and the father by night.|De dos a siete huevos. La madre los cubre de día y el padre de noche.
+274|E|The chicks hatch weighing about 62 g and cannot move. They leave the nest at 60 to 65 days.|Los polluelos nacen con unos 62 g y sin poder moverse. Dejan el nido a los 60 o 65 días.
+275|E|Two to four eggs. The chicks are white with a straight beak: the spoon and the pink come later.|De dos a cuatro huevos. Los polluelos son blancos y de pico recto: la cuchara y el rosado llegan después.
+276|E|Three to five eggs, 19 to 23 days. The young are grey and brown: the red comes from their food.|De tres a cinco huevos, de 19 a 23 días. Los jóvenes son grises y marrones: el rojo viene de su comida.
+277|E|About four eggs in a nest of leaves on the ground. The chicks walk with the group at once.|Unos cuatro huevos en un nido de hojas en el suelo. Los polluelos caminan con el grupo enseguida.
+278|E|About four shiny blue-green eggs. The father sits on them and looks after the chicks for three weeks.|Unos cuatro huevos verdeazules y brillantes. El padre los cubre y cuida a los polluelos tres semanas.
+279|E|Two or three eggs in a nest in a tree. The chicks soon leave it, hopping from branch to branch.|Dos o tres huevos en un nido en un árbol. Los polluelos salen pronto, saltando de rama en rama.
+280|E|Three to five eggs with a very rough shell. The chicks climb trees while still very small.|De tres a cinco huevos de cáscara muy áspera. Los polluelos trepan desde muy pequeños.
+281|E|Four eggs. The father holds two under each wing, and raises the chicks.|Cuatro huevos. El padre sujeta dos bajo cada ala y cría a los polluelos.
+282|E|Four to eight eggs, 27 days. They all hatch within a day, and each parent takes part of the chicks.|De cuatro a ocho huevos, 27 días. Todos nacen en un día y cada padre se lleva una parte.
+283|E|Two to five eggs with a rough white shell. The whole group feeds the chicks.|De dos a cinco huevos de cáscara blanca y áspera. Todo el grupo alimenta a los polluelos.
+284|E|Three to seven eggs. The chicks have dark down and leave the nest in a day or two.|De tres a siete huevos. Los polluelos tienen plumón oscuro y dejan el nido en uno o dos días.
+285|E|Three or four eggs in a tunnel, 22 days. The chicks fly at 29 or 30 days.|Tres o cuatro huevos en un túnel, 22 días. Los pollos vuelan a los 29 o 30 días.
+286|E|Two eggs like peas, the smallest of any bird. The mother raises the chicks alone.|Dos huevos como guisantes, los más pequeños de las aves. La madre cría sola a los polluelos.
+287|E|Three to six eggs in June or July. The ducklings swim down the rapids with both parents.|De tres a seis huevos en junio o julio. Los patitos nadan por los rápidos con sus dos padres.
+288|E|Two to four white eggs in a hollow tree. The parents feed the chicks twice a day.|De dos a cuatro huevos blancos en un tronco hueco. Los padres alimentan a las crías dos veces al día.
+289|E|Two or three white eggs in a hollow tree. The chicks are born blind and without feathers.|Dos o tres huevos blancos en un tronco hueco. Los pollos nacen ciegos y sin plumas.
+290|E|White eggs in a hollow tree or a hole in a wall. Father and mother feed the chicks from beak to beak.|Huevos blancos en un tronco hueco o un agujero. El padre y la madre alimentan a los pollos pico a pico.
+291|E|About five white eggs, in a hollow tree or a termite nest. The chicks are born without feathers.|Unos cinco huevos blancos, en un tronco hueco o un termitero. Los pollos nacen sin plumas.
+292|E|One to three eggs in the cracks of tall cliffs, out of reach of other animals.|De uno a tres huevos en grietas de acantilados altos, lejos del alcance de otros animales.
+293|E|Around three eggs. The chicks fly at 70 days. People raise many by hand to save the species.|Unos tres huevos. Los pollos vuelan a los 70 días. Muchos se crían a mano para salvar la especie.
+294|E|Two or three eggs, 29 days, in holes in cliffs of red rock.|Dos o tres huevos, 29 días, en agujeros de acantilados de roca roja.
+295|E|Three to seven small white eggs. It is one of the smallest parrots, and its chicks weigh about a gram.|De tres a siete huevos blancos y pequeños. Es de los loros más chicos: al nacer pesa cerca de un gramo.
+296|E|One to three eggs in a hollow pine or a cliff. The young stay with their parents for months.|De uno a tres huevos en un pino hueco o un acantilado. Los jóvenes siguen meses con sus padres.
+297|E|Two or three eggs, 18 days. The young leave the nest at 8 days, before they can fly.|Dos o tres huevos, 18 días. Los pollos dejan el nido a los 8 días, antes de volar.
+298|E|One or two eggs, 37 days, in a small nest of sticks high in a tree.|Uno o dos huevos, 37 días, en un nido pequeño de ramas en lo alto de un árbol.
+299|E|One or two eggs, five weeks. The chick is white with a black mask: the opposite of its parents.|Uno o dos huevos, cinco semanas. El polluelo es blanco con antifaz negro: al revés que sus padres.
+300|E|Two to four white eggs in a hole, often an old one of a woodpecker. Both parents take turns.|De dos a cuatro huevos blancos en un hueco, a menudo de carpintero. Los dos padres se turnan.
+301|E|Two to four eggs, 17 or 18 days. The chicks leave the nest at 43 to 52 days.|De dos a cuatro huevos, 17 o 18 días. Los pollos dejan el nido a los 43 o 52 días.
+302|E|A few white eggs, in a hole that the pair makes in dead wood.|Unos pocos huevos blancos, en un hueco que la pareja hace en madera muerta.
+303|E|It nests in holes in trees, termite mounds and banks. Other details of its chicks are still unknown.|Anida en huecos de árboles, termiteros y barrancos. Otros detalles de sus crías aún no se conocen.
+304|E|Two to four eggs. The parents chase away birds much bigger than they are to defend the nest.|De dos a cuatro huevos. Los padres espantan aves mucho más grandes que ellos para defender el nido.
+305|E|Few eggs in a cup-shaped nest. The young are dull, and get their bright colours later.|Pocos huevos en un nido con forma de taza. Los jóvenes son apagados y los colores vivos llegan después.
+306|E|One to three eggs in a small hanging cup. The parents also give the chicks insects.|De uno a tres huevos en una tacita colgante. Los padres también dan insectos a los polluelos.
+307|E|Three or four eggs, 13 or 14 days. The young males learn to sing by listening to others.|Tres o cuatro huevos, 13 o 14 días. Los machos jóvenes aprenden a cantar escuchando a otros.
+308|E|Two or three blue-green eggs with dark lines, in a nest of leaves and twigs.|Dos o tres huevos verdeazules con líneas oscuras, en un nido de hojas y ramitas.
+309|E|The nest is a ball of twigs with an entrance like a tunnel. Inside there are two to four eggs.|El nido es una bola de ramitas con una entrada como un túnel. Dentro hay de dos a cuatro huevos.
+310|E|Two to four eggs in rotten wood or a termite nest. Father and mother take turns.|De dos a cuatro huevos en madera podrida o un termitero. El padre y la madre se turnan.
+311|E|Two eggs. The mother raises the chicks alone while the males dance to impress others.|Dos huevos. La madre cría sola a los pollos mientras los machos bailan para lucirse.
+312|E|One or two eggs. The mother alone builds the nest and feeds the chicks.|Uno o dos huevos. La madre sola hace el nido y alimenta a los polluelos.
+313|E|One or two eggs. The young males are green and take years to become white and to sing loudly.|Uno o dos huevos. Los machos jóvenes son verdes y tardan años en ser blancos y en cantar fuerte.
+314|E|Several eggs in a nest of sticks. Other members of the family help to feed the chicks.|Varios huevos en un nido de palitos. Otros miembros de la familia ayudan a alimentar a los pollos.
+315|E|They hatch in only 10 or 11 days. The father carries them in pouches under his wings, even flying.|Nacen en solo 10 u 11 días. El padre los lleva en bolsas de piel bajo las alas, incluso volando.
+316|E|The nest floats on the lake. The chicks ride on their parents' backs.|El nido flota en el lago. Los polluelos viajan en la espalda de sus padres.
+317|E|Two or three eggs, 4 or 5 weeks. The parents raise the chicks for about three months.|Dos o tres huevos, 4 o 5 semanas. Los padres crían a los pollos unos tres meses.
+318|E|One white egg, 41 to 55 days. The chick depends on its parents for a year or more.|Un huevo blanco, de 41 a 55 días. El pollo depende de sus padres un año o más.
+319|E|One or more blue eggs. The parents warm them with their feet.|Uno o más huevos azulados. Los padres los calientan con las patas.
+320|E|Two or three eggs, in a nest of guano in a colony of thousands.|Dos o tres huevos, en un nido de guano dentro de una colonia de miles.
+321|E|The chick hatches bald and gets tan down in a few days. If scared, it drops into the water and swims.|El polluelo nace calvo y en pocos días tiene plumón. Si se asusta, se deja caer al agua y nada.
+322|E|One egg, warmed under the parents' feet. The young one jumps from the cliff to the sea.|Un huevo, que los padres abrigan bajo las patas. El joven salta del acantilado al mar.
+323|E|Two eggs in a burrow. Father and mother take turns: one sits and the other fishes.|Dos huevos en una cueva. El padre y la madre se turnan: uno abriga y el otro pesca.
+324|E|One or two eggs in a crack among the rocks. The parents bring one fish at a time.|Uno o dos huevos en una grieta entre las rocas. Los padres traen los peces de uno en uno.
+325|E|One egg, 55 to 66 days. If something comes near, the chick spits a smelly oil.|Un huevo, de 55 a 66 días. Si algo se acerca, el pollo escupe un aceite apestoso.

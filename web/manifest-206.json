@@ -1,7 +1,7 @@
 {
   "name": "Tamanimals (2.06 watch)",
-  "version": "1.13.0",
-  "dex_count": 423,
+  "version": "1.14.0",
+  "dex_count": 412,
   "new_install_prompt_erase": true,
   "builds": [
     {

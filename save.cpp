@@ -30,8 +30,10 @@ const SaveField SAVE_FIELDS[] = {
   // the player: outlives every creature, which is exactly why it must be here
   { "tnam", SK_STR },   { "onam", SK_STR },
      { "avtr", SK_U8 },    { "badg", SK_U16 },
-  { "reg", SK_U8 },     { "eggR", SK_BYTES },   { "rlay", SK_U8 },
+  { "reg", SK_U8 },     { "eggR", SK_BYTES },   { "rlay", SK_U8 },       // before 1.14.0: an older backup still restores
   { "badgX", SK_BYTES },{ "badhX", SK_BYTES },
+  { "reg2", SK_U8 },    { "eggR2", SK_BYTES },  { "rlay2", SK_U8 },
+  { "bdgX2", SK_BYTES },{ "bdhX2", SK_BYTES },
   { "badh", SK_U16 },   { "dexreg", SK_BYTES }, { "dexsh", SK_BYTES }, { "mem2", SK_U8 },
   { "strk", SK_U16 },   { "bstrk", SK_U16 },  { "cday", SK_U32 },
   { "stps", SK_U32 },   { "sday", SK_U32 },   { "sth7", SK_BYTES }, { "sthd", SK_U32 }, { "stpT", SK_U32 }, { "stpM", SK_U8 }, { "stpc", SK_U8 }, { "wbal", SK_BYTES }, { "wchg", SK_U8 }, { "wstp", SK_U16 }, { "wfre", SK_U32 }, { "wkit", SK_U8 }, { "tpn", SK_U8 }, { "tpd", SK_U32 }, { "tpt", SK_U8 }, { "tpf", SK_I16 }, { "tpc", SK_U8 },

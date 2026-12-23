@@ -3,7 +3,7 @@
 
     python tools/gen/make_docs.py
 
-Needs g++ (the same as the tests) and the sprites from gen_sprites.py. Writes docs/screens/*.png
+Needs g++ (the same as the tests) and the HD sprites from hd_fauna.py. Writes docs/screens/*.png
 and docs/*.gif. Standard library only: the PNG and GIF encoders are below.
 """
 import concurrent.futures as cf
@@ -18,11 +18,11 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-import spritelib as sl
 
 EMU = os.path.join(ROOT, 'tools', 'emu')
 BUILD = os.path.join(ROOT, 'build', 'docs')
 DOCS = os.path.join(ROOT, 'docs')
+HD = os.path.join(ROOT, 'build', 'sdcard-hd', 'animals')     # the README shows the painted animals (tools/gen/hd_fauna.py)
 N = 466
 BG = (0xf2, 0xef, 0xe1)
 CORE = ['gbsynth', 'pet', 'i18n', 'party', 'battle', 'link', 'save', 'steps', 'talk', 'album', 'weather']
@@ -138,7 +138,7 @@ def round_rgba(px, size):
 
 def capture():
     os.makedirs(BUILD, exist_ok=True)
-    flags = ['-std=c++17', '-O1', '-w', '-I' + EMU, '-I' + ROOT, '-DSPRITE_DIR="' + os.path.join(ROOT, 'build', 'sdcard', 'mons').replace('\\', '/') + '"']
+    flags = ['-std=c++17', '-O1', '-w', '-I' + EMU, '-I' + ROOT, '-DSPRITE_DIR="' + HD.replace('\\', '/') + '"']
     with open(os.path.join(EMU, 'sketch.cpp'), 'w', encoding='utf-8', newline='\n') as f:
         subprocess.check_call([sys.executable, 'genproto.py', os.path.join(ROOT, 'Tamanimals.ino')], cwd=EMU, stdout=subprocess.DEVNULL)
         f.write('#include "proto.h"\n' + open(os.path.join(ROOT, 'Tamanimals.ino'), encoding='utf-8').read())
@@ -204,59 +204,70 @@ def tour(shots, names, path, size=300, delay=170):
 
 
 # ---------------------------------------------------------------- sprite GIFs
-def sprite_gif(path, cells, cols, scale=3, steps=12, ms=14):
-    """cells: (name, arch, stage[, action]). Every cell walks in place, or plays its own action."""
-    walk = [p for act, poses, _ in sl.ACTIONS if act == 2 for p in poses]
-    idle = [p for act, poses, _ in sl.ACTIONS if act == 0 for p in poses]
-    walking = walk + walk + idle + idle
-    own = {act: poses for act, poses, _ in sl.ACTIONS}
-    cw = 40 * scale + 8
-    rows = (len(cells) + cols - 1) // cols
-    w, h = cols * cw, rows * cw
+def hd_action(num, stage, act):
+    """The frames of one action of the board's own HD file, as (width, height, pixels)."""
+    b = open(os.path.join(HD, 'cjp'[stage] + '%03d.bin' % num), 'rb').read()
+    n = struct.unpack_from('<H', b, 5)[0]
+    pal = [((c >> 11 & 31) * 255 // 31, (c >> 5 & 63) * 255 // 63, (c & 31) * 255 // 31) for c in struct.unpack_from(f'<{n}H', b, 7)]
+    p = 7 + 2 * n
+    for _ in range(b[4]):
+        a, w, h, k = b[p:p + 4]
+        p += 4 + 2 * k
+        if a == act:
+            return [(w, h, [None if v == 255 else pal[v] for v in b[p + f * w * h:p + (f + 1) * w * h]]) for f in range(k)]
+        p += k * w * h
+    raise KeyError((num, stage, act))
+
+
+def sprite_gif(path, cells, cols, steps=8, ms=16, bg=BG):
+    """cells: (number, stage, action). Every one plays the action as the board does, painted."""
+    acts = [hd_action(*c) for c in cells]
+    cw, ch_ = 120, max(f[1] for a in acts for f in a) + 8
+    w, h = cols * cw, -(-len(cells) // cols) * ch_
     frames = []
     for k in range(steps):
-        img = [BG] * (w * h)
-        for i, cell in enumerate(cells):
-            name, arch, stage = cell[:3]
-            seq = own[cell[3]] if len(cell) > 3 and cell[3] is not None else walking
-            g = sl.draw(name, arch, seq[k % len(seq)], stage=stage, extra=cell[4] if len(cell) > 4 else None)
-            ox, oy = (i % cols) * cw + 4, (i // cols) * cw + 4
-            for y, row in enumerate(g):
-                for x, c in enumerate(row):
-                    if c is None:
-                        continue
-                    v = sl.PAL[c]
-                    rgb = ((v >> 16) & 255, (v >> 8) & 255, v & 255)
-                    for dy in range(scale):
-                        base = (oy + y * scale + dy) * w + ox + x * scale
-                        for dx in range(scale):
-                            img[base + dx] = rgb
+        img = [bg] * (w * h)
+        for i, a in enumerate(acts):
+            fw, fh, px = a[k % len(a)]
+            ox, oy = (i % cols) * cw + 4, (i // cols) * ch_ + ch_ - 4 - fh
+            for q, c in enumerate(px):
+                if c:
+                    img[(oy + q // fw) * w + ox + q % fw] = c
         frames.append(img)
     gif(path, frames, w, h, [ms] * len(frames))
     print(os.path.relpath(path, ROOT), len(frames), 'frames')
 
 
+def sheet(shots, names, path, size=232, cols=4):
+    """Screens side by side."""
+    w, h = cols * (size + 1), -(-len(names) // cols) * (size + 1)
+    out = bytearray(w * h * 4)
+    for k, n in enumerate(names):
+        rgba, ox, oy = round_rgba(shots[n], size), (k % cols) * (size + 1), (k // cols) * (size + 1)
+        for y in range(size):
+            o = ((oy + y) * w + ox) * 4
+            out[o:o + size * 4] = rgba[y * size * 4:(y + 1) * size * 4]
+    png(path, w, h, out)
+    print(os.path.relpath(path, ROOT))
+
+
 def main():
     os.makedirs(DOCS, exist_ok=True)
-    animals = {a['name']: a for a in json.load(open(os.path.join(HERE, 'animals.json')))}
-    legends = {a['name']: a for a in json.load(open(os.path.join(HERE, 'legends.json'), encoding='utf-8'))}
-
-    def pick(*names):
-        return [(n, animals[n]['arch']) for n in names]
-    growth = pick('LION', 'ELEPHANT', 'GIRAFFE', 'FLAMINGO', 'CROCODILE', 'GIANT PANDA')
-    sprite_gif(os.path.join(DOCS, 'growing-up.gif'), [(n, a, s) for n, a in growth for s in (0, 1, 2)], cols=6, scale=2)
-    parade = pick('LION', 'ZEBRA', 'TIGER', 'SCARLET MACAW', 'RHINOCEROS', 'KING COBRA', 'JAGUAR', 'TOCO TOUCAN',
-                  'HIPPOPOTAMUS', 'RED PANDA', 'OSTRICH', 'DART FROG')
-    sprite_gif(os.path.join(DOCS, 'animals.gif'), [(n, a, 2) for n, a in parade], cols=6, scale=2)
+    num = {a['name']: a['id'] for a in json.load(open(os.path.join(HERE, 'animals.json')))}
+    WALK = 2
+    growth = ['LION', 'ELEPHANT', 'GIRAFFE', 'FLAMINGO', 'CROCODILE', 'GIANT PANDA']
+    sprite_gif(os.path.join(DOCS, 'growing-up.gif'), [(num[n], s, WALK) for n in growth for s in (0, 1, 2)], cols=6)
+    parade = ['LION', 'ZEBRA', 'TIGER', 'SCARLET MACAW', 'RHINOCEROS', 'KING COBRA', 'JAGUAR', 'TOCO TOUCAN',
+              'HIPPOPOTAMUS', 'RED PANDA', 'OSTRICH', 'DART FROG']
+    sprite_gif(os.path.join(DOCS, 'animals.gif'), [(num[n], 2, WALK) for n in parade], cols=6)
     # the moods: sad, sick, tired, hungry, dirty, happy (actions 12-17), for a cub and two adults
-    moods = [(n, a, s, act) for (n, a), s in zip(pick('LION', 'GIANT PANDA', 'TOCO TOUCAN'), (0, 2, 2)) for act in range(12, 18)]
-    sprite_gif(os.path.join(DOCS, 'moods.gif'), moods, cols=6, scale=2, steps=6, ms=45)
-    myth = ['EL SILBON', 'LA CANDILEJA', 'HOMBRE CAIMAN', 'LA MADREMONTE', 'EL SOMBRERON', 'KUKULKAN',
-            'BIGFOOT', 'LOCH NESS MONSTER', 'KRAKEN', 'PEGASUS', 'HYDRA', 'PHOENIX']
-    sprite_gif(os.path.join(DOCS, 'legends.gif'), [(n, legends[n]['arch'], 2, None, legends[n]['look']) for n in myth], cols=6, scale=2)
+    moods = [(num[n], s, act) for n, s in (('LION', 0), ('GIANT PANDA', 2), ('TOCO TOUCAN', 2)) for act in range(12, 18)]
+    sprite_gif(os.path.join(DOCS, 'moods.gif'), moods, cols=6, steps=6, ms=45, bg=(0x86, 0xa8, 0x8e))   # the pale Z shows on it
 
     shots = screens(capture())
     alive(shots, os.path.join(DOCS, 'habitats-alive.gif'))
+    sheet(shots, ['hab_savanna', 'hab_amazon', 'hab_freshwater', 'hab_polar', 'hab_bamboo', 'hab_paramo', 'hab_loch',
+                  'hab_volcano', 'hab_city', 'hab_temple', 'hab_terror', 'regions_page'], os.path.join(DOCS, 'habitats.png'))
     tour(shots, ['main_cub', 'card_growth', 'main_juvenile', 'main_adult', 'card_growth'], os.path.join(DOCS, 'tour-growth.gif'))
     tour(shots, ['main_adult', 'guide_africa', 'ranger_ladder', 'battle_ranger', 'battle_wild', 'map', 'shop', 'game_whois'], os.path.join(DOCS, 'tour-play.gif'))
     tour(shots, ['guide_regions', 'guide_legends', 'guide_legend_detail', 'ranger_legends', 'battle_legend'], os.path.join(DOCS, 'tour-legends.gif'))

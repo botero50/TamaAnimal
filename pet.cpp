@@ -1,3 +1,4 @@
+#include "desk.h"
 #include "pet.h"
 #include "wild.h"
 #include "steps.h"
@@ -561,12 +562,15 @@ uint8_t Pet::eggRarity() const {
 
 uint16_t gRegionArt = 0xFFFF;   // everything, until the SD narrows it
 
+bool gClassMode = false;
 uint16_t gRegionOff = 0;         // regions the player switched off in Settings (a bit each)
 
 // The regions in play: their pack is on the card and the player has not switched them off. Switching
 // off every region with a pack would leave nothing to hatch, so then the switches are ignored.
 static uint16_t regionsInPlay() {
   uint16_t art = gRegionArt & (uint16_t)~(1u << REGION_ALL);
+  const uint16_t fun = (uint16_t)(1u << REGION_TERROR);
+  if (gClassMode && (art & (uint16_t)~fun)) art &= (uint16_t)~fun;
   uint16_t on = art & (uint16_t)~gRegionOff;
   return on ? on : art;
 }
@@ -584,7 +588,7 @@ void setRegionOn(uint8_t r, bool on) {
   if (on) gRegionOff &= (uint16_t)~(1u << r);
   else gRegionOff |= (uint16_t)(1u << r);
   Preferences p;
-  if (p.begin("tamanimals", false)) { p.putUShort("roff", gRegionOff); p.end(); }
+  if (p.begin("tamanimals", false)) { p.putUShort("roff2", gRegionOff); p.end(); }
 }
 
 uint8_t regionOfDex(int16_t d) {
@@ -819,6 +823,11 @@ void Pet::addSteps(uint32_t n) {
     if (wildCharges < WILD_CHARGES_MAX) { wildCharges++; wildEarned = true; pendingSave = true; }
   }
   wildStepBank = (uint16_t)bank;
+}
+
+// Desk mode: something it did instead of a walk, up to the day's goal.
+void Pet::deskMove(uint32_t worth) {
+  if (deskMode && !isEgg() && ceremony == CER_NONE) addSteps(deskSteps(stepsToday(), worth, STEP_GOAL));
 }
 
 bool Pet::wildSpend() {
@@ -1479,6 +1488,7 @@ void Pet::feedBerry(uint8_t color) {
   if (wasFull) noteOverfeed(1);  // it was already full: a binge
   if (lovesBerry(color)) { noteMission(MIS_FEED_FAV, 1); questNote(QK_FAVBERRY); }
   noteMission(MIS_FEED, 1);
+  deskMove(DESK_STEPS_CARE);
   bumpTally(TALLY_MEALS);
   earnCoins(1, true);
   eatUntil = millis() + EAT_ANIM_MS;
@@ -1494,6 +1504,7 @@ void Pet::feedCandy() {
   joy = clamp100(joy + 12);
   weight = clamp100(weight + 12);  // treats take their toll
   noteMission(MIS_FEED, 1);
+  deskMove(DESK_STEPS_CARE);
   bumpTally(TALLY_MEALS);
   earnCoins(1, true);
   eatUntil = millis() + EAT_ANIM_MS;
@@ -1568,7 +1579,7 @@ uint8_t Pet::trainSpeed(uint16_t hits) {
   fullness = dropTo(fullness, 4, 5);
   int burn = (int)weight - hits / 2;
   weight = burn > 0 ? burn : 0;
-  joy = clamp100(joy + 4);
+  joy = clamp100(joy + 4 + (hits > 15 ? 15 : hits));   // a good round is more fun, like in the other games
   if (hits > spdHi) spdHi = hits;
   notePlayedGame(MINI_STAT_SPE, hits);
   // Training bonds, and it scales with the session: a token effort is worth the
@@ -1594,7 +1605,7 @@ uint8_t Pet::trainStrength(uint16_t hits) {
   fullness = dropTo(fullness, 5, 5);
   int burn = (int)weight - hits / 3;  // also burns weight
   weight = burn > 0 ? burn : 0;
-  joy = clamp100(joy + 6);
+  joy = clamp100(joy + 6 + (hits > 45 ? 15 : hits / 3));
   if (hits >= 20) heartUntil = millis() + HEART_MS;
   if (hits > strHi) strHi = hits;   // record de golpes
   notePlayedGame(MINI_STAT_ATK, hits);
@@ -1653,6 +1664,7 @@ const MiniReward MINI_REWARDS[MINI_COUNT] = {
   { 5, 1, 20,   2,    MINI_NO_STAT,   1,  0,   2, 5,  0, 0,  0, 10 },  // CLEAN
   { 3, 1, 15,   1,    MINI_STAT_DEF,  3, 10,   5, 3,  0, 0,  0, 12 },  // SHIELD
   { 4, 1, 20,   1,    MINI_NO_STAT,   1,  0,   3, 5,  0, 0,  0, 20 },  // GEARS
+  { 4, 2, 20,   2,    MINI_NO_STAT,   1,  0,   2, 5,  0, 0,  0,  6 },  // ANIMAL
 };
 }
 
@@ -1852,13 +1864,14 @@ Pet::TourPay Pet::tourFinish(uint8_t ev, uint8_t place, uint16_t mark) {
   energy = energy > TOUR_ENERGY_COST ? (uint8_t)(energy - TOUR_ENERGY_COST) : 0;
   if (place == 1) {
     if (tourGold < 65535) tourGold++;
-    joy = clamp100(joy + TOUR_JOY_GOLD);
   } else if (place == 2) {
     if (tourSilver < 65535) tourSilver++;
   } else {
     if (tourBronze < 65535) tourBronze++;
   }
   r.coins = tourCoins(place);
+  joy = clamp100(joy + (place == 1 ? TOUR_JOY_GOLD : place == 2 ? TOUR_JOY_SILVER : TOUR_JOY_BRONZE));
+  deskMove(DESK_STEPS_GAME);
   if (place == 1 && today() && tourGoldDay != today()) {
     tourGoldDay = today();
     r.coins += TOUR_DAILY_BONUS;
@@ -2097,6 +2110,7 @@ void Pet::notePlayedGame(uint8_t cat, uint16_t score) {
   uint16_t c = 1 + score / 10;
   earnCoins(c > COIN_GAME_MAX ? COIN_GAME_MAX : c, true);
   noteMission(MIS_PLAY, 1);
+  deskMove(DESK_STEPS_GAME);
   bumpTally(TALLY_GAMES);
   grantWish(WISH_PLAY);
   questNote(QK_GAME);
@@ -2224,6 +2238,7 @@ bool Pet::eatFood(uint8_t f) {
   if (fi.joy >= 15) heartUntil = millis() + HEART_MS;
   registerCare();
   noteMission(MIS_FEED, 1);
+  deskMove(DESK_STEPS_CARE);
   earnCoins(1, true);
   save();
   return true;
@@ -3105,6 +3120,7 @@ bool Pet::teethDone() {
   addBond(1);
   bumpTally(TALLY_TEETH);
   noteMission(MIS_TEETH, 1);
+  deskMove(DESK_STEPS_CARE);
   questNote(QK_TEETH);
   earnCoins(1, true);
   registerCare();
@@ -3136,7 +3152,7 @@ uint8_t Pet::quizDone(uint8_t correct) {
   if (correct == QUIZ_QUESTIONS) bumpTally(TALLY_PERFECT);
   noteMission(MIS_QUIZ, 1);
   questNote(QK_QUIZ);
-  joy = clamp100(joy + correct / 2);
+  joy = clamp100(joy + 3 + correct);   // playing is fun even with none right
   if (correct >= 7) addBond(1);
   uint16_t before = coinsToday;
   notePlayedGame(MINI_NO_STAT, (uint16_t)correct * 5);   // a perfect round pays like a good game
@@ -3531,6 +3547,7 @@ void Pet::clean(uint8_t gain) {
   // the bath is the last step of curing a cold
   if (sickness == SICK_COLD && sickDoses >= 2) { sickness = SICK_NONE; sickTicks = 0; sickDoses = 0; }
   noteMission(MIS_BATH, 1);
+  deskMove(DESK_STEPS_BATH);
   bumpTally(TALLY_BATHS);
   questNote(QK_BATH);
   grantWish(WISH_BATH);
@@ -3601,11 +3618,12 @@ void Pet::save() {
   prefs.putBytes("mvs", moves, sizeof(moves));
   prefs.putUChar("mvlv", lastLearnLevel);
   prefs.putUChar("avtr", avatar);
-  prefs.putUChar("reg", region);
-  prefs.putUChar("rlay", REGION_ALL);          // where WORLD sits in this build (see load)
-  prefs.putBytes("badgX", badgesX, sizeof(badgesX));
-  prefs.putBytes("badhX", badgesHardX, sizeof(badgesHardX));
-  prefs.putBytes("eggR", eggByRegion, sizeof(eggByRegion));
+  // what is kept by region number, under new names since 1.14.0 took the Memes region out (see loadRegions)
+  prefs.putUChar("reg2", region);
+  prefs.putUChar("rlay2", REGION_ALL);         // where WORLD sits in this build
+  prefs.putBytes("bdgX2", badgesX, sizeof(badgesX));
+  prefs.putBytes("bdhX2", badgesHardX, sizeof(badgesHardX));
+  prefs.putBytes("eggR2", eggByRegion, sizeof(eggByRegion));
   prefs.putString("tnam", trainerName);
   prefs.putString("onam", ownerName);
   prefs.putBool("froz", frozen);
@@ -3634,7 +3652,6 @@ void Pet::save() {
   prefs.putUChar("lend", lastEnd);
   if (lastSeenEpoch) prefs.putUInt("seen", lastSeenEpoch);
   prefs.putBytes("dexreg", dexReg, sizeof(dexReg));
-  prefs.putUChar("mem2", 1);                   // the field guide knows the 1.12.0 Memes (see load)
   prefs.putUShort("strk", streak);
   prefs.putUShort("bstrk", bestStreak);
   prefs.putUInt("cday", lastCareDay);
@@ -3807,6 +3824,54 @@ void Pet::save() {
   savesDone++;
 }
 
+// Everything a save keeps by region number. WORLD, the mixed pool, is always the LAST index, so adding a region
+// moved it, and "rlay" records where it sat (no key: 3, before the Legends). In 1.14.0 the Memes region (4) went
+// away and TERROR moved from 5 to 4. The new layout has its own keys, each one right by itself, so a save cut
+// halfway never mixes the two; without them, the old ones are read and moved over.
+void Pet::loadRegions() {
+  const uint8_t OLD_MEMES = 4, OLD_TERROR = 5, OLD_MAX = 7;
+  const uint8_t lay = prefs.getUChar("rlay", 3);
+  auto moved = [&](uint8_t r) -> uint8_t {          // an old region number in today's numbers; REGION_COUNT: gone
+    if (r == lay) return REGION_ALL;
+    if (r > lay) return REGION_COUNT;
+    return r < OLD_MEMES ? r : r == OLD_TERROR ? REGION_TERROR : REGION_COUNT;
+  };
+  if (prefs.isKey("reg2")) region = prefs.getUChar("reg2", REGION_ALL);
+  else { region = moved(prefs.getUChar("reg", lay)); if (region >= REGION_COUNT) region = REGION_ALL; }
+
+  // the badges of every region but the first: absent on an Africa-only save, which is "none yet"
+  const char *const KEYS[2][2] = { { "bdgX2", "badgX" }, { "bdhX2", "badhX" } };
+  for (int h = 0; h < 2; h++) {
+    uint16_t *to = h ? badgesHardX : badgesX;
+    if (prefs.isKey(KEYS[h][0])) { loadBlob(prefs, KEYS[h][0], to, sizeof(badgesX)); continue; }
+    uint16_t old[OLD_MAX] = { 0 };
+    loadBlob(prefs, KEYS[h][1], old, sizeof(old));
+    for (uint8_t r = 1; r < OLD_MAX; r++) {
+      const uint8_t n = moved(r);
+      if (n >= 1 && n < GYM_REGIONS && n != REGION_ALL) to[n - 1] = old[r - 1];
+    }
+  }
+
+  if (prefs.isKey("eggR2")) loadBlob(prefs, "eggR2", eggByRegion, sizeof(eggByRegion));
+  else {
+    int16_t old[OLD_MAX] = { 0 };
+    loadBlob(prefs, "eggR", old, sizeof(old));
+    for (uint8_t r = 0; r < OLD_MAX; r++) if (moved(r) < REGION_COUNT) eggByRegion[moved(r)] = old[r];
+  }
+  for (int16_t &e : eggByRegion) e = dexFix(e);
+  {   // from a later build with more regions: WORLD, and its egg, come back to our last index
+    const uint8_t lay2 = prefs.getUChar("rlay2", REGION_ALL);
+    if (lay2 != REGION_ALL && region == lay2) region = REGION_ALL;
+  }
+  if (region >= REGION_COUNT) region = REGION_ALL;
+
+  if (prefs.isKey("roff2")) gRegionOff = prefs.getUShort("roff2", 0);   // Settings > Regions
+  else {
+    const uint16_t off = prefs.getUShort("roff", 0);
+    gRegionOff = (uint16_t)((off & ((1u << OLD_MEMES) - 1)) | ((off >> OLD_TERROR & 1u) << REGION_TERROR));
+  }
+}
+
 void Pet::load() {
   fullness = prefs.getUChar("full", 80);
   joy = prefs.getUChar("joy", 80);
@@ -3868,21 +3933,14 @@ void Pet::load() {
   sleeping = prefs.getBool("sleep", false);
   lastEnd = prefs.getUChar("lend", CER_NONE);
   loadBlob(prefs, "dexreg", dexReg, sizeof(dexReg));
-  // 1.12.0 changed the Memes: 390 and 392-394 hold new characters, 396 holds the one that was 402, and
-  // 397-408 are retired (dexFix() gave the one being raised a new self). Once per save (a restored older backup has no "mem2" either), the field guide
-  // forgets who used to be there, and meets whoever is being raised now.
-  if (prefs.getUChar("mem2", 0) == 0) {
-    for (uint8_t *bits : { dexReg, dexShinyReg }) {
-      auto has = [&](int16_t d) { return (bits[(d - 1) >> 3] >> ((d - 1) & 7)) & 1; };
-      auto put = [&](int16_t d, bool on) {
-        if (on) bits[(d - 1) >> 3] |= (uint8_t)(1 << ((d - 1) & 7));
-        else bits[(d - 1) >> 3] &= (uint8_t)~(1 << ((d - 1) & 7));
-      };
-      const bool ehEhEh = has(402), self = (bits == dexReg || shiny) && speciesId >= 389 && speciesId <= 396;
-      for (int16_t d : { 390, 392, 393, 394 }) put(d, false);
-      put(396, ehEhEh);
-      for (int16_t d = 397; d <= 408; d++) put(d, false);
-      if (self) put(speciesId, true);
+  // The retired numbers leave the field guide. A meme being raised is the MARIMONDA now (dexFix), so she is met.
+  {
+    const bool was = prefs.isKey("dexn") && dexRetired(prefs.getShort("dexn", -1));
+    for (uint8_t *bits : { dexReg, dexShinyReg })
+      for (int16_t d = 1; d <= DEX_COUNT; d++) if (dexRetired(d)) bits[(d - 1) >> 3] &= (uint8_t)~(1 << ((d - 1) & 7));
+    if (was) {
+      dexReg[(speciesId - 1) >> 3] |= (uint8_t)(1 << ((speciesId - 1) & 7));
+      if (shiny) dexShinyReg[(speciesId - 1) >> 3] |= (uint8_t)(1 << ((speciesId - 1) & 7));
     }
   }
   streak = prefs.getUShort("strk", 0);
@@ -3930,28 +3988,7 @@ void Pet::load() {
   lastLearnLevel = prefs.getUChar("mvlv", 0);
   frozen = prefs.getBool("froz", false);
   avatar = prefs.getUChar("avtr", 0);
-  // Absent on a Africa-only save, which leaves both arrays zeroed -- exactly
-  // "no Asia or the Americas badges yet".
-  loadBlob(prefs, "badgX", badgesX, sizeof(badgesX));
-  loadBlob(prefs, "badhX", badgesHardX, sizeof(badgesHardX));
-  region = prefs.getUChar("reg", REGION_ALL);
-  gRegionOff = prefs.getUShort("roff", 0);   // Settings > Regions
-  // A save from the Africa-only build has neither key; getBytes leaves the
-  // array at its zeroed initialiser, which is exactly "nothing remembered".
-  loadBlob(prefs, "eggR", eggByRegion, sizeof(eggByRegion));
-  for (int16_t &e : eggByRegion) e = dexFix(e);
-  // WORLD, the mixed pool, is always the LAST index, so adding a region moves it: in a save
-  // from before the Legends region (no "rlay" key) WORLD was 3, which is now LEGENDS. "rlay"
-  // records where WORLD sat when the save was written; move it, and its remembered egg.
-  {
-    uint8_t lay = prefs.getUChar("rlay", 3);
-    if (lay != REGION_ALL && lay < REGION_COUNT) {
-      if (region == lay) region = REGION_ALL;
-      eggByRegion[REGION_ALL] = eggByRegion[lay];
-      eggByRegion[lay] = 0;
-    }
-  }
-  if (region >= REGION_COUNT) region = REGION_ALL;
+  loadRegions();
   prefs.getString("tnam", trainerName, sizeof(trainerName));
   prefs.getString("onam", ownerName, sizeof(ownerName));
   if (avatar >= AVATAR_COUNT) avatar = 0;   // a save from when there were four

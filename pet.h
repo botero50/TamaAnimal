@@ -107,6 +107,7 @@ enum MiniGameId : uint8_t {
   MINI_CLEAN,    // rub the mud off
   MINI_SHIELD,   // turn the shield, block the acorns
   MINI_GEARS,    // shift in the green, beat the rival kart
+  MINI_ANIMAL,   // 1.14.0: the animal quiz (animalquiz.h)
   MINI_COUNT
 };
 #define MINI_NO_STAT (-1)
@@ -473,7 +474,10 @@ static_assert(REGION_COUNT <= 16, "gRegionArt needs a bit per region");
 // Is this region playable? REGION_ALL is available while ANY real region is --
 // it is the mixed pool and must not vanish because one pack is missing.
 bool regionAvailable(uint8_t r);    // its pack is on the card and it is switched on (Settings > Regions)
-extern uint16_t gRegionOff;          // the regions switched off, a bit each (NVS "roff")
+#define REGION_TERROR 4
+extern bool gClassMode;              // class mode: TERROR stays out of everything, whatever the switches say
+static inline uint8_t regionsShown() { return gClassMode ? REGION_TERROR : REGION_ALL; }   // it is the last one
+extern uint16_t gRegionOff;          // the regions switched off, a bit each (NVS "roff2")
 bool regionHasPack(uint8_t r);       // its pack is on the card, switched on or not
 void setRegionOn(uint8_t r, bool on);
 
@@ -1068,8 +1072,8 @@ public:
     return -1;
   }
   uint8_t gymChallengeRegion() const {           // its own region first, else the first unfinished; 0xFF all done
-    if (region < GYM_REGIONS && gymNextIn(region) >= 0) return region;
-    for (uint8_t r = 0; r < GYM_REGIONS; r++) if (gymNextIn(r) >= 0) return r;
+    if (region < regionsShown() && gymNextIn(region) >= 0) return region;
+    for (uint8_t r = 0; r < regionsShown(); r++) if (gymNextIn(r) >= 0) return r;
     return 0xFF;
   }
   int8_t gymChallengeIdx() const { uint8_t r = gymChallengeRegion(); return r < GYM_REGIONS ? gymNextIn(r) : -1; }
@@ -1309,6 +1313,8 @@ public:
   // A date behind the step day is a wrong clock, not a new day: today stays today.
   uint32_t stepsToday() const { return stepDay >= today() ? stepCount : 0; }
   void addSteps(uint32_t n);
+  bool deskMode = false;                // desk mode (desk.h): games and care count as steps. Set by the sketch
+  void deskMove(uint32_t worth);
   void saveSteps();                           // just the step values, for use while walking
   // Prizes for all the steps ever walked (phase 40).
   uint8_t walkPrize = 0;                      // how many have been paid
@@ -1414,6 +1420,7 @@ private:
   void changeForm();           // the evolution itself, once someone has decided it may happen
   void registerSpecies(int16_t dex);
   void save();
+  void loadRegions();
   void load();
   static uint8_t clamp100(int v) { return v < 0 ? 0 : (v > 100 ? 100 : v); }
 };

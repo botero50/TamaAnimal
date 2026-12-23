@@ -4,7 +4,7 @@
     python tools/gen/watch_shots.py [out_dir]     # default: build/watch-shots
 
 Builds tools/emu/screens.cpp with -DTP_LAYOUT_206 (the emulator's watch layout) and writes one PNG
-per screen. Needs g++ and the SD sprites in build/sdcard/mons, the same as make_docs.py.
+per screen. Needs g++ and the HD sprites in build/sdcard-hd/animals, the same as make_docs.py.
 """
 import concurrent.futures as cf
 import glob
@@ -24,7 +24,7 @@ def main():
     build = os.path.join(md.ROOT, 'build', 'docs206')
     os.makedirs(build, exist_ok=True)
     flags = ['-std=c++17', '-O1', '-w', '-DTP_LAYOUT_206', '-I' + md.EMU, '-I' + md.ROOT,
-             '-DSPRITE_DIR="' + os.path.join(md.ROOT, 'build', 'sdcard', 'mons').replace(chr(92), '/') + '"']
+             '-DSPRITE_DIR="' + md.HD.replace(chr(92), '/') + '"']
     with open(os.path.join(md.EMU, 'sketch.cpp'), 'w', encoding='utf-8', newline='\n') as f:
         subprocess.check_call([sys.executable, 'genproto.py', os.path.join(md.ROOT, 'Tamanimals.ino')], cwd=md.EMU, stdout=subprocess.DEVNULL)
         f.write('#include "proto.h"\n' + open(os.path.join(md.ROOT, 'Tamanimals.ino'), encoding='utf-8').read())

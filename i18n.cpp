@@ -157,7 +157,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "CASA EMBRUJADA", "BOSQUE MALDITO", "MUNDO DE SUENOS", "MANICOMIO", "CIRCO OSCURO", "CASTILLO", "CAMPAMENTO", "PANTANO", "ABADIA", "PUEBLO FANTASMA", "NOCHEBUENA", "CASA NAVIDENA", "FONDO POR DEFECTO", "REGIONES", "Las regiones de donde nacen los animales",
     // 1.11.0: nine more games
-    "TRINEO", "CASCADA", "CORREDOR", "CUCU", "RITMO", "TOQUES", "LIMPIEZA", "ESCUDO", "CAMBIOS", "Inclina o arrastra: esquiva", "Manten pulsado: en la franja", "Toca para saltar", "Toca el lado donde asoma", "Repite el ritmo", "Toca la pelota: que no caiga", "Frota las manchas", "Gira el escudo con el dedo", "Cambia en la zona verde", "Escucha...", "Corriente de carga", "Carga ahora", "valor de fabrica", "No superes los mAh de tu bateria", "Cargar mas rapido calienta la bateria", },
+    "TRINEO", "CASCADA", "CORREDOR", "CUCU", "RITMO", "TOQUES", "LIMPIEZA", "ESCUDO", "CAMBIOS", "Inclina o arrastra: esquiva", "Manten pulsado: en la franja", "Toca para saltar", "Toca el lado donde asoma", "Repite el ritmo", "Toca la pelota: que no caiga", "Frota las manchas", "Gira el escudo con el dedo", "Cambia en la zona verde", "Escucha...", "Corriente de carga", "Carga ahora", "valor de fabrica", "No superes los mAh de tu bateria", "Cargar mas rapido calienta la bateria", "Escritorio", "Girar pantalla", "Modo escritorio", "Enchufado, el animal sigue a la vista", "Jugar y cuidarlo cuentan como pasos",
+    // the encyclopedia
+    "Enciclopedia", "Vive en", "H\001abitat", "Come", "Largo", "Alto", "Alas abiertas", "Peso", "Vida", "Hasta unos %u a\002nos", "Estado", "Viene de", "\007Sab\001ias que...?", "sabana y pradera", "bosque", "desierto", "selva", "monta\002nas", "r\001ios y lagos", "pantanos", "costa", "mar abierto", "estepas fr\001ias", "matorral", "rocas", "campos y pueblos", "cuevas", "hierba", "hojas", "fruta", "semillas", "n\001ectar", "ra\001ices", "carne", "carro\002na", "peces", "insectos", "huevos", "cangrejos y moluscos", "aves", "reptiles y ranas", "peque\002nos mam\001iferos", "plantas de agua", "flores", "bamb\001u", "\001Africa", "Asia", "Europa", "Norteam\001erica", "Centroam\001erica", "Suram\001erica", "Ocean\001ia", "Madagascar", "Ant\001artida", "Fuera de peligro", "Casi amenazado", "Vulnerable", "En peligro", "En peligro cr\001itico", "Extinto en la naturaleza", "Extinto hace mucho", "Se sabe poco", "Dom\001estico", "Seg\001un la especie",
+    // class mode and the animal quiz
+    "Modo clase", "Sin terror y sin sonido", "Ajustes y soltar quedan con llave", "Elige 4 numeros", "Codigo", "Si lo olvidas: usa el instalador web", "Con llave: modo clase", "Quiz de animales", "Toca la respuesta", "\007Qu\001e animal es?", "\007D\001onde vive?", "\007Qu\001e come?", "\007Cu\001al pesa m\001as?", "\007Cu\001al est\001a en peligro de extinci\001on?",
+     "Sus cr\001ias", "Nace de un huevo", "Nace de su madre", "Grupo", "Familia", "Parientes en el juego", "El \001unico de su grupo aqu\001i", "Junto a un ni\002no de 1,30 m", "Junto a la mano de un ni\002no", "Mam\001ifero", "Ave", "Reptil", "Anfibio", "Pez", "Ar\001acnido", "\007C\001omo es?", "\007Qu\001e hace?", "Lo que es real", "Para pensar",
+  },
   // ---------------- EN ----------------
   {
     "Growing up!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -309,7 +315,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "HAUNTED HOUSE", "CURSED WOODS", "DREAM WORLD", "ASYLUM", "DARK CIRCUS", "CASTLE", "LAKE CAMP", "SWAMP", "RUINED ABBEY", "GHOST TOWN", "CHRISTMAS EVE", "CHRISTMAS HOME", "DEFAULT BACKGROUND", "REGIONS", "The regions animals hatch from",
     // 1.11.0: nine more games
-    "SLED RUN", "WATERFALL", "RUNNER", "PEEKABOO", "RHYTHM", "KEEPY-UP", "CLEAN UP", "SHIELD", "GEAR SHIFT", "Tilt or drag to dodge", "Hold to stay in the band", "Tap to jump", "Tap the side it peeks from", "Copy the rhythm", "Tap the ball, keep it up", "Rub the mud off", "Turn the shield with a finger", "Shift in the green", "Listen...", "Charge current", "Charging at", "chip default", "Do not exceed your battery mAh", "Faster charging warms the battery", },
+    "SLED RUN", "WATERFALL", "RUNNER", "PEEKABOO", "RHYTHM", "KEEPY-UP", "CLEAN UP", "SHIELD", "GEAR SHIFT", "Tilt or drag to dodge", "Hold to stay in the band", "Tap to jump", "Tap the side it peeks from", "Copy the rhythm", "Tap the ball, keep it up", "Rub the mud off", "Turn the shield with a finger", "Shift in the green", "Listen...", "Charge current", "Charging at", "chip default", "Do not exceed your battery mAh", "Faster charging warms the battery", "Desk", "Turn screen", "Desk mode", "Plugged in, the animal stays in view", "Games and care count as steps",
+    // the encyclopedia
+    "Encyclopedia", "Lives in", "Habitat", "Eats", "Length", "Height", "Wingspan", "Weight", "Life", "Up to about %u years", "Status", "Comes from", "Did you know?", "grassland", "forest", "desert", "rainforest", "mountains", "rivers and lakes", "wetlands", "coast", "open sea", "cold plains", "scrubland", "rocks", "farms and towns", "caves", "grass", "leaves", "fruit", "seeds", "nectar", "roots", "meat", "dead animals", "fish", "insects", "eggs", "crabs and shellfish", "birds", "reptiles and frogs", "small mammals", "water plants", "flowers", "bamboo", "Africa", "Asia", "Europe", "North America", "Central America", "South America", "Oceania", "Madagascar", "Antarctica", "Safe for now", "Near threatened", "Vulnerable", "Endangered", "Critically endangered", "Extinct in the wild", "Extinct long ago", "Little is known", "Domestic", "Depends on the species",
+    // class mode and the animal quiz
+    "Class mode", "No horror and no sound", "Settings and letting go are locked", "Choose 4 digits", "Code", "Lost it? Use the web installer", "Locked: class mode", "Animal quiz", "Tap the answer", "Which animal is this?", "Where does it live?", "What does it eat?", "Which one is the heaviest?", "Which one is in danger of extinction?",
+     "Its young", "Hatches from an egg", "Born from its mother", "Group", "Family", "Relatives in the game", "The only one of its kind here", "Beside a child of 1.30 m", "Beside a child's hand", "Mammal", "Bird", "Reptile", "Amphibian", "Fish", "Arachnid", "What is it like?", "What does it do?", "The real part", "To think about",
+  },
   // ---------------- FR ----------------
   {
     "Il grandit !", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -460,7 +472,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "MAISON HANTEE", "BOIS MAUDIT", "MONDE DES REVES", "ASILE", "CIRQUE NOIR", "CHATEAU", "CAMP DU LAC", "MARAIS", "ABBAYE", "VILLE FANTOME", "VEILLE DE NOEL", "MAISON DE NOEL", "FOND PAR DEFAUT", "REGIONS", "Les regions d'ou naissent les animaux",
     // 1.11.0: nine more games
-    "LUGE", "CASCADE", "COUREUR", "COUCOU", "RYTHME", "JONGLAGE", "NETTOYAGE", "BOUCLIER", "VITESSES", "Penche ou glisse: evite", "Appuie: reste dans la bande", "Touche pour sauter", "Touche le cote ou il se montre", "Repete le rythme", "Touche la balle: pas au sol", "Frotte les taches", "Tourne le bouclier du doigt", "Passe dans le vert", "Ecoute...", "Courant de charge", "Charge a", "valeur d usine", "Ne depasse pas les mAh de la batterie", "Charger plus vite chauffe la batterie", },
+    "LUGE", "CASCADE", "COUREUR", "COUCOU", "RYTHME", "JONGLAGE", "NETTOYAGE", "BOUCLIER", "VITESSES", "Penche ou glisse: evite", "Appuie: reste dans la bande", "Touche pour sauter", "Touche le cote ou il se montre", "Repete le rythme", "Touche la balle: pas au sol", "Frotte les taches", "Tourne le bouclier du doigt", "Passe dans le vert", "Ecoute...", "Courant de charge", "Charge a", "valeur d usine", "Ne depasse pas les mAh de la batterie", "Charger plus vite chauffe la batterie", "Bureau", "Tourner l ecran", "Mode bureau", "Branche, l animal reste visible", "Jeux et soins comptent comme des pas",
+    // the encyclopedia
+    "Encyclop\001edie", "Vit en", "Habitat", "Mange", "Longueur", "Hauteur", "Envergure", "Poids", "Vie", "Jusqu'\004a %u ans environ", "Statut", "Vient de", "Le savais-tu ?", "savane et prairie", "for\005et", "d\001esert", "jungle", "montagnes", "rivi\004eres et lacs", "marais", "c\005ote", "haute mer", "steppes froides", "broussailles", "rochers", "champs et villages", "grottes", "herbe", "feuilles", "fruits", "graines", "nectar", "racines", "viande", "charognes", "poissons", "insectes", "oeufs", "crabes et coquillages", "oiseaux", "reptiles et grenouilles", "petits mammif\004eres", "plantes d'eau", "fleurs", "bambou", "Afrique", "Asie", "Europe", "Am\001erique du Nord", "Am\001erique centrale", "Am\001erique du Sud", "Oc\001eanie", "Madagascar", "Antarctique", "Hors de danger", "Quasi menac\001e", "Vuln\001erable", "En danger", "En danger critique", "\001Eteint \004a l'\001etat sauvage", "\001Eteint depuis longtemps", "Mal connu", "Domestique", "Selon l'esp\004ece",
+    // class mode and the animal quiz
+    "Mode classe", "Sans horreur et sans son", "Reglages et adieux verrouilles", "Choisis 4 chiffres", "Code", "Oublie ? Passe par l installateur web", "Verrouille : mode classe", "Quiz animaux", "Touche la reponse", "Quel est cet animal ?", "O\004u vit-il ?", "Que mange-t-il ?", "Lequel est le plus lourd ?", "Lequel est menac\001e d'extinction ?",
+     "Ses petits", "Sort d'un oeuf", "Na\005it de sa m\004ere", "Groupe", "Famille", "Parents dans le jeu", "Seul de son groupe ici", "\004A c\005ot\001e d'un enfant de 1,30 m", "\004A c\005ot\001e d'une main d'enfant", "Mammif\004ere", "Oiseau", "Reptile", "Amphibien", "Poisson", "Arachnide", "Comment est-il ?", "Que fait-il ?", "La part de vrai", "Pour r\001efl\001echir",
+  },
   // ---------------- DE ----------------
   {
     "Es waechst!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -611,7 +629,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "SPUKHAUS", "FLUCHWALD", "TRAUMWELT", "IRRENANSTALT", "DUNKLER ZIRKUS", "SCHLOSS", "SEECAMP", "SUMPF", "ABTEI", "GEISTERSTADT", "HEILIGABEND", "WEIHNACHTSSTUBE", "STANDARD-HINTERGRUND", "REGIONEN", "Regionen, aus denen Tiere schlupfen",
     // 1.11.0: nine more games
-    "SCHLITTEN", "WASSERFALL", "LAEUFER", "KUCKUCK", "RHYTHMUS", "JONGLIEREN", "SAUBER MACHEN", "SCHILD", "SCHALTEN", "Neigen oder ziehen: ausweichen", "Halten: im Streifen bleiben", "Tippen zum Springen", "Tippe die Seite, wo es lugt", "Wiederhole den Rhythmus", "Tippe den Ball: nicht fallen", "Reibe die Flecken weg", "Dreh den Schild mit dem Finger", "Im Gruenen schalten", "Hoer zu...", "Ladestrom", "Laden mit", "Werkseinstellung", "Nicht ueber die mAh des Akkus", "Schnelleres Laden erwaermt den Akku", },
+    "SCHLITTEN", "WASSERFALL", "LAEUFER", "KUCKUCK", "RHYTHMUS", "JONGLIEREN", "SAUBER MACHEN", "SCHILD", "SCHALTEN", "Neigen oder ziehen: ausweichen", "Halten: im Streifen bleiben", "Tippen zum Springen", "Tippe die Seite, wo es lugt", "Wiederhole den Rhythmus", "Tippe den Ball: nicht fallen", "Reibe die Flecken weg", "Dreh den Schild mit dem Finger", "Im Gruenen schalten", "Hoer zu...", "Ladestrom", "Laden mit", "Werkseinstellung", "Nicht ueber die mAh des Akkus", "Schnelleres Laden erwaermt den Akku", "Schreibtisch", "Bild drehen", "Tischmodus", "Am Strom bleibt das Tier zu sehen", "Spiele und Pflege zaehlen als Schritte",
+    // the encyclopedia
+    "Lexikon", "Lebt in", "Lebensraum", "Frisst", "L\003ange", "H\003ohe", "Spannweite", "Gewicht", "Alter", "Bis etwa %u Jahre", "Status", "Kommt aus", "Wusstest du?", "Grasland", "Wald", "W\003uste", "Regenwald", "Berge", "Fl\003usse und Seen", "S\003umpfe", "K\003uste", "offenes Meer", "kalte Steppen", "Buschland", "Felsen", "Felder und D\003orfer", "H\003ohlen", "Gras", "Bl\003atter", "Fr\003uchte", "Samen", "Nektar", "Wurzeln", "Fleisch", "Aas", "Fische", "Insekten", "Eier", "Krebse und Muscheln", "V\003ogel", "Reptilien und Fr\003osche", "kleine S\003augetiere", "Wasserpflanzen", "Bl\003uten", "Bambus", "Afrika", "Asien", "Europa", "Nordamerika", "Mittelamerika", "S\003udamerika", "Ozeanien", "Madagaskar", "Antarktis", "Nicht gef\003ahrdet", "Fast bedroht", "Gef\003ahrdet", "Stark gef\003ahrdet", "Vom Aussterben bedroht", "In der Natur ausgestorben", "Lange ausgestorben", "Wenig bekannt", "Haustier", "Je nach Art",
+    // class mode and the animal quiz
+    "Klassenmodus", "Ohne Horror und ohne Ton", "Einstellungen und Freilassen gesperrt", "Waehle 4 Ziffern", "Code", "Vergessen? Nutze den Web-Installer", "Gesperrt: Klassenmodus", "Tierquiz", "Tippe die Antwort an", "Welches Tier ist das?", "Wo lebt es?", "Was frisst es?", "Welches ist am schwersten?", "Welches ist vom Aussterben bedroht?",
+     "Die Jungen", "Schl\003upft aus dem Ei", "Lebend geboren", "Gruppe", "Familie", "Verwandte im Spiel", "Hier der Einzige seiner Art", "Neben einem Kind von 1,30 m", "Neben einer Kinderhand", "S\003augetier", "Vogel", "Reptil", "Amphibie", "Fisch", "Spinnentier", "Wie sieht es aus?", "Was macht es?", "Was davon wahr ist", "Zum Nachdenken",
+  },
   // ---------------- IT ----------------
   {
     "Sta crescendo!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -762,7 +786,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "CASA STREGATA", "BOSCO MALEDETTO", "MONDO DEI SOGNI", "MANICOMIO", "CIRCO OSCURO", "CASTELLO", "CAMPEGGIO", "PALUDE", "ABBAZIA", "CITTA FANTASMA", "VIGILIA DI NATALE", "CASA DI NATALE", "SFONDO PREDEFINITO", "REGIONI", "Le regioni da cui nascono gli animali",
     // 1.11.0: nine more games
-    "SLITTA", "CASCATA", "CORRIDORE", "CUCU", "RITMO", "PALLEGGI", "PULIZIA", "SCUDO", "MARCE", "Inclina o trascina: schiva", "Tieni premuto: nella fascia", "Tocca per saltare", "Tocca il lato da cui spunta", "Ripeti il ritmo", "Tocca la palla: non farla cadere", "Strofina le macchie", "Gira lo scudo col dito", "Cambia nel verde", "Ascolta...", "Corrente di carica", "Carica a", "valore di fabbrica", "Non superare i mAh della batteria", "Caricare piu veloce scalda la batteria", },
+    "SLITTA", "CASCATA", "CORRIDORE", "CUCU", "RITMO", "PALLEGGI", "PULIZIA", "SCUDO", "MARCE", "Inclina o trascina: schiva", "Tieni premuto: nella fascia", "Tocca per saltare", "Tocca il lato da cui spunta", "Ripeti il ritmo", "Tocca la palla: non farla cadere", "Strofina le macchie", "Gira lo scudo col dito", "Cambia nel verde", "Ascolta...", "Corrente di carica", "Carica a", "valore di fabbrica", "Non superare i mAh della batteria", "Caricare piu veloce scalda la batteria", "Scrivania", "Gira schermo", "Modo scrivania", "In carica, l animale resta in vista", "Giochi e cure contano come passi",
+    // the encyclopedia
+    "Enciclopedia", "Vive in", "Habitat", "Mangia", "Lunghezza", "Altezza", "Apertura alare", "Peso", "Vita", "Fino a circa %u anni", "Stato", "Viene da", "Lo sapevi?", "savana e prateria", "foresta", "deserto", "giungla", "montagne", "fiumi e laghi", "paludi", "costa", "mare aperto", "steppe fredde", "macchia", "rocce", "campi e paesi", "grotte", "erba", "foglie", "frutta", "semi", "nettare", "radici", "carne", "carogne", "pesci", "insetti", "uova", "granchi e molluschi", "uccelli", "rettili e rane", "piccoli mammiferi", "piante d'acqua", "fiori", "bamb\004u", "Africa", "Asia", "Europa", "Nord America", "America centrale", "Sud America", "Oceania", "Madagascar", "Antartide", "Fuori pericolo", "Quasi minacciato", "Vulnerabile", "In pericolo", "In pericolo critico", "Estinto in natura", "Estinto da tempo", "Poco conosciuto", "Domestico", "Secondo la specie",
+    // class mode and the animal quiz
+    "Modo classe", "Senza horror e senza suono", "Impostazioni e addii bloccati", "Scegli 4 cifre", "Codice", "Dimenticato? Usa l installer web", "Bloccato: modo classe", "Quiz animali", "Tocca la risposta", "Che animale \004e?", "Dove vive?", "Che cosa mangia?", "Qual \004e il pi\004u pesante?", "Quale rischia l'estinzione?",
+     "I piccoli", "Nasce da un uovo", "Nasce dalla madre", "Gruppo", "Famiglia", "Parenti nel gioco", "L'unico del suo gruppo qui", "Accanto a un bambino di 1,30 m", "Accanto alla mano di un bambino", "Mammifero", "Uccello", "Rettile", "Anfibio", "Pesce", "Aracnide", "Com'\004e?", "Che cosa fa?", "La parte vera", "Per pensare",
+  },
   // ---------------- PT ----------------
   {
     "Crescendo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -913,7 +943,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "CASA ASSOMBRADA", "FLORESTA MALDITA", "MUNDO DOS SONHOS", "MANICOMIO", "CIRCO SOMBRIO", "CASTELO", "ACAMPAMENTO", "PANTANO", "ABADIA", "CIDADE FANTASMA", "VESPERA DE NATAL", "CASA DE NATAL", "FUNDO PADRAO", "REGIOES", "As regioes de onde nascem os animais",
     // 1.11.0: nine more games
-    "TRENO", "CASCATA", "CORREDOR", "ACHOU", "RITMO", "EMBAIXADINHAS", "LIMPEZA", "ESCUDO", "MARCHAS", "Incline ou arraste: desvie", "Segure: fique na faixa", "Toque para pular", "Toque o lado onde espia", "Repita o ritmo", "Toque a bola: nao deixe cair", "Esfregue as manchas", "Gire o escudo com o dedo", "Troque no verde", "Escute...", "Corrente de carga", "Carregando a", "valor de fabrica", "Nao passe dos mAh da bateria", "Carregar mais rapido aquece a bateria", },
+    "TRENO", "CASCATA", "CORREDOR", "ACHOU", "RITMO", "EMBAIXADINHAS", "LIMPEZA", "ESCUDO", "MARCHAS", "Incline ou arraste: desvie", "Segure: fique na faixa", "Toque para pular", "Toque o lado onde espia", "Repita o ritmo", "Toque a bola: nao deixe cair", "Esfregue as manchas", "Gire o escudo com o dedo", "Troque no verde", "Escute...", "Corrente de carga", "Carregando a", "valor de fabrica", "Nao passe dos mAh da bateria", "Carregar mais rapido aquece a bateria", "Mesa", "Girar tela", "Modo mesa", "Na tomada, o animal fica visivel", "Jogos e cuidados contam como passos",
+    // the encyclopedia
+    "Enciclop\001edia", "Vive em", "Habitat", "Come", "Comprimento", "Altura", "Envergadura", "Peso", "Vida", "At\001e cerca de %u anos", "Estado", "Vem de", "Voc\005e sabia?", "savana e campos", "bosque", "deserto", "selva", "montanhas", "rios e lagos", "p\005antanos", "costa", "mar aberto", "estepes frias", "mato baixo", "rochas", "campos e vilas", "cavernas", "capim", "folhas", "frutas", "sementes", "n\001ectar", "ra\001izes", "carne", "carni\006ca", "peixes", "insetos", "ovos", "caranguejos e moluscos", "aves", "r\001epteis e r\002as", "pequenos mam\001iferos", "plantas aqu\001aticas", "flores", "bambu", "\001Africa", "\001Asia", "Europa", "Am\001erica do Norte", "Am\001erica Central", "Am\001erica do Sul", "Oceania", "Madagascar", "Ant\001artida", "Fora de perigo", "Quase amea\006cado", "Vulner\001avel", "Em perigo", "Em perigo cr\001itico", "Extinto na natureza", "Extinto h\001a muito", "Pouco conhecido", "Dom\001estico", "Conforme a esp\001ecie",
+    // class mode and the animal quiz
+    "Modo aula", "Sem terror e sem som", "Ajustes e soltar ficam trancados", "Escolha 4 numeros", "Codigo", "Esqueceu? Use o instalador web", "Trancado: modo aula", "Quiz de animais", "Toque na resposta", "Que animal \001e este?", "Onde ele vive?", "O que ele come?", "Qual \001e o mais pesado?", "Qual corre risco de extin\006c\002ao?",
+     "Os filhotes", "Nasce de um ovo", "Nasce da m\002ae", "Grupo", "Fam\001ilia", "Parentes no jogo", "O \001unico do seu grupo aqui", "Ao lado de uma crian\006ca de 1,30 m", "Ao lado da m\002ao de uma crian\006ca", "Mam\001ifero", "Ave", "R\001eptil", "Anf\001ibio", "Peixe", "Aracn\001ideo", "Como \001e?", "O que faz?", "O que \001e real", "Para pensar",
+  },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1066,7 +1102,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "鬼屋", "诅咒森林", "梦境", "疯人院", "暗黑马戏团", "城堡", "湖边营地", "沼泽", "废墟修道院", "鬼城", "平安夜", "圣诞小屋", "默认背景", "地区", "动物从这些地区出生",
     // 1.11.0: nine more games
-    "雪橇", "瀑布", "奔跑", "躲猫猫", "节奏", "颠球", "清洁", "盾牌", "换挡", "倾斜或拖动来躲避", "按住保持在区域内", "点击跳跃", "点它探头的那边", "重复节奏", "点球别让它落地", "擦掉污渍", "用手指转动盾牌", "在绿区换挡", "听...", "充电电流", "当前充电", "出厂默认", "不要超过电池的mAh", "充电越快电池越热", },
+    "雪橇", "瀑布", "奔跑", "躲猫猫", "节奏", "颠球", "清洁", "盾牌", "换挡", "倾斜或拖动来躲避", "按住保持在区域内", "点击跳跃", "点它探头的那边", "重复节奏", "点球别让它落地", "擦掉污渍", "用手指转动盾牌", "在绿区换挡", "听...", "充电电流", "当前充电", "出厂默认", "不要超过电池的mAh", "充电越快电池越热", "桌面", "旋转屏幕", "桌面模式", "插电时动物一直显示", "游戏和照顾都算步数",
+    // the encyclopedia
+    "百科", "生活在", "栖息地", "吃", "体长", "高", "翼展", "体重", "寿命", "大约%u岁", "状况", "来自", "你知道吗", "草原", "森林", "沙漠", "雨林", "高山", "河湖", "湿地", "海岸", "大海", "寒冷平原", "灌木", "岩石", "农田和村子", "山洞", "草", "树叶", "水果", "种子", "花蜜", "树根", "肉", "腐肉", "鱼", "昆虫", "蛋", "蟹和贝", "鸟", "蜥蜴和青蛙", "小动物", "水草", "花", "竹子", "非洲", "亚洲", "欧洲", "北美洲", "中美洲", "南美洲", "大洋洲", "马达加斯加", "南极", "安全", "接近受威胁", "易危", "濒危", "极危", "野外灭绝", "早已灭绝", "了解很少", "家养", "看种类",
+    // class mode and the animal quiz
+    "课堂模式", "没有恐怖角色，也没有声音", "设置和放生已锁定", "选4个数字", "密码", "忘了密码：请用网页安装器", "课堂模式已锁定", "动物问答", "点选答案", "这是什么动物？", "它生活在哪里？", "它吃什么？", "哪个最重？", "哪个有灭绝危险？",
+     "它的宝宝", "从蛋里孵出", "妈妈生下来", "类别", "科", "游戏里的亲戚", "这里只有它一种", "和1.30米的孩子比", "和孩子的手比", "哺乳动物", "鸟类", "爬行动物", "两栖动物", "鱼类", "蛛形动物", "它长什么样？", "它做什么？", "真实的部分", "想一想",
+  },
   // ---------------- KO ----------------
   {
     "자라는 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1218,7 +1260,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the painted Terror sceneries
     "유령의 집", "저주받은 숲", "꿈의 세계", "정신병원", "어둠의 서커스", "성", "호수 캠프", "늪", "폐허 수도원", "유령 마을", "크리스마스 이브", "크리스마스 집", "기본 배경", "지역", "동물이 태어나는 지역",
     // 1.11.0: nine more games
-    "썰매", "폭포", "달리기", "까꿍", "리듬", "공 튀기기", "청소", "방패", "기어 변속", "기울이거나 끌어서 피하기", "누르고 있어 띠 안에", "탭해서 점프", "엿보는 쪽을 탭", "리듬을 따라 해", "공을 탭: 떨어지지 않게", "얼룩을 문질러", "손가락으로 방패 돌리기", "초록에서 변속", "들어 봐...", "충전 전류", "충전 중", "기본값", "배터리 mAh를 넘기지 마세요", "빠른 충전은 배터리를 뜨겁게 합니다", },
+    "썰매", "폭포", "달리기", "까꿍", "리듬", "공 튀기기", "청소", "방패", "기어 변속", "기울이거나 끌어서 피하기", "누르고 있어 띠 안에", "탭해서 점프", "엿보는 쪽을 탭", "리듬을 따라 해", "공을 탭: 떨어지지 않게", "얼룩을 문질러", "손가락으로 방패 돌리기", "초록에서 변속", "들어 봐...", "충전 전류", "충전 중", "기본값", "배터리 mAh를 넘기지 마세요", "빠른 충전은 배터리를 뜨겁게 합니다", "책상", "화면 돌리기", "책상 모드", "전원 연결 시 동물이 계속 보여요", "놀이와 돌봄도 걸음으로 세요",
+    // the encyclopedia
+    "백과사전", "사는 곳", "서식지", "먹이", "길이", "키", "날개 길이", "몸무게", "수명", "약 %u년까지", "상태", "온 곳", "알고 있나요?", "초원", "숲", "사막", "열대 우림", "산", "강과 호수", "습지", "해안", "넓은 바다", "추운 평원", "덤불", "바위", "밭과 마을", "동굴", "풀", "잎", "과일", "씨앗", "꿀", "뿌리", "고기", "죽은 동물", "물고기", "곤충", "알", "게와 조개", "새", "파충류와 개구리", "작은 포유류", "물풀", "꽃", "대나무", "아프리카", "아시아", "유럽", "북아메리카", "중앙아메리카", "남아메리카", "오세아니아", "마다가스카르", "남극", "안전함", "위협에 가까움", "취약", "멸종 위기", "심각한 위기", "야생에서 멸종", "오래전 멸종", "잘 모름", "가축", "종에 따라 다름",
+    // class mode and the animal quiz
+    "수업 모드", "공포 동물 없음, 소리 없음", "설정과 놓아주기 잠금", "숫자 4개를 고르세요", "암호", "잊었나요? 웹 설치기를 쓰세요", "수업 모드로 잠김", "동물 퀴즈", "답을 누르세요", "이 동물은 무엇일까요?", "어디에 살까요?", "무엇을 먹을까요?", "가장 무거운 동물은?", "멸종 위기인 동물은?",
+     "새끼", "알에서 태어나요", "어미가 낳아요", "무리", "과", "게임 속 친척", "여기서는 혼자예요", "키 1.30 m 아이 옆", "아이 손 옆", "포유류", "새", "파충류", "양서류", "물고기", "거미류", "어떻게 생겼나요?", "무엇을 하나요?", "진짜 이야기", "생각해 보기",
+  },
 };
 
 // Medal names in their three lengths [language][medal].

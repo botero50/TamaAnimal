@@ -26,9 +26,9 @@ import hdlib   # the packs are drawn in HD: 56 px, shaded, with coloured outline
 ANIMALS = json.load(open(os.path.join(HERE, 'animals.json')))
 # the legends (Colombia at the heart, then the Americas and the world's best-known myths) carry their own look
 ANIMALS += json.load(open(os.path.join(HERE, 'legends.json'), encoding='utf-8'))
-ANIMALS += json.load(open(os.path.join(HERE, 'memes.json'), encoding='utf-8'))   # the Memes region (386-396; 397-408 are retired)
+ANIMALS += json.load(open(os.path.join(HERE, 'memes.json'), encoding='utf-8'))   # 386-408: retired numbers
 ANIMALS += json.load(open(os.path.join(HERE, 'horror.json'), encoding='utf-8'))   # the Terror region (409-435)
-REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385), ('memes', 386, 396), ('terror', 409, 435)]
+REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385), ('terror', 409, 435)]
 MONS = os.path.join(ROOT, 'build', 'sdcard', 'mons')
 WEB = os.path.join(ROOT, 'web')
 
@@ -38,9 +38,18 @@ HD_POSES = os.path.join(ROOT, 'build', 'hd-poses')
 PAINTED_FROM = 409     # the Terror region is drawn from its ComfyUI paintings (tools/gen/hd_extra.py), made small
 
 
+def art(num, age, pose=None):
+    """The painting of a creature: the redrawn legends have a folder of their own (hd_fauna.redrawn)."""
+    import hd_fauna as hf
+    if num in hf.REDRAWN:
+        return hf.redrawn(num, age, pose)
+    return os.path.join(HD_POSES, f'{num:03d}_{age}_{pose}.png') if pose else os.path.join(HD_STILLS, f'{num:03d}_{age}.png')
+
+
 def painted(a):
-    return a['id'] >= PAINTED_FROM and all(
-        os.path.exists(os.path.join(HD_STILLS, f'{a["id"]:03d}_{age}.png')) for age in ('cub', 'juvenile', 'adult'))
+    import hd_fauna as hf
+    return (a['id'] >= PAINTED_FROM or a['id'] in hf.REDRAWN) and all(
+        os.path.exists(art(a['id'], age)) for age in ('cub', 'juvenile', 'adult'))
 
 
 def shrink(path, px):
@@ -58,13 +67,13 @@ def painted_sprite(a, stage):
     import hd_fauna as hf
     age = {'p': 'adult', 'j': 'juvenile', 'c': 'cub'}[stage]
     hf.N, hf.PAD, hf.ICON_SCALE = 56, 11, 2
-    still = shrink(os.path.join(HD_STILLS, f'{a["id"]:03d}_{age}.png'), 56)
-    pose = lambda p: shrink(os.path.join(HD_POSES, f'{a["id"]:03d}_{age}_{p}.png'), 56)
+    still = shrink(art(a['id'], age), 56)
+    pose = lambda p: shrink(art(a['id'], age, p), 56)
     return hf.tpk2(hf.actions(still, pose, a['id']), own_food=pose('eat') is not None)
 
 
-def painted_thumb(a, size=40):
-    im = shrink(os.path.join(HD_STILLS, f'{a["id"]:03d}_adult.png'), 112)
+def painted_thumb(a, size=40, path=None):
+    im = shrink(path or art(a['id'], 'adult'), 112)
     box = im.getchannel('A').getbbox()
     if box:                                        # the figure fills the thumbnail, as the drawn ones do
         im = im.crop(box)
@@ -122,6 +131,16 @@ def thumb_flat(a):
     return blob
 
 
+def thumbs_file(blobs):
+    """animals/thumbs.bin: one small picture per number, in order."""
+    pos = 6 + 4 * len(blobs)
+    offs = []
+    for b in blobs:
+        offs.append(pos if b else 0xFFFFFFFF)          # a retired number has no picture
+        pos += len(b)
+    return b'TPTH' + struct.pack('<H', len(blobs)) + struct.pack(f'<{len(offs)}I', *offs) + b''.join(blobs)
+
+
 def main():
     os.makedirs(MONS, exist_ok=True)
     os.makedirs(WEB, exist_ok=True)
@@ -136,13 +155,7 @@ def main():
             with open(os.path.join(MONS, name), 'wb') as f:
                 f.write(data)
             files[(a['id'], prefix)] = (name, data)
-    blobs = [b'' if a.get('retired') else thumb(a) for a in ANIMALS]
-    pos = 6 + 4 * len(blobs)
-    offs = []
-    for b in blobs:
-        offs.append(pos if b else 0xFFFFFFFF)          # a retired number has no picture
-        pos += len(b)
-    th = b'TPTH' + struct.pack('<H', len(blobs)) + struct.pack(f'<{len(offs)}I', *offs) + b''.join(blobs)
+    th = thumbs_file([b'' if a.get('retired') else thumb(a) for a in ANIMALS])
     with open(os.path.join(MONS, 'thumbs.bin'), 'wb') as f:
         f.write(th)
     for region, lo, hi in REGIONS:

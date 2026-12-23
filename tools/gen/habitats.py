@@ -122,9 +122,9 @@ PLACES = {
     'nordic': '380 381',
     'japan': '153 159 165 382 383',
     'volcano': '376',
-    'colombia': '329-332 334 335',
+    'colombia': '329-331 334 335',
     'loch': '367',
-    'city': '386-408',
+    'city': '332 386-408',                 # El Sombreron serenades in the old towns; the rest are retired numbers
     'carnival': '344 345',
     'underworld': '354 374',
 }

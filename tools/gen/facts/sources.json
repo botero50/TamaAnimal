@@ -1,0 +1,1952 @@
+{
+ "1": {
+  "sci": "Panthera leo",
+  "status": "VU",
+  "page": "Lion",
+  "family": "Felidae"
+ },
+ "2": {
+  "sci": "Equus quagga",
+  "status": "NT",
+  "page": "Plains zebra",
+  "family": "Equidae"
+ },
+ "3": {
+  "sci": "Giraffa",
+  "status": "VU",
+  "page": "Giraffe",
+  "family": "Giraffidae"
+ },
+ "4": {
+  "sci": "Acinonyx jubatus",
+  "status": "VU",
+  "page": "Cheetah",
+  "family": "Felidae"
+ },
+ "5": {
+  "sci": "Loxodonta africana",
+  "status": "EN",
+  "page": "African bush elephant",
+  "family": "Elephantidae"
+ },
+ "6": {
+  "sci": "Ceratotherium simum",
+  "status": "NT",
+  "page": "White rhinoceros",
+  "family": "Rhinocerotidae"
+ },
+ "7": {
+  "sci": "Hippopotamus amphibius",
+  "status": "VU",
+  "page": "Hippopotamus",
+  "family": "Hippopotamidae"
+ },
+ "8": {
+  "sci": "Crocodylus niloticus",
+  "status": "LC",
+  "page": "Nile crocodile",
+  "family": "Crocodylidae"
+ },
+ "9": {
+  "sci": "Phoenicopterus roseus",
+  "status": "LC",
+  "page": "Greater flamingo",
+  "family": "Phoenicopteridae"
+ },
+ "10": {
+  "sci": "Sagittarius serpentarius",
+  "status": "EN",
+  "page": "Secretarybird",
+  "family": "Sagittariidae"
+ },
+ "11": {
+  "sci": "Suricata suricatta",
+  "status": "LC",
+  "page": "Meerkat",
+  "family": "Herpestidae"
+ },
+ "12": {
+  "sci": "Crocuta crocuta",
+  "status": "LC",
+  "page": "Spotted hyena",
+  "family": "Hyaenidae"
+ },
+ "13": {
+  "sci": "Struthio camelus",
+  "status": "LC",
+  "page": "Common ostrich",
+  "family": "Struthionidae"
+ },
+ "14": {
+  "sci": "Syncerus caffer",
+  "status": "NT",
+  "page": "African buffalo",
+  "family": "Bovidae"
+ },
+ "15": {
+  "sci": "Phacochoerus africanus",
+  "status": "LC",
+  "page": "Common warthog",
+  "family": "Suidae"
+ },
+ "16": {
+  "sci": "Connochaetes taurinus",
+  "status": "LC",
+  "page": "Blue wildebeest",
+  "family": "Bovidae"
+ },
+ "17": {
+  "sci": "Balearica regulorum",
+  "status": "EN",
+  "page": "Grey crowned crane",
+  "family": "Gruidae"
+ },
+ "18": {
+  "sci": "Orycteropus afer",
+  "status": "LC",
+  "page": "Aardvark",
+  "family": "Orycteropodidae"
+ },
+ "19": {
+  "sci": "Aepyceros melampus",
+  "status": "LC",
+  "page": "Impala",
+  "family": "Bovidae"
+ },
+ "20": {
+  "sci": "Eudorcas thomsonii",
+  "status": "LC",
+  "page": "Gazelle",
+  "family": "Bovidae"
+ },
+ "21": {
+  "sci": "Leptailurus serval",
+  "status": "LC",
+  "page": "Serval",
+  "family": "Felidae"
+ },
+ "22": {
+  "sci": "Hystrix cristata",
+  "status": "LC",
+  "page": "Crested porcupine",
+  "family": "Hystricidae"
+ },
+ "23": {
+  "sci": "Canis mesomelas",
+  "status": "LC",
+  "page": "Black-backed jackal",
+  "family": "Canidae"
+ },
+ "24": {
+  "sci": "Mellivora capensis",
+  "status": "LC",
+  "page": "Honey badger",
+  "family": "Mustelidae"
+ },
+ "25": {
+  "sci": "Lycaon pictus",
+  "status": "EN",
+  "page": "African wild dog",
+  "family": "Canidae"
+ },
+ "26": {
+  "sci": "Taurotragus oryx",
+  "status": "LC",
+  "page": "Common eland",
+  "family": "Bovidae"
+ },
+ "27": {
+  "sci": "Tragelaphus strepsiceros",
+  "status": "LC",
+  "page": "Greater kudu",
+  "family": "Bovidae"
+ },
+ "28": {
+  "sci": "Oryx gazella",
+  "status": "LC",
+  "page": "Gemsbok",
+  "family": "Bovidae"
+ },
+ "29": {
+  "sci": "Vulpes zerda",
+  "status": "LC",
+  "page": "Fennec fox",
+  "family": "Canidae"
+ },
+ "30": {
+  "sci": "Camelus dromedarius",
+  "status": "-",
+  "page": "Dromedary",
+  "family": "Camelidae"
+ },
+ "31": {
+  "sci": "Pandinus imperator",
+  "status": "-",
+  "page": "Scorpion",
+  "family": "Scorpionidae"
+ },
+ "32": {
+  "sci": "Colobus guereza",
+  "status": "LC",
+  "page": "Mantled guereza",
+  "family": "Cercopithecidae"
+ },
+ "33": {
+  "sci": "Pan troglodytes",
+  "status": "EN",
+  "page": "Chimpanzee",
+  "family": "Hominidae"
+ },
+ "34": {
+  "sci": "Psittacus erithacus",
+  "status": "EN",
+  "page": "Grey parrot",
+  "family": "Psittacidae"
+ },
+ "35": {
+  "sci": "Lemur catta",
+  "status": "EN",
+  "page": "Ring-tailed lemur",
+  "family": "Lemuridae"
+ },
+ "36": {
+  "sci": "Papio",
+  "status": "-",
+  "page": "Baboon",
+  "family": "Cercopithecidae"
+ },
+ "37": {
+  "sci": "Genetta",
+  "status": "-",
+  "page": "Genet (animal)",
+  "family": "Viverridae"
+ },
+ "38": {
+  "sci": "Manidae",
+  "status": "-",
+  "page": "Pangolin",
+  "family": "Manidae"
+ },
+ "39": {
+  "sci": "Agama agama",
+  "status": "LC",
+  "page": "Agama agama",
+  "family": "Agamidae"
+ },
+ "40": {
+  "sci": "Dendroaspis",
+  "status": "-",
+  "page": "Mamba",
+  "family": "Elapidae"
+ },
+ "41": {
+  "sci": "Procavia capensis",
+  "status": "LC",
+  "page": "Rock hyrax",
+  "family": "Procaviidae"
+ },
+ "42": {
+  "sci": "Madoqua",
+  "status": "-",
+  "page": "Dik-dik",
+  "family": "Bovidae"
+ },
+ "43": {
+  "sci": "Nectariniidae",
+  "status": "-",
+  "page": "Nectarinia",
+  "family": "Nectariniidae"
+ },
+ "44": {
+  "sci": "Bucorvus leadbeateri",
+  "status": "VU",
+  "page": "Ground hornbill",
+  "family": "Bucorvidae"
+ },
+ "45": {
+  "sci": "Threskiornis aethiopicus",
+  "status": "LC",
+  "page": "African sacred ibis",
+  "family": "Threskiornithidae"
+ },
+ "46": {
+  "sci": "Haliaeetus vocifer",
+  "status": "LC",
+  "page": "African fish eagle",
+  "family": "Accipitridae"
+ },
+ "47": {
+  "sci": "Leptoptilos crumenifer",
+  "status": "LC",
+  "page": "Marabou stork",
+  "family": "Ciconiidae"
+ },
+ "48": {
+  "sci": "Centrochelys sulcata",
+  "status": "EN",
+  "page": "African spurred tortoise",
+  "family": "Testudinidae"
+ },
+ "49": {
+  "sci": "Mungos mungo",
+  "status": "LC",
+  "page": "Banded mongoose",
+  "family": "Herpestidae"
+ },
+ "50": {
+  "sci": "Bovidae",
+  "status": "LC",
+  "page": "Blackbuck",
+  "family": "Bovidae"
+ },
+ "51": {
+  "sci": "Alcelaphus buselaphus",
+  "status": "LC",
+  "page": "Hartebeest",
+  "family": "Bovidae"
+ },
+ "52": {
+  "sci": "Hippotragus equinus",
+  "status": "LC",
+  "page": "Roan antelope",
+  "family": "Bovidae"
+ },
+ "53": {
+  "sci": "Hippotragus niger",
+  "status": "LC",
+  "page": "Sable antelope",
+  "family": "Bovidae"
+ },
+ "54": {
+  "sci": "Damaliscus lunatus",
+  "status": "LC",
+  "page": "Damaliscus lunatus",
+  "family": "Bovidae"
+ },
+ "55": {
+  "sci": "Stephanoaetus coronatus",
+  "status": "NT",
+  "page": "Crowned eagle",
+  "family": "Accipitridae"
+ },
+ "56": {
+  "sci": "Polemaetus bellicosus",
+  "status": "EN",
+  "page": "Martial eagle",
+  "family": "Accipitridae"
+ },
+ "57": {
+  "sci": "Glaucidium perlatum",
+  "status": "LC",
+  "page": "Pearl-spotted owlet",
+  "family": "Strigidae"
+ },
+ "58": {
+  "sci": "Scopus umbretta",
+  "status": "LC",
+  "page": "Hamerkop",
+  "family": "Scopidae"
+ },
+ "59": {
+  "sci": "Platalea alba",
+  "status": "LC",
+  "page": "African spoonbill",
+  "family": "Threskiornithidae"
+ },
+ "60": {
+  "sci": "Ardea goliath",
+  "status": "LC",
+  "page": "Goliath heron",
+  "family": "Ardeidae"
+ },
+ "61": {
+  "sci": "Actophilornis africanus",
+  "status": "LC",
+  "page": "African jacana",
+  "family": "Jacanidae"
+ },
+ "62": {
+  "sci": "Neophron percnopterus",
+  "status": "EN",
+  "page": "Egyptian vulture",
+  "family": "Accipitridae"
+ },
+ "63": {
+  "sci": "Torgos tracheliotos",
+  "status": "EN",
+  "page": "Lappet-faced vulture",
+  "family": "Accipitridae"
+ },
+ "64": {
+  "sci": "Gyps africanus",
+  "status": "CR",
+  "page": "White-backed vulture",
+  "family": "Accipitridae"
+ },
+ "65": {
+  "sci": "Lophaetus occipitalis",
+  "status": "LC",
+  "page": "Long-crested eagle",
+  "family": "Accipitridae"
+ },
+ "66": {
+  "sci": "Ardeotis kori",
+  "status": "NT",
+  "page": "Kori bustard",
+  "family": "Otididae"
+ },
+ "67": {
+  "sci": "Dendroaspis polylepis",
+  "status": "LC",
+  "page": "Black mamba",
+  "family": "Elapidae"
+ },
+ "68": {
+  "sci": "Bitis arietans",
+  "status": "LC",
+  "page": "Puff adder",
+  "family": "Viperidae"
+ },
+ "69": {
+  "sci": "Naja",
+  "status": "-",
+  "page": "Naja",
+  "family": "Elapidae"
+ },
+ "70": {
+  "sci": "Python sebae",
+  "status": "NT",
+  "page": "Central African rock python",
+  "family": "Pythonidae"
+ },
+ "71": {
+  "sci": "Varanus niloticus",
+  "status": "LC",
+  "page": "Nile monitor",
+  "family": "Varanidae"
+ },
+ "72": {
+  "sci": "Cerastes",
+  "status": "-",
+  "page": "Cerastes",
+  "family": "Viperidae"
+ },
+ "73": {
+  "sci": "Ophisaurus",
+  "status": "-",
+  "page": "Ophisaurus",
+  "family": "Anguidae"
+ },
+ "74": {
+  "sci": "Naja nigricollis",
+  "status": "LC",
+  "page": "Black-necked spitting cobra",
+  "family": "Elapidae"
+ },
+ "75": {
+  "sci": "Dispholidus typus",
+  "status": "LC",
+  "page": "Boomslang",
+  "family": "Colubridae"
+ },
+ "76": {
+  "sci": "Python sebae",
+  "status": "NT",
+  "page": "Central African rock python",
+  "family": "Pythonidae"
+ },
+ "77": {
+  "sci": "Chamaeleonidae",
+  "status": "-",
+  "page": "Chameleon",
+  "family": "Chamaeleonidae"
+ },
+ "78": {
+  "sci": "Gekko",
+  "status": "-",
+  "page": "Gekko",
+  "family": "Gekkonidae"
+ },
+ "79": {
+  "sci": "Scincidae",
+  "status": "-",
+  "page": "Skink",
+  "family": "Scincidae"
+ },
+ "80": {
+  "sci": "Stigmochelys pardalis",
+  "status": "LC",
+  "page": "Leopard tortoise",
+  "family": "Testudinidae"
+ },
+ "81": {
+  "sci": "Trionyx triunguis",
+  "status": "VU",
+  "page": "African softshell turtle",
+  "family": "Trionychidae"
+ },
+ "82": {
+  "sci": "Varanus salvator",
+  "status": "LC",
+  "page": "Asian water monitor",
+  "family": "Varanidae"
+ },
+ "83": {
+  "sci": "Varanus gouldii",
+  "status": "LC",
+  "page": "Sand goanna",
+  "family": "Varanidae"
+ },
+ "84": {
+  "sci": "Chlamydosaurus kingii",
+  "status": "LC",
+  "page": "Frilled lizard",
+  "family": "Agamidae"
+ },
+ "85": {
+  "sci": "Uromastyx",
+  "status": "-",
+  "page": "Uromastyx",
+  "family": "Agamidae"
+ },
+ "86": {
+  "sci": "Potamochoerus larvatus",
+  "status": "LC",
+  "page": "Bushpig",
+  "family": "Suidae"
+ },
+ "87": {
+  "sci": "Tragelaphus scriptus",
+  "status": "LC",
+  "page": "Harnessed bushbuck",
+  "family": "Bovidae"
+ },
+ "88": {
+  "sci": "Tragelaphus spekii",
+  "status": "LC",
+  "page": "Sitatunga",
+  "family": "Bovidae"
+ },
+ "89": {
+  "sci": "Galago senegalensis",
+  "status": "LC",
+  "page": "Senegal bushbaby",
+  "family": "Galagidae"
+ },
+ "90": {
+  "sci": "Dendrohyrax",
+  "status": "-",
+  "page": "Tree hyrax",
+  "family": "Procaviidae"
+ },
+ "91": {
+  "sci": "Otolemur crassicaudatus",
+  "status": "LC",
+  "page": "Brown greater galago",
+  "family": "Galagidae"
+ },
+ "92": {
+  "sci": "Felis lybica",
+  "status": "LC",
+  "page": "African wildcat",
+  "family": "Felidae"
+ },
+ "93": {
+  "sci": "Civettictis civetta",
+  "status": "LC",
+  "page": "African civet",
+  "family": "Viverridae"
+ },
+ "94": {
+  "sci": "Nandinia binotata",
+  "status": "LC",
+  "page": "African palm civet",
+  "family": "Nandiniidae"
+ },
+ "95": {
+  "sci": "Mellivora capensis",
+  "status": "LC",
+  "page": "Honey badger",
+  "family": "Mustelidae"
+ },
+ "96": {
+  "sci": "Crocuta crocuta",
+  "status": "LC",
+  "page": "Spotted hyena",
+  "family": "Hyaenidae"
+ },
+ "97": {
+  "sci": "Hyaena hyaena",
+  "status": "NT",
+  "page": "Striped hyena",
+  "family": "Hyaenidae"
+ },
+ "98": {
+  "sci": "Parahyaena brunnea",
+  "status": "NT",
+  "page": "Brown hyena",
+  "family": "Hyaenidae"
+ },
+ "99": {
+  "sci": "Proteles cristata",
+  "status": "LC",
+  "page": "Aardwolf",
+  "family": "Hyaenidae"
+ },
+ "100": {
+  "sci": "Potos flavus",
+  "status": "LC",
+  "page": "Kinkajou",
+  "family": "Procyonidae"
+ },
+ "101": {
+  "sci": "Nasua nasua",
+  "status": "LC",
+  "page": "South American coati",
+  "family": "Procyonidae"
+ },
+ "102": {
+  "sci": "Potamogale velox",
+  "status": "LC",
+  "page": "Giant otter shrew",
+  "family": "Potamogalidae"
+ },
+ "103": {
+  "sci": "Meles meles",
+  "status": "LC",
+  "page": "European badger",
+  "family": "Mustelidae"
+ },
+ "104": {
+  "sci": "Mustela furo",
+  "status": "-",
+  "page": "Ferret",
+  "family": "Mustelidae"
+ },
+ "105": {
+  "sci": "Neogale vison",
+  "status": "LC",
+  "page": "American mink",
+  "family": "Mustelidae"
+ },
+ "106": {
+  "sci": "Mustela nivalis",
+  "status": "LC",
+  "page": "Least weasel",
+  "family": "Mustelidae"
+ },
+ "107": {
+  "sci": "Mustela erminea",
+  "status": "LC",
+  "page": "Stoat",
+  "family": "Mustelidae"
+ },
+ "108": {
+  "sci": "Mustela putorius",
+  "status": "LC",
+  "page": "European polecat",
+  "family": "Mustelidae"
+ },
+ "109": {
+  "sci": "Galictis vittata",
+  "status": "LC",
+  "page": "Greater grison",
+  "family": "Mustelidae"
+ },
+ "110": {
+  "sci": "Lycaon pictus",
+  "status": "EN",
+  "page": "African wild dog",
+  "family": "Canidae"
+ },
+ "111": {
+  "sci": "Caracal caracal",
+  "status": "LC",
+  "page": "Caracal",
+  "family": "Felidae"
+ },
+ "112": {
+  "sci": "Smutsia temminckii",
+  "status": "VU",
+  "page": "Ground pangolin",
+  "family": "Manidae"
+ },
+ "113": {
+  "sci": "Phataginus tricuspis",
+  "status": "EN",
+  "page": "White-bellied pangolin",
+  "family": "Manidae"
+ },
+ "114": {
+  "sci": "Phataginus tetradactyla",
+  "status": "VU",
+  "page": "Long-tailed pangolin",
+  "family": "Manidae"
+ },
+ "115": {
+  "sci": "Smutsia gigantea",
+  "status": "EN",
+  "page": "Giant pangolin",
+  "family": "Manidae"
+ },
+ "116": {
+  "sci": "Platalea alba",
+  "status": "LC",
+  "page": "African spoonbill",
+  "family": "Threskiornithidae"
+ },
+ "117": {
+  "sci": "Threskiornis aethiopicus",
+  "status": "LC",
+  "page": "African sacred ibis",
+  "family": "Threskiornithidae"
+ },
+ "118": {
+  "sci": "Mycteria ibis",
+  "status": "LC",
+  "page": "Yellow-billed stork",
+  "family": "Ciconiidae"
+ },
+ "119": {
+  "sci": "Rynchops flavirostris",
+  "status": "LC",
+  "page": "African skimmer",
+  "family": "Laridae"
+ },
+ "120": {
+  "sci": "Larus fuscus",
+  "status": "LC",
+  "page": "Lesser black-backed gull",
+  "family": "Laridae"
+ },
+ "121": {
+  "sci": "Chroicocephalus cirrocephalus",
+  "status": "LC",
+  "page": "Grey-headed gull",
+  "family": "Laridae"
+ },
+ "122": {
+  "sci": "Terathopius ecaudatus",
+  "status": "EN",
+  "page": "Bateleur",
+  "family": "Accipitridae"
+ },
+ "123": {
+  "sci": "Ceryle rudis",
+  "status": "LC",
+  "page": "Pied kingfisher",
+  "family": "Alcedinidae"
+ },
+ "124": {
+  "sci": "Phalacrocorax carbo",
+  "status": "LC",
+  "page": "Great cormorant",
+  "family": "Phalacrocoracidae"
+ },
+ "125": {
+  "sci": "Anhinga rufa",
+  "status": "LC",
+  "page": "African darter",
+  "family": "Anhingidae"
+ },
+ "126": {
+  "sci": "Ardea cinerea",
+  "status": "LC",
+  "page": "Grey heron",
+  "family": "Ardeidae"
+ },
+ "127": {
+  "sci": "Egretta garzetta",
+  "status": "LC",
+  "page": "Little egret",
+  "family": "Ardeidae"
+ },
+ "128": {
+  "sci": "Ephippiorhynchus senegalensis",
+  "status": "NT",
+  "page": "Saddle-billed stork",
+  "family": "Ciconiidae"
+ },
+ "129": {
+  "sci": "Bugeranus carunculatus",
+  "status": "VU",
+  "page": "Wattled crane",
+  "family": "Gruidae"
+ },
+ "130": {
+  "sci": "Balaeniceps rex",
+  "status": "VU",
+  "page": "Shoebill",
+  "family": "Balaenicipitidae"
+ },
+ "131": {
+  "sci": "Megatherium americanum",
+  "status": "-",
+  "page": "Megatherium",
+  "family": "Megatheriidae"
+ },
+ "132": {
+  "sci": "Smilodon",
+  "status": "-",
+  "page": "Smilodon",
+  "family": "Felidae"
+ },
+ "133": {
+  "sci": "Pachycrocuta brevirostris",
+  "status": "-",
+  "page": "Pachycrocuta",
+  "family": "Hyaenidae"
+ },
+ "134": {
+  "sci": "Syncerus antiquus",
+  "status": "-",
+  "page": "Syncerus antiquus",
+  "family": "Bovidae"
+ },
+ "135": {
+  "sci": "Coelodonta antiquitatis",
+  "status": "-",
+  "page": "Woolly rhinoceros",
+  "family": "Rhinocerotidae"
+ },
+ "136": {
+  "sci": "Sivatherium",
+  "status": "-",
+  "page": "Sivatherium",
+  "family": "Giraffidae"
+ },
+ "137": {
+  "sci": "Palaeoloxodon",
+  "status": "-",
+  "page": "Palaeoloxodon",
+  "family": "Elephantidae"
+ },
+ "138": {
+  "sci": "Deinotherium",
+  "status": "-",
+  "page": "Deinotherium",
+  "family": "Deinotheriidae"
+ },
+ "139": {
+  "sci": "Choeropsis liberiensis",
+  "status": "EN",
+  "page": "Pygmy hippopotamus",
+  "family": "Hippopotamidae"
+ },
+ "140": {
+  "sci": "Dinofelis",
+  "status": "-",
+  "page": "Dinofelis",
+  "family": "Felidae"
+ },
+ "141": {
+  "sci": "Machairodus",
+  "status": "-",
+  "page": "Machairodus",
+  "family": "Felidae"
+ },
+ "142": {
+  "sci": "Dinopithecus ingens",
+  "status": "-",
+  "page": "Dinopithecus",
+  "family": "Cercopithecidae"
+ },
+ "143": {
+  "sci": "Panthera pardus",
+  "status": "-",
+  "page": "Panthera spelaea",
+  "family": "Felidae"
+ },
+ "144": {
+  "sci": "Theropithecus gelada",
+  "status": "LC",
+  "page": "Gelada",
+  "family": "Cercopithecidae"
+ },
+ "145": {
+  "sci": "Mandrillus sphinx",
+  "status": "VU",
+  "page": "Mandrill",
+  "family": "Cercopithecidae"
+ },
+ "146": {
+  "sci": "Panthera tigris",
+  "status": "EN",
+  "page": "Tiger",
+  "family": "Felidae"
+ },
+ "147": {
+  "sci": "Ailuropoda melanoleuca",
+  "status": "VU",
+  "page": "Giant panda",
+  "family": "Ursidae"
+ },
+ "148": {
+  "sci": "Ailurus fulgens",
+  "status": "EN",
+  "page": "Red panda",
+  "family": "Ailuridae"
+ },
+ "149": {
+  "sci": "Panthera uncia",
+  "status": "VU",
+  "page": "Snow leopard",
+  "family": "Felidae"
+ },
+ "150": {
+  "sci": "Elephas maximus",
+  "status": "EN",
+  "page": "Asian elephant",
+  "family": "Elephantidae"
+ },
+ "151": {
+  "sci": "Pongo",
+  "status": "-",
+  "page": "Pongo",
+  "family": "Hominidae"
+ },
+ "152": {
+  "sci": "Hylobates",
+  "status": "-",
+  "page": "Hylobates",
+  "family": "Hylobatidae"
+ },
+ "153": {
+  "sci": "Macaca",
+  "status": "-",
+  "page": "Macaque",
+  "family": "Cercopithecidae"
+ },
+ "154": {
+  "sci": "Helarctos malayanus",
+  "status": "VU",
+  "page": "Sun bear",
+  "family": "Ursidae"
+ },
+ "155": {
+  "sci": "Melursus ursinus",
+  "status": "VU",
+  "page": "Sloth bear",
+  "family": "Ursidae"
+ },
+ "156": {
+  "sci": "Neofelis nebulosa",
+  "status": "VU",
+  "page": "Clouded leopard",
+  "family": "Felidae"
+ },
+ "157": {
+  "sci": "Cuon alpinus",
+  "status": "EN",
+  "page": "Dhole",
+  "family": "Canidae"
+ },
+ "158": {
+  "sci": "Canis aureus",
+  "status": "LC",
+  "page": "Golden jackal",
+  "family": "Canidae"
+ },
+ "159": {
+  "sci": "Nyctereutes procyonoides",
+  "status": "LC",
+  "page": "Common raccoon dog",
+  "family": "Canidae"
+ },
+ "160": {
+  "sci": "Bos grunniens",
+  "status": "-",
+  "page": "Yak",
+  "family": "Bovidae"
+ },
+ "161": {
+  "sci": "Bos javanicus",
+  "status": "CR",
+  "page": "Banteng",
+  "family": "Bovidae"
+ },
+ "162": {
+  "sci": "Bubalus bubalis",
+  "status": "-",
+  "page": "Water buffalo",
+  "family": "Bovidae"
+ },
+ "163": {
+  "sci": "Rhinoceros unicornis",
+  "status": "VU",
+  "page": "Indian rhinoceros",
+  "family": "Rhinocerotidae"
+ },
+ "164": {
+  "sci": "Moschus",
+  "status": "-",
+  "page": "Moschus",
+  "family": "Moschidae"
+ },
+ "165": {
+  "sci": "Cervus nippon",
+  "status": "LC",
+  "page": "Sika deer",
+  "family": "Cervidae"
+ },
+ "166": {
+  "sci": "Axis axis",
+  "status": "LC",
+  "page": "Chital",
+  "family": "Cervidae"
+ },
+ "167": {
+  "sci": "Saiga tatarica",
+  "status": "NT",
+  "page": "Saiga antelope",
+  "family": "Bovidae"
+ },
+ "168": {
+  "sci": "Budorcas taxicolor",
+  "status": "VU",
+  "page": "Takin",
+  "family": "Bovidae"
+ },
+ "169": {
+  "sci": "Sus scrofa",
+  "status": "LC",
+  "page": "Wild boar",
+  "family": "Suidae"
+ },
+ "170": {
+  "sci": "Tapirus indicus",
+  "status": "EN",
+  "page": "Malayan tapir",
+  "family": "Tapiridae"
+ },
+ "171": {
+  "sci": "Pavo cristatus",
+  "status": "LC",
+  "page": "Indian peafowl",
+  "family": "Phasianidae"
+ },
+ "172": {
+  "sci": "Chrysolophus pictus",
+  "status": "LC",
+  "page": "Golden pheasant",
+  "family": "Phasianidae"
+ },
+ "173": {
+  "sci": "Grus japonensis",
+  "status": "VU",
+  "page": "Red-crowned crane",
+  "family": "Gruidae"
+ },
+ "174": {
+  "sci": "Aix galericulata",
+  "status": "LC",
+  "page": "Mandarin duck",
+  "family": "Anatidae"
+ },
+ "175": {
+  "sci": "Anser indicus",
+  "status": "LC",
+  "page": "Bar-headed goose",
+  "family": "Anatidae"
+ },
+ "176": {
+  "sci": "Haliaeetus pelagicus",
+  "status": "VU",
+  "page": "Steller's sea eagle",
+  "family": "Accipitridae"
+ },
+ "177": {
+  "sci": "Bubo bubo",
+  "status": "LC",
+  "page": "Eurasian eagle-owl",
+  "family": "Strigidae"
+ },
+ "178": {
+  "sci": "Garrulax",
+  "status": "-",
+  "page": "Garrulax",
+  "family": "Leiothrichidae"
+ },
+ "179": {
+  "sci": "Buceros bicornis",
+  "status": "VU",
+  "page": "Great hornbill",
+  "family": "Bucerotidae"
+ },
+ "180": {
+  "sci": "Varanus komodoensis",
+  "status": "EN",
+  "page": "Komodo dragon",
+  "family": "Varanidae"
+ },
+ "181": {
+  "sci": "Ophiophagus hannah",
+  "status": "VU",
+  "page": "King cobra",
+  "family": "Elapidae"
+ },
+ "182": {
+  "sci": "Malayopython reticulatus",
+  "status": "LC",
+  "page": "Reticulated python",
+  "family": "Pythonidae"
+ },
+ "183": {
+  "sci": "Trimeresurus",
+  "status": "-",
+  "page": "Trimeresurus",
+  "family": "Viperidae"
+ },
+ "184": {
+  "sci": "Gekko gecko",
+  "status": "LC",
+  "page": "Tokay gecko",
+  "family": "Gekkonidae"
+ },
+ "185": {
+  "sci": "Draco",
+  "status": "-",
+  "page": "Draco (lizard)",
+  "family": "Agamidae"
+ },
+ "186": {
+  "sci": "Gavialis gangeticus",
+  "status": "CR",
+  "page": "Gharial",
+  "family": "Gavialidae"
+ },
+ "187": {
+  "sci": "Crocodylus porosus",
+  "status": "LC",
+  "page": "Saltwater crocodile",
+  "family": "Crocodylidae"
+ },
+ "188": {
+  "sci": "Clemmys guttata",
+  "status": "EN",
+  "page": "Spotted turtle",
+  "family": "Emydidae"
+ },
+ "189": {
+  "sci": "Andrias",
+  "status": "-",
+  "page": "Andrias",
+  "family": "Cryptobranchidae"
+ },
+ "190": {
+  "sci": "Hyla arborea",
+  "status": "LC",
+  "page": "European tree frog",
+  "family": "Hylidae"
+ },
+ "191": {
+  "sci": "Cyprinus rubrofuscus",
+  "status": "-",
+  "page": "Koi",
+  "family": "Cyprinidae"
+ },
+ "192": {
+  "sci": "Channidae",
+  "status": "-",
+  "page": "Snakehead (fish)",
+  "family": "Channidae"
+ },
+ "193": {
+  "sci": "Betta splendens",
+  "status": "VU",
+  "page": "Siamese fighting fish",
+  "family": "Osphronemidae"
+ },
+ "194": {
+  "sci": "Manis javanica",
+  "status": "CR",
+  "page": "Sunda pangolin",
+  "family": "Manidae"
+ },
+ "195": {
+  "sci": "Pteropus",
+  "status": "-",
+  "page": "Pteropus",
+  "family": "Pteropodidae"
+ },
+ "196": {
+  "sci": "Nycticebus",
+  "status": "-",
+  "page": "Slow loris",
+  "family": "Lorisidae"
+ },
+ "197": {
+  "sci": "Tarsius",
+  "status": "-",
+  "page": "Tarsius",
+  "family": "Tarsiidae"
+ },
+ "198": {
+  "sci": "Arctictis binturong",
+  "status": "VU",
+  "page": "Binturong",
+  "family": "Viverridae"
+ },
+ "199": {
+  "sci": "Equus ferus przewalskii",
+  "status": "EN",
+  "page": "Przewalski's horse",
+  "family": "Equidae"
+ },
+ "200": {
+  "sci": "Camelus bactrianus",
+  "status": "-",
+  "page": "Bactrian camel",
+  "family": "Camelidae"
+ },
+ "201": {
+  "sci": "Panthera onca",
+  "status": "NT",
+  "page": "Jaguar",
+  "family": "Felidae"
+ },
+ "202": {
+  "sci": "Ara ararauna",
+  "status": "LC",
+  "page": "Blue-and-yellow macaw",
+  "family": "Psittacidae"
+ },
+ "203": {
+  "sci": "Eunectes murinus",
+  "status": "LC",
+  "page": "Green anaconda",
+  "family": "Boidae"
+ },
+ "204": {
+  "sci": "Ramphastos",
+  "status": "-",
+  "page": "Ramphastos",
+  "family": "Ramphastidae"
+ },
+ "205": {
+  "sci": "Bradypus",
+  "status": "-",
+  "page": "Three-toed sloth",
+  "family": "Bradypodidae"
+ },
+ "206": {
+  "sci": "Hydrochoerus hydrochaeris",
+  "status": "LC",
+  "page": "Capybara",
+  "family": "Caviidae"
+ },
+ "207": {
+  "sci": "Harpia harpyja",
+  "status": "VU",
+  "page": "Harpy eagle",
+  "family": "Accipitridae"
+ },
+ "208": {
+  "sci": "Vultur gryphus",
+  "status": "VU",
+  "page": "Andean condor",
+  "family": "Cathartidae"
+ },
+ "209": {
+  "sci": "Lama glama",
+  "status": "-",
+  "page": "Llama",
+  "family": "Camelidae"
+ },
+ "210": {
+  "sci": "Vicugna pacos",
+  "status": "-",
+  "page": "Alpaca",
+  "family": "Camelidae"
+ },
+ "211": {
+  "sci": "Puma concolor",
+  "status": "LC",
+  "page": "Cougar",
+  "family": "Felidae"
+ },
+ "212": {
+  "sci": "Pygocentrus nattereri",
+  "status": "LC",
+  "page": "Red-bellied piranha",
+  "family": "Serrasalmidae"
+ },
+ "213": {
+  "sci": "Dendrobates",
+  "status": "-",
+  "page": "Dendrobates",
+  "family": "Dendrobatidae"
+ },
+ "214": {
+  "sci": "Boa constrictor",
+  "status": "LC",
+  "page": "Boa constrictor",
+  "family": "Boidae"
+ },
+ "215": {
+  "sci": "Tapirus terrestris",
+  "status": "VU",
+  "page": "South American tapir",
+  "family": "Tapiridae"
+ },
+ "216": {
+  "sci": "Pteronura brasiliensis",
+  "status": "EN",
+  "page": "Giant otter",
+  "family": "Mustelidae"
+ },
+ "217": {
+  "sci": "Alouatta",
+  "status": "-",
+  "page": "Howler monkey",
+  "family": "Atelidae"
+ },
+ "218": {
+  "sci": "Iguana iguana",
+  "status": "LC",
+  "page": "Green iguana",
+  "family": "Iguanidae"
+ },
+ "219": {
+  "sci": "Leopardus pardalis",
+  "status": "LC",
+  "page": "Ocelot",
+  "family": "Felidae"
+ },
+ "220": {
+  "sci": "Cebus",
+  "status": "-",
+  "page": "Gracile capuchin monkey",
+  "family": "Cebidae"
+ },
+ "221": {
+  "sci": "Tremarctos ornatus",
+  "status": "VU",
+  "page": "Spectacled bear",
+  "family": "Ursidae"
+ },
+ "222": {
+  "sci": "Myrmecophaga tridactyla",
+  "status": "VU",
+  "page": "Giant anteater",
+  "family": "Myrmecophagidae"
+ },
+ "223": {
+  "sci": "Trichechus",
+  "status": "-",
+  "page": "Manatee",
+  "family": "Trichechidae"
+ },
+ "224": {
+  "sci": "Dasypus novemcinctus",
+  "status": "LC",
+  "page": "Nine-banded armadillo",
+  "family": "Dasypodidae"
+ },
+ "225": {
+  "sci": "Caiman crocodilus",
+  "status": "LC",
+  "page": "Spectacled caiman",
+  "family": "Alligatoridae"
+ },
+ "226": {
+  "sci": "Mazama americana",
+  "status": "DD",
+  "page": "Red brocket",
+  "family": "Cervidae"
+ },
+ "227": {
+  "sci": "Pecari tajacu",
+  "status": "LC",
+  "page": "Collared peccary",
+  "family": "Tayassuidae"
+ },
+ "228": {
+  "sci": "Nasua nasua",
+  "status": "LC",
+  "page": "South American coati",
+  "family": "Procyonidae"
+ },
+ "229": {
+  "sci": "Dasyprocta",
+  "status": "-",
+  "page": "Agouti",
+  "family": "Dasyproctidae"
+ },
+ "230": {
+  "sci": "Cuniculus paca",
+  "status": "LC",
+  "page": "Lowland paca",
+  "family": "Cuniculidae"
+ },
+ "231": {
+  "sci": "Potos flavus",
+  "status": "LC",
+  "page": "Kinkajou",
+  "family": "Procyonidae"
+ },
+ "232": {
+  "sci": "Leopardus wiedii",
+  "status": "NT",
+  "page": "Margay",
+  "family": "Felidae"
+ },
+ "233": {
+  "sci": "Chrysocyon brachyurus",
+  "status": "NT",
+  "page": "Maned wolf",
+  "family": "Canidae"
+ },
+ "234": {
+  "sci": "Speothos venaticus",
+  "status": "NT",
+  "page": "Bush dog",
+  "family": "Canidae"
+ },
+ "235": {
+  "sci": "Priodontes maximus",
+  "status": "VU",
+  "page": "Giant armadillo",
+  "family": "Chlamyphoridae"
+ },
+ "236": {
+  "sci": "Inia geoffrensis",
+  "status": "EN",
+  "page": "Amazon river dolphin",
+  "family": "Iniidae"
+ },
+ "237": {
+  "sci": "Panthera onca augusta",
+  "status": "-",
+  "page": "Panthera onca augusta",
+  "family": "Felidae"
+ },
+ "238": {
+  "sci": "Folivora",
+  "status": "-",
+  "page": "Ground sloth",
+  "family": "Folivora"
+ },
+ "239": {
+  "sci": "Smilodon",
+  "status": "-",
+  "page": "Smilodon",
+  "family": "Felidae"
+ },
+ "240": {
+  "sci": "Glyptodon",
+  "status": "-",
+  "page": "Glyptodon",
+  "family": "Glyptodontidae"
+ },
+ "241": {
+  "sci": "Titanoboa cerrejonensis",
+  "status": "-",
+  "page": "Titanoboa",
+  "family": "Boidae"
+ },
+ "242": {
+  "sci": "Eremotherium",
+  "status": "-",
+  "page": "Eremotherium",
+  "family": "Megatheriidae"
+ },
+ "243": {
+  "sci": "Macrauchenia",
+  "status": "-",
+  "page": "Macrauchenia",
+  "family": "Macraucheniidae"
+ },
+ "244": {
+  "sci": "Toxodon",
+  "status": "-",
+  "page": "Toxodon",
+  "family": "Toxodontidae"
+ },
+ "245": {
+  "sci": "Doedicurus",
+  "status": "-",
+  "page": "Doedicurus",
+  "family": "Glyptodontidae"
+ },
+ "246": {
+  "sci": "Mylodon darwinii",
+  "status": "-",
+  "page": "Mylodon",
+  "family": "Mylodontidae"
+ },
+ "247": {
+  "sci": "Phorusrhacos longissimus",
+  "status": "-",
+  "page": "Phorusrhacos",
+  "family": "Phorusrhacidae"
+ },
+ "248": {
+  "sci": "Phorusrhacidae",
+  "status": "-",
+  "page": "Phorusrhacidae",
+  "family": "Phorusrhacidae"
+ },
+ "249": {
+  "sci": "Leptarctus",
+  "status": "-",
+  "page": "Leptarctus",
+  "family": "Mustelidae"
+ },
+ "250": {
+  "sci": "Thylacosmilus atrox",
+  "status": "-",
+  "page": "Thylacosmilus",
+  "family": "Thylacosmilidae"
+ },
+ "251": {
+  "sci": "Nothrotherium",
+  "status": "-",
+  "page": "Nothrotherium",
+  "family": "Nothrotheriidae"
+ },
+ "252": {
+  "sci": "Hemiauchenia",
+  "status": "-",
+  "page": "Hemiauchenia",
+  "family": "Camelidae"
+ },
+ "253": {
+  "sci": "Hippidion",
+  "status": "-",
+  "page": "Hippidion",
+  "family": "Equidae"
+ },
+ "254": {
+  "sci": "Palaeolama",
+  "status": "-",
+  "page": "Palaeolama",
+  "family": "Camelidae"
+ },
+ "255": {
+  "sci": "Ancylotherium",
+  "status": "-",
+  "page": "Ancylotherium",
+  "family": "Chalicotheriidae"
+ },
+ "256": {
+  "sci": "Corallus caninus",
+  "status": "LC",
+  "page": "Emerald tree boa",
+  "family": "Boidae"
+ },
+ "257": {
+  "sci": "Morelia viridis",
+  "status": "LC",
+  "page": "Green tree python",
+  "family": "Pythonidae"
+ },
+ "258": {
+  "sci": "Lachesis muta",
+  "status": "LC",
+  "page": "Lachesis muta",
+  "family": "Viperidae"
+ },
+ "259": {
+  "sci": "Bothrops asper",
+  "status": "LC",
+  "page": "Bothrops asper",
+  "family": "Viperidae"
+ },
+ "260": {
+  "sci": "Micrurus",
+  "status": "-",
+  "page": "Micrurus",
+  "family": "Elapidae"
+ },
+ "261": {
+  "sci": "Eunectes beniensis",
+  "status": "LC",
+  "page": "Eunectes beniensis",
+  "family": "Boidae"
+ },
+ "262": {
+  "sci": "Eunectes notaeus",
+  "status": "LC",
+  "page": "Yellow anaconda",
+  "family": "Boidae"
+ },
+ "263": {
+  "sci": "Ara macao",
+  "status": "LC",
+  "page": "Scarlet macaw",
+  "family": "Psittacidae"
+ },
+ "264": {
+  "sci": "Anodorhynchus hyacinthinus",
+  "status": "VU",
+  "page": "Hyacinth macaw",
+  "family": "Psittacidae"
+ },
+ "265": {
+  "sci": "Buteogallus solitarius",
+  "status": "NT",
+  "page": "Solitary eagle",
+  "family": "Accipitridae"
+ },
+ "266": {
+  "sci": "Morphnus guianensis",
+  "status": "NT",
+  "page": "Crested eagle",
+  "family": "Accipitridae"
+ },
+ "267": {
+  "sci": "Buteogallus urubitinga",
+  "status": "LC",
+  "page": "Great black hawk",
+  "family": "Accipitridae"
+ },
+ "268": {
+  "sci": "Opisthocomus hoazin",
+  "status": "LC",
+  "page": "Hoatzin",
+  "family": "Opisthocomidae"
+ },
+ "269": {
+  "sci": "Penelope",
+  "status": "-",
+  "page": "Penelope",
+  "family": "Cracidae"
+ },
+ "270": {
+  "sci": "Oreophasis derbianus",
+  "status": "EN",
+  "page": "Horned guan",
+  "family": "Cracidae"
+ },
+ "271": {
+  "sci": "Jabiru mycteria",
+  "status": "LC",
+  "page": "Jabiru",
+  "family": "Ciconiidae"
+ },
+ "272": {
+  "sci": "Eurypyga helias",
+  "status": "LC",
+  "page": "Sunbittern",
+  "family": "Eurypygidae"
+ },
+ "273": {
+  "sci": "Anhima cornuta",
+  "status": "LC",
+  "page": "Horned screamer",
+  "family": "Anhimidae"
+ },
+ "274": {
+  "sci": "Mycteria americana",
+  "status": "LC",
+  "page": "Wood stork",
+  "family": "Ciconiidae"
+ },
+ "275": {
+  "sci": "Platalea ajaja",
+  "status": "LC",
+  "page": "Roseate spoonbill",
+  "family": "Threskiornithidae"
+ },
+ "276": {
+  "sci": "Eudocimus ruber",
+  "status": "LC",
+  "page": "Scarlet ibis",
+  "family": "Threskiornithidae"
+ },
+ "277": {
+  "sci": "Odontophorus",
+  "status": "-",
+  "page": "Wood quail",
+  "family": "Odontophoridae"
+ },
+ "278": {
+  "sci": "Tinamus major",
+  "status": "LC",
+  "page": "Great tinamou",
+  "family": "Tinamidae"
+ },
+ "279": {
+  "sci": "Aburria aburri",
+  "status": "LC",
+  "page": "Wattled guan",
+  "family": "Cracidae"
+ },
+ "280": {
+  "sci": "Ortalis",
+  "status": "-",
+  "page": "Chachalaca",
+  "family": "Cracidae"
+ },
+ "281": {
+  "sci": "Jacana jacana",
+  "status": "LC",
+  "page": "Wattled jacana",
+  "family": "Jacanidae"
+ },
+ "282": {
+  "sci": "Aramus guarauna",
+  "status": "LC",
+  "page": "Limpkin",
+  "family": "Aramidae"
+ },
+ "283": {
+  "sci": "Psophia",
+  "status": "-",
+  "page": "Psophia",
+  "family": "Psophiidae"
+ },
+ "284": {
+  "sci": "Aramides",
+  "status": "-",
+  "page": "Aramides",
+  "family": "Rallidae"
+ },
+ "285": {
+  "sci": "Chloroceryle amazona",
+  "status": "LC",
+  "page": "Amazon kingfisher",
+  "family": "Alcedinidae"
+ },
+ "286": {
+  "sci": "Trochilidae",
+  "status": "-",
+  "page": "Hummingbird",
+  "family": "Trochilidae"
+ },
+ "287": {
+  "sci": "Mergus octosetaceus",
+  "status": "CR",
+  "page": "Brazilian merganser",
+  "family": "Anatidae"
+ },
+ "288": {
+  "sci": "Amazona",
+  "status": "-",
+  "page": "Amazon parrot",
+  "family": "Psittacidae"
+ },
+ "289": {
+  "sci": "Ara severus",
+  "status": "LC",
+  "page": "Chestnut-fronted macaw",
+  "family": "Psittacidae"
+ },
+ "290": {
+  "sci": "Aratinga",
+  "status": "-",
+  "page": "Aratinga",
+  "family": "Psittacidae"
+ },
+ "291": {
+  "sci": "Brotogeris",
+  "status": "-",
+  "page": "Brotogeris",
+  "family": "Psittacidae"
+ },
+ "292": {
+  "sci": "Ara rubrogenys",
+  "status": "CR",
+  "page": "Red-fronted macaw",
+  "family": "Psittacidae"
+ },
+ "293": {
+  "sci": "Cyanopsitta spixii",
+  "status": "EW",
+  "page": "Spix's macaw",
+  "family": "Psittacidae"
+ },
+ "294": {
+  "sci": "Anodorhynchus leari",
+  "status": "EN",
+  "page": "Lear's macaw",
+  "family": "Psittacidae"
+ },
+ "295": {
+  "sci": "Forpus",
+  "status": "-",
+  "page": "Forpus",
+  "family": "Psittacidae"
+ },
+ "296": {
+  "sci": "Ara militaris",
+  "status": "VU",
+  "page": "Military macaw",
+  "family": "Psittacidae"
+ },
+ "297": {
+  "sci": "Piaya cayana",
+  "status": "LC",
+  "page": "Common squirrel cuckoo",
+  "family": "Cuculidae"
+ },
+ "298": {
+  "sci": "Rupornis magnirostris",
+  "status": "LC",
+  "page": "Roadside hawk",
+  "family": "Accipitridae"
+ },
+ "299": {
+  "sci": "Pulsatrix perspicillata",
+  "status": "LC",
+  "page": "Spectacled owl",
+  "family": "Strigidae"
+ },
+ "300": {
+  "sci": "Aulacorhynchus",
+  "status": "-",
+  "page": "Green toucanets",
+  "family": "Ramphastidae"
+ },
+ "301": {
+  "sci": "Ramphastos toco",
+  "status": "LC",
+  "page": "Toco toucan",
+  "family": "Ramphastidae"
+ },
+ "302": {
+  "sci": "Capito",
+  "status": "-",
+  "page": "Capito",
+  "family": "Capitonidae"
+ },
+ "303": {
+  "sci": "Colaptes campestris",
+  "status": "LC",
+  "page": "Campo flicker",
+  "family": "Picidae"
+ },
+ "304": {
+  "sci": "Tyrannidae",
+  "status": "-",
+  "page": "Tyrant flycatcher",
+  "family": "Tyrannidae"
+ },
+ "305": {
+  "sci": "Thraupidae",
+  "status": "-",
+  "page": "Tanager",
+  "family": "Thraupidae"
+ },
+ "306": {
+  "sci": "Meliphagidae",
+  "status": "-",
+  "page": "Honeyeater",
+  "family": "Meliphagidae"
+ },
+ "307": {
+  "sci": "Serinus canaria",
+  "status": "LC",
+  "page": "Atlantic canary",
+  "family": "Fringillidae"
+ },
+ "308": {
+  "sci": "Saltator",
+  "status": "-",
+  "page": "Saltator",
+  "family": "Thraupidae"
+ },
+ "309": {
+  "sci": "Synallaxis",
+  "status": "-",
+  "page": "Synallaxis",
+  "family": "Furnariidae"
+ },
+ "310": {
+  "sci": "Trogon",
+  "status": "-",
+  "page": "Trogon",
+  "family": "Trogonidae"
+ },
+ "311": {
+  "sci": "Pipridae",
+  "status": "-",
+  "page": "Manakin",
+  "family": "Pipridae"
+ },
+ "312": {
+  "sci": "Cotinga",
+  "status": "-",
+  "page": "Cotinga",
+  "family": "Cotingidae"
+ },
+ "313": {
+  "sci": "Procnias albus",
+  "status": "LC",
+  "page": "Neotropical bellbird",
+  "family": "Cotingidae"
+ },
+ "314": {
+  "sci": "Cyanocorax cristatellus",
+  "status": "LC",
+  "page": "Curl-crested jay",
+  "family": "Corvidae"
+ },
+ "315": {
+  "sci": "Heliornis fulica",
+  "status": "LC",
+  "page": "Sungrebe",
+  "family": "Heliornithidae"
+ },
+ "316": {
+  "sci": "Podiceps occipitalis",
+  "status": "LC",
+  "page": "Silvery grebe",
+  "family": "Podicipedidae"
+ },
+ "317": {
+  "sci": "Pelecanus thagus",
+  "status": "NT",
+  "page": "Peruvian pelican",
+  "family": "Pelecanidae"
+ },
+ "318": {
+  "sci": "Fregata",
+  "status": "-",
+  "page": "Frigatebird",
+  "family": "Fregatidae"
+ },
+ "319": {
+  "sci": "Sula",
+  "status": "-",
+  "page": "Booby",
+  "family": "Sulidae"
+ },
+ "320": {
+  "sci": "Leucocarbo bougainvillii",
+  "status": "NT",
+  "page": "Guanay cormorant",
+  "family": "Phalacrocoracidae"
+ },
+ "321": {
+  "sci": "Anhinga anhinga",
+  "status": "LC",
+  "page": "Anhinga",
+  "family": "Anhingidae"
+ },
+ "322": {
+  "sci": "Morus",
+  "status": "-",
+  "page": "Gannet",
+  "family": "Sulidae"
+ },
+ "323": {
+  "sci": "Spheniscus magellanicus",
+  "status": "LC",
+  "page": "Magellanic penguin",
+  "family": "Spheniscidae"
+ },
+ "324": {
+  "sci": "Cepphus columba",
+  "status": "LC",
+  "page": "Pigeon guillemot",
+  "family": "Alcidae"
+ },
+ "325": {
+  "sci": "Macronectes giganteus",
+  "status": "LC",
+  "page": "Southern giant petrel",
+  "family": "Procellariidae"
+ }
+}

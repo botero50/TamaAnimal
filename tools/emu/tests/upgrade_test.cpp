@@ -187,7 +187,7 @@ int main(){
     pr.putBytes("dexreg", big.data(), big.size());
     std::vector<uint8_t> bigb(sizeof(((Pet*)nullptr)->badgesX) + 8, 0);
     bigb[0] = 0xFF;                                  // all eight Asia badges
-    pr.putBytes("badgX", bigb.data(), bigb.size());
+    pr.putBytes("bdgX2", bigb.data(), bigb.size());
     pr.end();
 
     // and a party/box blob from a build with MORE slots at the same stride

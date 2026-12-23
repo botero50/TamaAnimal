@@ -38,7 +38,7 @@
 <body>
 <div class="wrap">
   <h1>🦁 Tamanimals <small id="fwver"></small></h1>
-  <p class="sub">A virtual pet with <span id="dexn">hundreds of</span> real animals from Africa, Asia and the Americas, the creatures of myth and legend, Colombian memes and spooky Terror characters, for the Waveshare ESP32-S3-Touch-AMOLED-1.75 (and, experimental, the 2.06 watch).
+  <p class="sub">A virtual pet with <span id="dexn">hundreds of</span> real animals from Africa, Asia and the Americas, the creatures of myth and legend and spooky Terror characters, for the Waveshare ESP32-S3-Touch-AMOLED-1.75 (and, experimental, the 2.06 watch).
      Install it from your browser — no Arduino, no drivers.</p>
 
   <p class="unsupported" id="unsupported">
@@ -117,26 +117,25 @@
     <p class="note" style="border-left:4px solid #f0b400;padding-left:10px">☝️ <b>Pick one look per region: SD or HD,
        never both.</b> SD is drawn pixel art and sends quickly; HD is painted, twice the detail, and takes
        longer. Both put the same animals on the card, so sending both only wastes time: the one sent last is
-       the one you see. You can mix them, for example Africa in HD and Memes in SD.</p>
+       the one you see. You can mix them, for example Africa in HD and Terror in SD.</p>
     <h3>🖼️ SD animals (drawn)</h3>
     <p class="note">One pack per region: Africa 145 animals (~67 MB), Asia 55 (~28 MB), Americas 125 (~57 MB),
-       Legends 60 myths (~36 MB), Memes 11 Colombian memes (~5 MB), Terror 27 horror characters and its
+       Legends 60 myths (~36 MB), Terror 27 horror characters and its
        10 sceneries (~17 MB). Both looks carry the animals' voices and the painted places they live in.</p>
-    <p class="note">🎭 <b>Updating to 1.12.0?</b> The Memes changed: send the Memes pack again, SD or HD, to see the new characters.</p>
+    <p class="note">🎭 <b>Updating to 1.14.0?</b> The legends have been redrawn as the characters they are: send the Legends packs again to see them (and Americas, 2 in HD, for the new fer-de-lance). The Memes region is gone; if you were raising one, it is now the Marimonda and keeps its level and its life.</p>
     <div class="row">
       <button id="auto" data-region="africa" disabled>⬇️ Africa</button>
       <button id="autoa" data-region="asia" disabled>⬇️ Asia</button>
       <button id="autom" data-region="americas" disabled>⬇️ Americas</button>
       <button id="autol" data-region="legends" disabled>⬇️ Legends</button>
-      <button id="autome" data-region="memes" disabled>⬇️ Memes</button>
       <button id="autot" data-region="terror" disabled>⬇️ Terror</button>
     </div>
     <h3>✨ HD animals (painted, instead of SD)</h3>
-    <p class="note">Painted versions of all the animals, legends, memes and Terror characters.
+    <p class="note">Painted versions of all the animals, legends and Terror characters.
        Big regions come in several packs: send <b>all the packs of a region</b> (Africa 1 to 5, for example),
        one at a time; its eggs and wild animals turn on once they are all on the card. You don't need the
        SD pack first. To go back to SD, send that region's SD pack.
-       Each pack is about 55 MB on the card (50 to 60 MB), so it takes about as long as an SD region; Memes (about 20 MB) and Terror (about 51 MB, with its 10 sceneries) are one pack each.</p>
+       Each pack is about 55 MB on the card (50 to 60 MB), so it takes about as long as an SD region; Terror (about 51 MB, with its 10 sceneries) is one pack.</p>
     <div class="row">
       <button data-region="hd-africa-1" disabled>⬇️ Africa 1</button>
       <button data-region="hd-africa-2" disabled>⬇️ Africa 2</button>
@@ -151,7 +150,6 @@
       <button data-region="hd-americas-4" disabled>⬇️ Americas 4</button>
       <button data-region="hd-legends-1" disabled>⬇️ Legends 1</button>
       <button data-region="hd-legends-2" disabled>⬇️ Legends 2</button>
-      <button data-region="hd-memes-1" disabled>⬇️ Memes</button>
       <button data-region="hd-terror-1" disabled>⬇️ Terror</button>
     </div>
     <h3>🌄 Backgrounds</h3>
@@ -177,9 +175,12 @@
        <b>Restore my pet</b> puts it all back. New board? Skip this.</p>
     <p>Since version 1.8.0 the box holds 1008 and the backup includes all of it. Such a
        backup can only be restored on 1.8.0 or newer; older backups still restore.</p>
+    <p><b>New in 1.14.0, for desks and classrooms:</b> turn the screen, desk mode, an animal encyclopedia, an animal quiz and
+       a class mode with a code (Settings). Forgot the code? <b>Unlock class mode</b> turns it off; the pet is not touched.</p>
     <div class="row">
       <button id="petsave">💾 Save my pet</button>
       <button id="petload">♻️ Restore my pet</button>
+      <button id="classoff">🔓 Unlock class mode</button>
       <input id="petfile" type="file" accept=".txt" hidden>
     </div>
     <div class="row" id="petgorow" hidden>
@@ -464,6 +465,14 @@ document.getElementById('petsave').onclick = () => withPort(async (send, line) =
   if (got === 'none') slog('No save came back. Is Tamanimals running on the board? Try again.');
   if (got === 'bad') slog('The backup never came through complete, so nothing was saved. Check the cable and try again.');
   if (got === 'saved') backupDone = true;
+});
+
+// A forgotten class mode code: the board opens again and keeps everything else as it was.
+document.getElementById('classoff').onclick = () => withPort(async (send, line) => {
+  while (await line(200) !== null) {}
+  await send('CLASS OFF');
+  for (let l; (l = await line(4000)) !== null;) if (l === 'DONE') { slog('Class mode is off. The old code no longer works.'); return; }
+  slog('No answer. Is Tamanimals 1.14.0 or newer running on the board? Try again.');
 });
 
 // ---------- step 1: install ----------

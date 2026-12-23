@@ -12,6 +12,7 @@
 #include "i18n.h"
 #include "pin_config.h"
 #include "battle.h"
+#include "animalquiz.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -173,10 +174,18 @@ int main(int argc, char **argv) {
   setLang(LANG_KO); pump(2); shot("card_growth_ko");
   setLang(LANG_EN); closeAll();
   // 1.10.0: Settings > Regions and the Default background, each creature in its own place
+  {
+    extern AqQuestion aqNow; extern int16_t encDex; void animalQuizStart(); void encOpenFor(int16_t);
+    clockOpen = true; settingsPage = 10; pump(2); shot("class_page"); clockOpen = false; settingsPage = 0;
+    encOpenFor(pet.speciesId); pump(2); shot("encyclopedia"); extern uint8_t encPage;
+    encPage = 3; pump(1); shot("encyclopedia_size"); encPage = 4; pump(1); shot("encyclopedia_young"); encDex = 0;
+    startFunPackGame(MINI_ANIMAL); for (int t = 0; t < 200 && aqNow.kind != AQ_HEAVY; t++) animalQuizStart();
+    pump(2); shot("animal_quiz"); fpOpen = false;
+  }
   clockOpen = true; settingsPage = 8; setRegionOn(4, false); pump(2); shot("regions_page");
   setLang(LANG_ES); pump(2); shot("regions_page_es"); setLang(LANG_EN); setRegionOn(4, true); clockOpen = false; settingsPage = 0;
   {
-    static const int16_t HAB[] = { 1, 236, 202, 323, 147, 208, 367, 376, 386, 342, 207, 410 };
+    static const int16_t HAB[] = { 1, 236, 202, 323, 147, 208, 367, 376, 332, 342, 207, 410 };
     static const char *const NAME[] = { "hab_savanna", "hab_freshwater", "hab_amazon", "hab_polar", "hab_bamboo", "hab_paramo",
                                          "hab_loch", "hab_volcano", "hab_city", "hab_temple", "hab_amazon2", "hab_terror" };
     pet.sceneryPick = -1; pet.streak = 26;   // the streak badge sits under the team button

@@ -80,7 +80,6 @@ RING = {'AFRICA': [('o', 'O'), ('f', 'Y'), ('r', 'R'), ('c', 'C'), ('Y', 'c'), (
         'ASIA': [('r', 'R'), ('p', 'P'), ('f', 'Y'), ('t', 'T'), ('l', 'L'), ('P', 'R'), ('g', 'G'), ('r', 'P')],
         'AMERICAS': [('g', 'G'), ('T', 'd'), ('b', 'B'), ('f', 'G'), ('B', 'N'), ('t', 'd'), ('l', 'L'), ('g', 'd')],
         'LEGENDS': [('f', 'Y'), ('B', 'N'), ('r', 'R'), ('f', 'N'), ('l', 'L'), ('p', 'P'), ('t', 'T'), ('f', 'R')],   # gold, and the flag's blue and red
-        'MEMES': [('f', 'B'), ('B', 'r'), ('r', 'f'), ('g', 'w'), ('p', 'P'), ('o', 'R'), ('b', 'B'), ('f', 'r')],
         'TERROR': [('k', 'R'), ('L', 'k'), ('o', 'k'), ('R', 'k'), ('S', 'L'), ('g', 'k'), ('l', 'M'), ('k', 'o')]}   # night, blood, pumpkin and moonlight      # the flag's colours, mixed
 
 

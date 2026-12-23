@@ -7,7 +7,7 @@ Reads, never writes, the Fauna Pals folder:
     game/art/hd/creatures/NNN_{cub,juvenile,adult}.png   one still per stage (all 385)
     game/art/hd/poses/NNN_{stage}_{pose}.png             finished poses, where they exist
 and the poses tools/gen/hd_poses.py paints with ComfyUI, in build/hd-poses (those come first).
-The Memes and Terror regions are not in Fauna Pals: tools/gen/hd_extra.py paints their stills
+The Terror region is not in Fauna Pals: tools/gen/hd_extra.py paints their stills
 (build/hd-stills) and poses with ComfyUI.
 The 18 actions come from the real pose when there is one (walk, sleep, eat, happy, sad,
 sick, tired), else they are made from the still: a bob, a squash, a tint, and a small
@@ -35,7 +35,7 @@ FAUNA = os.path.normpath(os.path.join(ROOT, '..', 'FaunaPals'))
 OUT_SD = os.path.join(ROOT, 'build', 'sdcard-hd', 'animals')
 OUT_WEB = os.path.join(ROOT, 'web', 'hd')
 REGIONS = [('africa', 1, 145), ('asia', 146, 200), ('americas', 201, 325), ('legends', 326, 385),
-           ('memes', 386, 396), ('terror', 409, 435)]
+           ('terror', 409, 435)]
 LAST = REGIONS[-1][2]
 EXTRA_STILLS = os.path.join(ROOT, 'build', 'hd-stills')      # tools/gen/hd_extra.py: the Memes and Terror
 PER_PACK = 32
@@ -236,7 +236,24 @@ def tpk2(acts, own_food=False):
     return bytes(out)
 
 
+# The legends redrawn as the characters they are, and the fer-de-lance (tools/gen/hd_legends.py): their
+# paintings come before anything else, and never mix with the poses of the animals they were before.
+REDRAWN_DIR = os.path.join(ROOT, 'build', 'hd-legends')
+REDRAWN = {a['id'] for a in json.load(open(os.path.join(HERE, 'legends_hd.json'), encoding='utf-8'))}
+
+
+def redrawn(num, stage, pose=None):
+    """The path of a redrawn creature's still, or of one of its poses."""
+    return os.path.join(REDRAWN_DIR, 'poses', f'{num:03d}_{stage}_{pose}.png') if pose else \
+        os.path.join(REDRAWN_DIR, 'stills', f'{num:03d}_{stage}.png')
+
+
 def build(num, stage, fauna):
+    if num in REDRAWN:
+        still = load(redrawn(num, stage))
+        assert still, f'{num} {stage}: run tools/gen/hd_legends.py'
+        pose = lambda p: load(redrawn(num, stage, p))
+        return tpk2(actions(still, pose, num), own_food=pose('eat') is not None)
     still = (load(os.path.join(fauna, 'game', 'art', 'hd', 'creatures', f'{num:03d}_{stage}.png'))
              or load(os.path.join(EXTRA_STILLS, f'{num:03d}_{stage}.png')))
     if still is None:
@@ -259,20 +276,21 @@ def write_pak(path, entries):
     return len(raw)
 
 
-def sd_thumbs():
-    """The field guide's thumbnails (animals/thumbs.bin), taken from the SD Africa pack. Every HD pack carries
-    it, so a card with only HD packs still has the field guide pictures the game also picks animals by."""
-    b = open(os.path.join(ROOT, 'web', 'sprites-africa.pak'), 'rb').read()
-    n, p, ents = struct.unpack('<H', b[4:6])[0], 6, []
-    for _ in range(n):
-        ln = b[p]
-        ents.append((b[p + 1:p + 1 + ln].decode(), struct.unpack('<I', b[p + 1 + ln:p + 5 + ln])[0]))
-        p += 5 + ln
-    for name, size in ents:
-        if name == 'animals/thumbs.bin':
-            return b[p:p + size]
-        p += size
-    sys.exit('no animals/thumbs.bin in web/sprites-africa.pak')
+def still_path(num, stage, fauna):
+    """The painting a creature's sprite is made from."""
+    if num in REDRAWN:
+        return redrawn(num, stage)
+    p = os.path.join(fauna, 'game', 'art', 'hd', 'creatures', f'{num:03d}_{stage}.png')
+    return p if os.path.exists(p) else os.path.join(EXTRA_STILLS, f'{num:03d}_{stage}.png')
+
+
+def hd_thumbs(fauna):
+    """The field guide's little pictures (animals/thumbs.bin), made from the paintings too. Every HD pack carries
+    them, so a card with only HD packs has the field guide pictures the game also picks animals by."""
+    import gen_sprites
+    return gen_sprites.thumbs_file([b'' if a.get('retired') else
+                                    gen_sprites.painted_thumb(a, path=still_path(a['id'], 'adult', fauna))
+                                    for a in gen_sprites.ANIMALS])
 
 
 def main():
@@ -304,7 +322,9 @@ def main():
         return
     os.makedirs(OUT_WEB, exist_ok=True)
     index = []
-    thumbs = sd_thumbs()
+    thumbs = hd_thumbs(args.fauna)
+    with open(os.path.join(OUT_SD, 'thumbs.bin'), 'wb') as f:
+        f.write(thumbs)
     for region, lo, hi in REGIONS:
         ids = list(range(lo, hi + 1))
         n = -(-len(ids) // PER_PACK)

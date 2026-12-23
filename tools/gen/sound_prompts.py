@@ -3,7 +3,7 @@ for the sound model (tools/gen/gen_voices.py paints them with Stable Audio Open 
 null for the few that make no sound (they keep the heart chime).
 
 A prompt per archetype, and one per species where its call is its own (a hyena laughs, a howler
-monkey howls). The memes and Terror get generic sounds: never anyone's real voice."""
+monkey howls). Terror gets generic sounds: never anyone's real voice."""
 import json
 import os
 
@@ -99,10 +99,6 @@ SPECIES = {
     385: 'a whale song',
 }
 
-# 386-396; 397-408 are retired numbers
-MEMES = ['a man laughing heartily', 'a crowd cheering', 'a man shouting hey', 'a man laughing', 'a woman shouting woohoo',
-         'a cartoon gasp', 'a woman giggling', 'a woman laughing loudly', 'a man wolf whistling',
-         'a baby laughing', 'a woman shouting eh eh eh, comical'] + [None] * 12
 TERROR = ['a little girl giggling softly', 'a ghostly nun whisper hiss', 'a man with a deep voice laughing evilly',
           'a monster groaning', 'a mummy groaning moan', 'a werewolf howling', 'a horse neigh and sword unsheathing',
           'an old woman witch cackling with evil laughter', 'crows cawing and wind', 'a man groaning like a zombie', 'a ghost moaning wooo',
@@ -119,8 +115,8 @@ def main():
         for a in json.load(open(os.path.join(HERE, f + '.json'), encoding='utf-8')):
             p = SPECIES.get(a['id'], ARCH.get(a['arch'], 'an animal calling'))
             out[a['id']] = p and p + TAIL
-    for i, p in enumerate(MEMES):
-        out[386 + i] = p and p + ', short cartoon sound effect, clean, no music'
+    for i in range(386, 409):
+        out[i] = None                      # retired numbers
     for i, p in enumerate(TERROR):
         out[409 + i] = p + ', short horror sound effect, clean, no music'
     assert len(out) == 435 and sorted(out) == list(range(1, 436))
