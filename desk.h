@@ -26,5 +26,3 @@ static inline bool deskDue(const DeskCtx &c) {
 static inline uint32_t deskSteps(uint32_t today, uint32_t worth, uint32_t goal) {
   return today >= goal ? 0 : (worth < goal - today ? worth : goal - today);
 }
-// One minute in five the desk turns into a page of your animal's book, each time the next of the six: 1..6, 0 = the scene.
-static inline uint8_t deskFact(uint32_t minute) { return minute % 5 != 4 ? 0 : (uint8_t)(minute / 5 % 6 + 1); }

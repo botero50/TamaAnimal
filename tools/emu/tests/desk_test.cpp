@@ -24,6 +24,7 @@ extern uint32_t lastInteract, lastSerialAt;
 extern bool screenOff, g_emuUsb, gStandbyOn, gDesk, gDeskOn, clockOpen, menuOpen;
 extern uint8_t dimStage, settingsPage, gStandbyClock;
 extern Arduino_CO5300 *panel;
+extern Arduino_Canvas *gfx;
 
 static int bad = 0;
 static void ck(bool ok, const char *w) { printf("%s  %s\n", ok ? "PASS" : "FAIL", w); if (!ok) bad++; }
@@ -102,26 +103,47 @@ int main() {
   tapDesign(233, 216, t);
   { Preferences p; p.begin("tamanimals", true); ck(gDesk && pet.deskMode && p.getUChar("dsk", 9) == 1, "desk mode on, tapped on a turned screen, saved"); p.end(); }
 
-  fresh();
+  // both switched on, as it comes from the factory: the clock wins, by day and by night
+  gStandbyClock = 1; fresh();
   at(80000); ck(!gDeskOn && !gStandbyOn, "just used: the normal screen");
-  at(95000); ck(gDeskOn && !gStandbyOn, "left alone on USB by day: the animal, not the clock");
+  at(95000); ck(gStandbyOn && !gDeskOn, "left alone by day with the standby clock on: the clock, on a desk too");
+  at(400000); ck(gStandbyOn && !gDeskOn && !screenOff, "and it stays");
+  hour = 21; at(500000); ck(gStandbyOn && !gDeskOn, "at night the clock"); hour = 12;
+  fresh(); menuOpen = true; at(181000); at(181100); at(181200); ck(!menuOpen && !screenOff && gStandbyOn, "a menu left open gives way to the clock");
+  { uint32_t w = 181300; tapDesign(233, 240, w); ck(!gStandbyOn && !gDeskOn && dimStage == 0, "a touch brings the pet back"); }
+
+  fresh(); pet.learnQueue[0] = 1; pet.learnQCount = 1;
+  at(95000); ck(pet.hasLearnOffer() && gStandbyOn, "on a desk a move to learn waits behind the clock");
+  while (pet.hasLearnOffer()) pet.declineLearn();
+
+  // the clock switched off: the animal stays in view
+  gStandbyClock = 0;
+  fresh();
+  at(80000); ck(!gDeskOn && !gStandbyOn, "just used, clock off: the normal screen");
+  at(95000); ck(gDeskOn && !gStandbyOn, "left alone on USB by day with the clock off: the animal");
   at(400000); ck(gDeskOn && !screenOff && panel->brightness == DESK_BRIGHT_MAX, "still in view, at a gentle brightness");
   { int8_t x0 = gShiftX, y0 = gShiftY; bool moved = false; for (int m = 1; m < 4; m++) { emuSetMillis(T0 + 400100 + m); pet.lastSeenEpoch = DAY + hour * 3600UL + m * 60; loop(); moved = moved || gShiftX != x0 || gShiftY != y0; } ck(moved, "and it moves a little every minute"); }
-  hour = 21; at(500000); ck(!gDeskOn && gStandbyOn && !gShiftX && !gShiftY, "at night the clock");
-  hour = 8; at(600000); ck(gDeskOn, "the animal again in the morning");
-  gStandbyClock = 0;
+  { int pages = 0;   // the book's paper fills the screen when a page is up: 40 minutes of desk must never show one
+    for (int m = 0; m < 40; m++) {
+      emuSetMillis(T0 + 401000 + m * 200); pet.lastSeenEpoch = DAY + hour * 3600UL + m * 60; render();
+      const uint16_t *fb = gfx->getFramebuffer(); int paper = 0;
+      for (int i = 0; i < 466 * 466; i += 7) paper += fb[i] == 0xF77C;   // UI_BG_DAY
+      if (paper > 466 * 466 / 7 / 3) pages++;
+    }
+    ck(pages == 0, "nothing pops up by itself: no page of the book on the desk"); }
   hour = 21; at(700000); at(700100); ck(screenOff, "at night with the clock off: dark");
   hour = 8; at(800000); at(800100); ck(!screenOff && gDeskOn, "and back in the morning");
   screenOff = true; pet.setScreenOff(true); at(900000); at(900100); ck(screenOff, "switched off with PWR it stays off");
 
   fresh(); menuOpen = true;
   at(170000); ck(menuOpen, "a menu stays open while someone may be reading it");
+  while (pet.hasLearnOffer()) pet.declineLearn();   // it would cover the menu
   at(181000); at(181100); ck(!menuOpen && !screenOff && gDeskOn, "one left open is closed, with no blink");
   fresh(); g_emuUsb = false; at(100000); ck(!gDeskOn, "on battery it saves power as always"); g_emuUsb = true;
   gStandbyClock = 1; gDesk = false; fresh(); at(95000); while (pet.hasLearnOffer()) pet.declineLearn(); at(95100); ck(gStandbyOn && !gDeskOn, "with desk mode off nothing changes");
 
   // a touch only wakes it
-  gDesk = true; fresh(); at(95000); t = 95100; tapDesign(233, 240, t);
+  gDesk = true; gStandbyClock = 0; fresh(); at(95000); t = 95100; tapDesign(233, 240, t);
   ck(!gDeskOn && dimStage == 0, "a touch brings the buttons back");
 
   // games and care as steps

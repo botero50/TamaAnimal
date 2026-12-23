@@ -43,7 +43,6 @@ int main(){
   ck(every,"every kind of question can be made"); ck(!wrong,"each has exactly one right answer"); ck(who.size()>320,"about nearly every animal");
   ck(rights[0]>5000&&rights[1]>5000&&rights[2]>5000,"the right one is not always in the same place");
   { AqQuestion q; ck(!aqMake(AQ_NAME,[](int16_t c){return c<3;},rnd,q),"with two animals there is no question"); }
-  int n[7]={0}; for(int m=0;m<600;m++) n[deskFact(m)]++; ck(n[0]==480&&n[1]==20&&n[6]==20,"on the desk: one minute in five, the six pages in turn");
 
   setup(); pet.setGameMode(0); pet.chooseStarter(1); pet.dbgHatchAs(1,false); pet.ceremony=0; while(pet.hasLearnOffer()) pet.declineLearn(); render();
   int tall=0; for(int l=0;l<LANG_COUNT;l++){ setLang((Lang)l); for(int s=S_AQ_NAME;s<=S_AQ_DANGER;s++) if(encLines(T((StrId)s),356)>(s<S_AQ_HEAVY?1:2)){tall++;printf("lang %d: %s\n",l,T((StrId)s));} } ck(!tall,"the questions fit in the 8 languages"); setLang(LANG_ES);

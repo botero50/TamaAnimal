@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.14.0-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.14.1-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -201,12 +201,12 @@ Settings has a new **Desk** page:
 - **Turn screen:** 0, 90, 180 or 270 degrees, for a stand that needs the cable on another side. The touch and
   the tilt games turn with it. The 2.06 watch is not square, so it turns only upside down.
 - **Desk mode:** for a Tamanimals that stays plugged in on a table.
-  - After 90 seconds untouched, the buttons go away and the animal stays in view instead of the standby
-    clock, from 6:00 to 20:00. A touch brings the buttons back. The screen is gentler and the picture
-    moves a few pixels every minute, so nothing burns in.
+  - After 90 seconds untouched the standby clock shows, as always (1.14.1). To see the animal instead, switch
+    *Standby clock* off in Settings: from 6:00 to 20:00 it stays in view with no buttons, on a gentler screen
+    that moves a few pixels every minute so nothing burns in. A touch brings the buttons back.
   - Nobody has to walk: a game counts as 500 steps, a meal or brushed teeth as 150 and a bath as 300, up to
     10,000 a day. They move the gyms, the routes and the step missions on, like real steps.
-  - One minute in five it shows a page of your animal's book, each time the next one.
+  - Nothing pops up by itself, so it does not distract a class (1.14.1). The animal's book opens with its button.
 
 And a **Class mode** page, for a device that children share:
 

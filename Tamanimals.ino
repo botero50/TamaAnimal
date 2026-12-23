@@ -63,7 +63,7 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.14.0"
+#define FW_VERSION "1.14.1"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -351,7 +351,6 @@ bool gDesk = false;             // desk mode, saved under "dsk"
 uint16_t gClassCode = 0;        // class mode: the teacher's 4 digits + 1, 0 = off (saved under "cls", never in a backup)
 uint8_t classPad = 0;           // the keypad on the class page: 0 closed, 1 choosing the code, 2 asking for it
 char classTyped[5] = "";
-uint8_t gDeskFact = 0;          // desk mode is showing this page of your animal's book, from 1
 bool gDeskOn = false;           // plugged in and untouched in desk mode: only the animal and its place show
 uint8_t gChargeSet = 0;        // charge current in hundreds of mA the owner picked, 0 = never touched (saved under "chg")
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
@@ -1390,9 +1389,9 @@ void loop() {
   {
     const bool usb = usbPresent();
     const uint32_t idle = msSince(now, lastInteract);
-    StandbyCtx sc = { usb, !screenOff, uiCurrentScreen() == SCR_MAIN,
+    StandbyCtx sc = { usb, !screenOff, uiCurrentScreen() == SCR_MAIN || (gDesk && uiCurrentScreen() == SCR_LEARN),   // on a desk a move to learn waits
                       pet.ceremony || pet.evolving() || alarmRinging || pet.awaitingStarter() ||
-                      pet.isEgg() || pet.hasLearnOffer(),
+                      pet.isEgg() || (pet.hasLearnOffer() && !gDesk),
                       idle };
     DeskCtx dc = { gDesk, usb, !screenOff, uiCurrentScreen() == SCR_MAIN || uiCurrentScreen() == SCR_LEARN,
                    pet.ceremony || pet.evolving() || alarmRinging || pet.awaitingStarter(), sceneHour(), idle };
@@ -1402,10 +1401,11 @@ void loop() {
       if (deskDue(dc)) { gDeskDark = false; screenOff = false; pet.setScreenOff(false); }
       else dc.screenOn = false;
     }
-    gDeskOn = deskDue(dc);
+    sc.screenOn = !screenOff;
+    gStandbyOn = gStandbyClock && standbyDue(sc);     // the clock first, on a desk too: the animal stays in view if it is switched off
+    gDeskOn = !gStandbyOn && deskDue(dc);
     if (gDeskOn) { int sx, sy; standbyShift(pet.lastSeenEpoch / 60, sx, sy); gShiftX = (int8_t)sx; gShiftY = (int8_t)sy; }
     else gShiftX = gShiftY = 0;
-    gStandbyOn = gStandbyClock && !gDeskOn && standbyDue(sc);
     pet.setPlugged(selfCareDue(usb, idle));
 
     // On battery and untouched the screen goes off by itself, like a short PWR press (the steps
@@ -5164,11 +5164,7 @@ void render() {
     else renderStarterSelect();
     return;
   }
-  gDeskFact = 0;
-  if (gDeskOn && !pet.isEgg() && !pet.sleeping) {              // the desk teaches too: a page now and then
-    gDeskFact = deskFact(pet.lastSeenEpoch / 60);
-  }
-  if (encDex || gDeskFact) { renderEnc(); return; }
+  if (encDex) { renderEnc(); return; }
   if (galleryOpen) {
     if (galleryPick) { renderRegionPick(RPICK_FOR_DEX); return; }
     renderGallery();
@@ -9820,8 +9816,8 @@ void encFamily(int id, char *b, size_t n) {
 void renderEnc() {
   gfx->fillScreen(RGB565_BLACK);
   fillPageBg(UI_BG_DAY);
-  const int16_t id = gDeskFact ? pet.speciesId : encDex;
-  const uint8_t page = gDeskFact ? gDeskFact - 1 : encPage;
+  const int16_t id = encDex;
+  const uint8_t page = encPage;
   const DexEntry &d = DEX_TBL[id];
   const FactSheet *f = factSheet(id);
   char b[FACT_TEXT_MAX];
@@ -9856,7 +9852,6 @@ void renderEnc() {
     encFamily(id, b, sizeof(b)); encRow(y, S_ENC_FAMILY, b, UI_INK, 350);
     encRelatives(id, b, sizeof(b)); encRow(y, S_ENC_RELATIVES, b, UI_INK, 350);
   }
-  if (gDeskFact) { gfx->flush(); return; }                  // nothing to press on the desk
   for (int i = 0; i < ENC_PAGES; i++) {
     const int x = CX + i * 16 - (ENC_PAGES - 1) * 8;
     if (i == encPage) gfx->fillCircle(x, 432, 5, UI_INK);
@@ -14945,7 +14940,10 @@ void renderDeskPage() {
     gfx->drawCircle(PAR_ROW_X + PAR_ROW_W - 20, y + 22, 3, c);   // the degree sign, which the font lacks
     gfx->drawCircle(PAR_ROW_X + PAR_ROW_W - 20, y + 22, 4, c);
   }
-  uiTextFit(UIF_TINY, CX, 276, T(S_DESK_HINT1), UI_INK, 1, 310);
+  char h[64];
+  if (gStandbyClock) snprintf(h, sizeof(h), "%s: %s", T(S_STBY_CLOCK), T(S_SND_ON));   // what shows when it is left alone: the clock...
+  else snprintf(h, sizeof(h), "%s", T(S_DESK_HINT1));                                 // ...or the animal
+  uiTextFit(UIF_TINY, CX, 276, h, UI_INK, 1, 310);
   uiTextFit(UIF_TINY, CX, 298, T(S_DESK_HINT2), UI_INK, 1, 310);
 }
 
