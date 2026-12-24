@@ -344,13 +344,152 @@ static const CryNote CRY_15_N[1] = {  // screech
   { 1, 3, 6, -1, 1, 8 },
 };
 
+static const CryNote CRY_16_P[6] = {  // jingle ranger
+  { 1714, 2, 12, -1, 4, 9 },
+  { 1798, 2, 12, -1, 4, 9 },
+  { 1849, 2, 12, -1, 4, 9 },
+  { 1881, 2, 12, -1, 4, 18 },
+  { 1849, 2, 12, -1, 4, 9 },
+  { 1881, 2, 12, -1, 4, 27 },
+};
+
+static const CryNote CRY_16_Q[4] = {  // jingle ranger
+  { 1046, 1, 8, -1, 5, 18 },
+  { 1379, 1, 8, -1, 5, 18 },
+  { 1547, 1, 8, -1, 5, 18 },
+  { 1379, 1, 8, -1, 5, 27 },
+};
+
+static const CryNote CRY_16_N[3] = {  // jingle ranger
+  { 6, 3, 5, -1, 1, 9 },
+  { 0, 3, 0, 0, 0, 27 },
+  { 6, 3, 5, -1, 1, 9 },
+};
+
+static const CryNote CRY_17_P[6] = {  // jingle guide
+  { 1849, 1, 11, -1, 3, 9 },
+  { 1871, 1, 11, -1, 3, 9 },
+  { 1890, 1, 11, -1, 3, 9 },
+  { 1915, 1, 11, -1, 3, 18 },
+  { 1890, 1, 11, -1, 3, 9 },
+  { 1849, 1, 11, -1, 3, 27 },
+};
+
+static const CryNote CRY_17_Q[3] = {  // jingle guide
+  { 1253, 2, 7, -1, 5, 27 },
+  { 1517, 2, 7, -1, 5, 27 },
+  { 1253, 2, 7, -1, 5, 27 },
+};
+
+static const CryNote CRY_18_P[8] = {  // jingle scout
+  { 1899, 1, 11, -1, 2, 4 },
+  { 0, 1, 0, 0, 0, 4 },
+  { 1899, 1, 11, -1, 2, 4 },
+  { 0, 1, 0, 0, 0, 4 },
+  { 1936, 1, 11, -1, 2, 9 },
+  { 1930, 1, 11, -1, 2, 4 },
+  { 1936, 1, 11, -1, 2, 4 },
+  { 1949, 1, 11, -1, 2, 18 },
+};
+
+static const CryNote CRY_18_Q[3] = {  // jingle scout
+  { 1602, 2, 6, -1, 3, 18 },
+  { 1452, 2, 6, -1, 3, 18 },
+  { 1602, 2, 6, -1, 3, 18 },
+};
+
+static const CryNote CRY_19_P[5] = {  // jingle vet
+  { 1860, 2, 10, -1, 5, 14 },
+  { 1899, 2, 10, -1, 5, 14 },
+  { 1923, 2, 10, -1, 5, 14 },
+  { 1899, 2, 10, -1, 5, 14 },
+  { 1860, 2, 10, -1, 5, 27 },
+};
+
+static const CryNote CRY_19_Q[3] = {  // jingle vet
+  { 1297, 2, 7, -1, 6, 27 },
+  { 1547, 2, 7, -1, 6, 27 },
+  { 1297, 2, 7, -1, 6, 27 },
+};
+
+static const CryNote CRY_20_P[7] = {  // jingle hiker
+  { 1825, 2, 11, -1, 3, 9 },
+  { 1825, 2, 11, -1, 3, 9 },
+  { 1899, 2, 11, -1, 3, 9 },
+  { 1871, 2, 11, -1, 3, 9 },
+  { 1825, 2, 11, -1, 3, 9 },
+  { 1849, 2, 11, -1, 3, 9 },
+  { 1825, 2, 11, -1, 3, 18 },
+};
+
+static const CryNote CRY_20_Q[7] = {  // jingle hiker
+  { 1155, 1, 9, -1, 2, 9 },
+  { 1452, 1, 9, -1, 2, 9 },
+  { 1155, 1, 9, -1, 2, 9 },
+  { 1452, 1, 9, -1, 2, 9 },
+  { 1155, 1, 9, -1, 2, 9 },
+  { 1452, 1, 9, -1, 2, 9 },
+  { 1155, 1, 9, -1, 2, 18 },
+};
+
+static const CryNote CRY_21_P[6] = {  // jingle diver
+  { 1750, 3, 10, -1, 6, 11 },
+  { 1798, 3, 10, -1, 6, 11 },
+  { 1849, 3, 10, -1, 6, 11 },
+  { 1881, 3, 10, -1, 6, 11 },
+  { 1915, 3, 10, -1, 6, 11 },
+  { 1899, 3, 10, -1, 6, 33 },
+};
+
+static const CryNote CRY_21_Q[3] = {  // jingle diver
+  { 1452, 2, 6, -1, 7, 22 },
+  { 1253, 2, 6, -1, 7, 22 },
+  { 1452, 2, 6, -1, 7, 44 },
+};
+
+static const CryNote CRY_21_N[1] = {  // jingle diver
+  { 3, 2, 3, -1, 2, 20 },
+};
+
+static const CryNote CRY_22_P[7] = {  // jingle keeper
+  { 1798, 1, 11, -1, 3, 9 },
+  { 1849, 1, 11, -1, 3, 4 },
+  { 1849, 1, 11, -1, 3, 4 },
+  { 1860, 1, 11, -1, 3, 9 },
+  { 1899, 1, 11, -1, 3, 9 },
+  { 1881, 1, 11, -1, 3, 9 },
+  { 1798, 1, 11, -1, 3, 18 },
+};
+
+static const CryNote CRY_22_Q[3] = {  // jingle keeper
+  { 1046, 1, 8, -1, 4, 18 },
+  { 1297, 1, 8, -1, 4, 18 },
+  { 1046, 1, 8, -1, 4, 27 },
+};
+
+static const CryNote CRY_23_P[7] = {  // jingle botanist
+  { 1783, 2, 10, -1, 5, 10 },
+  { 1825, 2, 10, -1, 5, 10 },
+  { 1881, 2, 10, -1, 5, 15 },
+  { 1871, 2, 10, -1, 5, 5 },
+  { 1849, 2, 10, -1, 5, 10 },
+  { 1825, 2, 10, -1, 5, 10 },
+  { 1881, 2, 10, -1, 5, 20 },
+};
+
+static const CryNote CRY_23_Q[3] = {  // jingle botanist
+  { 1379, 2, 6, -1, 6, 30 },
+  { 1547, 2, 6, -1, 6, 20 },
+  { 1379, 2, 6, -1, 6, 30 },
+};
+
 struct CryBase {
   const CryNote *p1; uint8_t n1;
   const CryNote *p2; uint8_t n2;
   const CryNote *nz; uint8_t nn;
   int16_t set1, set2;   // -1, or a pitch that replaces the species pitch
 };
-#define CRY_BASES 16
+#define CRY_BASES 24
 static const CryBase CRY_BASE_TBL[CRY_BASES] = {
   { CRY_00_P, 4, CRY_00_Q, 4, CRY_00_N, 1, -1, -1 },
   { CRY_01_P, 5, CRY_01_Q, 5, nullptr, 0, -1, -1 },
@@ -368,10 +507,19 @@ static const CryBase CRY_BASE_TBL[CRY_BASES] = {
   { CRY_13_P, 9, nullptr, 0, CRY_13_N, 1, -1, -1 },
   { CRY_14_P, 11, CRY_14_Q, 11, CRY_14_N, 1, -1, -1 },
   { CRY_15_P, 8, CRY_15_Q, 3, CRY_15_N, 1, -1, -1 },
+  { CRY_16_P, 6, CRY_16_Q, 4, CRY_16_N, 3, -1, -1 },
+  { CRY_17_P, 6, CRY_17_Q, 3, nullptr, 0, -1, -1 },
+  { CRY_18_P, 8, CRY_18_Q, 3, nullptr, 0, -1, -1 },
+  { CRY_19_P, 5, CRY_19_Q, 3, nullptr, 0, -1, -1 },
+  { CRY_20_P, 7, CRY_20_Q, 7, nullptr, 0, -1, -1 },
+  { CRY_21_P, 6, CRY_21_Q, 3, CRY_21_N, 1, -1, -1 },
+  { CRY_22_P, 7, CRY_22_Q, 3, nullptr, 0, -1, -1 },
+  { CRY_23_P, 7, CRY_23_Q, 3, nullptr, 0, -1, -1 },
 };
 
 struct CryMon { uint16_t base; int16_t pitch; uint16_t tempo; };
 #define CRY_DEX 435
+#define CRY_AVATARS 8   // the last bases: a jingle for each player avatar
 
 static const CryMon CRY_MON[CRY_DEX] = {
   { 0, 30, 249 },  // 1 LION

@@ -407,11 +407,11 @@ static void clock24Tests() {
   clockOpen = true; settingsPage = 0;   // the time page
   gClock24 = 0;
   pumpMs(150);
-  clockTap(233, 300);
+  clockTap(152, 300);
   ck(gClock24 == 1, "the 12 h / 24 h pill switches to 24 h");
   { Preferences pr; pr.begin("tamanimals", true); ck(pr.getUChar("h24", 0) == 1, "and it is saved"); pr.end(); }
   pumpMs(150);
-  clockTap(233, 300);
+  clockTap(152, 300);
   ck(gClock24 == 0, "and back to 12 h");
   { Preferences pr; pr.begin("tamanimals", true); ck(pr.getUChar("h24", 1) == 0, "and that is saved too"); pr.end(); }
   clockOpen = false;

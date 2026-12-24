@@ -84,6 +84,19 @@ int main() {
   ck(!a.empty() && a == c, "a cry renders identically every time");
   ck(render(25) != render(26), "different species sound different");
 
+  bool jingles = true, distinct = true;
+  for (int i = 0; i < 8; i++) {
+    auto j = render((int16_t)(CRY_AVATAR_DEX + i));
+    int peak = 0;
+    for (int16_t v : j) if (abs(v) > peak) peak = abs(v);
+    const uint32_t ms = CryPlayer::lengthMs((int16_t)(CRY_AVATAR_DEX + i));
+    if (!cryHas((int16_t)(CRY_AVATAR_DEX + i)) || !peak || ms < 400 || ms > 2500) jingles = false;
+    for (int k = 0; k < i; k++) if (render((int16_t)(CRY_AVATAR_DEX + k)) == j) distinct = false;
+  }
+  ck(jingles, "every player avatar has a jingle that sounds and ends");
+  ck(distinct, "and no two are the same");
+  ck(!cryHas(CRY_AVATAR_DEX - 1) && !cryHas(CRY_AVATAR_DEX + 8), "and there are no more jingles than avatars");
+
   printf("\n%s\n", bad ? "FAILED" : "ALL PASS");
   return bad ? 1 : 0;
 }

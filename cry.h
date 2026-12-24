@@ -16,6 +16,7 @@
 // True if this dex number has a cry (Africa and Asia, 1-251; later generations
 // are sampled audio on hardware and cannot be expressed as notes).
 bool cryHas(int16_t dex);
+#define CRY_AVATAR_DEX 1000   // 1000 + avatar: that player avatar's jingle
 
 class CryPlayer {
  public:

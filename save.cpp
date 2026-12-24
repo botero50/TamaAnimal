@@ -307,12 +307,42 @@ uint16_t saveImportEntries(const uint8_t *in, size_t n) {
   return need > 0xFFFF ? 0xFFFF : (uint16_t)need;
 }
 
+// How many entries a restore needs on top of what the board already holds. A key that is there is rewritten in
+// place: the new value is written, then the old one's entries are free again. So the growth counts, and there must be
+// room for the largest single value to exist twice for a moment. Counting every key as new refused a restore over a
+// board with a save on it, the normal case after a reinstall.
+static uint32_t importRoom(const uint8_t *in, size_t n) {
+  static uint8_t old[MAX_VAL];
+  Preferences p;
+  p.begin("tamanimals", true);
+  uint32_t growth = 0, largest = 0;
+  size_t at = SAVE_HDR;
+  while (at + 4 <= n - 2) {
+    const uint8_t klen = in[at];
+    const size_t vat = at + 1 + klen;
+    const uint8_t kind = in[vat];
+    const uint16_t vlen = (uint16_t)in[vat + 1] | ((uint16_t)in[vat + 2] << 8);
+    char key[16] = {0};
+    memcpy(key, in + at + 1, klen < 15 ? klen : 15);
+    at = vat + 3 + vlen;
+    const SaveField *f = fieldFor(key, kind);
+    if (!f || isLocalKey(key) || isBoxKey(key)) continue;      // not written by the restore
+    const bool wide = kind == SK_BYTES || kind == SK_STR;
+    const uint32_t want = wide ? 2 + (vlen + 31) / 32 : 1;
+    const int oldLen = readField(p, *f, old);
+    const uint32_t have = oldLen < 0 ? 0 : wide ? 2 + (oldLen + 31) / 32 : 1;
+    if (want > have) growth += want - have;
+    if (want > largest) largest = want;
+  }
+  p.end();
+  return 8 + growth + largest;             // 8: the cut flag and a little slack
+}
+
 bool saveImport(const uint8_t *in, size_t n, bool *noSpace, int32_t room) {
   if (noSpace) *noSpace = false;
   if (!blobValid(in, n)) return false;
-  // Room first: what a full area drops, it drops without a word. Keys being
-  // replaced free their old entries only after the new ones are written.
-  if (room >= 0 && saveImportEntries(in, n) > room) {
+  // Room first: what a full area drops, it drops without a word.
+  if (room >= 0 && (int32_t)importRoom(in, n) > room) {
     if (noSpace) *noSpace = true;
     return false;
   }

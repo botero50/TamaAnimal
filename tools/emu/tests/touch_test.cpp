@@ -1303,6 +1303,7 @@ int main(int argc, char **argv) {
   // Phase 40: quiet nights, decided by the clock and the last touch.
   {
     extern uint32_t lastTouchAt; bool soundQuietNow(uint32_t);
+    extern uint8_t gIdleQuiet; gIdleQuiet = 0;   // the night on its own first
     const uint32_t D = 20000UL * 86400UL, T = 5000000;
     lastTouchAt = T - 2 * 60000;
     pet.setClock(D + 21 * 3600);

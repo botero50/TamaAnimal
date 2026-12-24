@@ -15,15 +15,19 @@ static int fails = 0;
 static void ck(bool ok, const char *what) { if (!ok) { printf("FAIL: %s\n", what); fails++; } }
 int main() {
   ck(chargeNextMa(100) == 200 && chargeNextMa(200) == 300 && chargeNextMa(300) == 400, "steps up by 100 mA");
-  ck(chargeNextMa(400) == 100, "wraps from the top to the lowest");
+  ck(chargeNextMa(400) == 500 && chargeNextMa(500) == 100, "wraps from the top to the lowest");
   ck(chargeNextMa(125) == 200 && chargeNextMa(175) == 200, "an in-between chip value goes to the next choice up");
-  ck(chargeNextMa(500) == 100 && chargeNextMa(0) == 100, "above the cap, or unknown, starts at the lowest");
-  for (int ma = 0; ma <= 900; ma += 25) ck(chargeNextMa(ma) >= CHARGE_MIN_MA && chargeNextMa(ma) <= CHARGE_MAX_MA, "never offers more than 400 mA");
+  ck(chargeNextMa(600) == 100 && chargeNextMa(0) == 100, "above the cap, or unknown, starts at the lowest");
+  for (int ma = 0; ma <= 900; ma += 25) ck(chargeNextMa(ma) >= CHARGE_MIN_MA && chargeNextMa(ma) <= CHARGE_MAX_MA, "never offers more than 500 mA");
   ck(chargeSavedToMa(0) == 0, "an untouched save leaves the chip alone");
   ck(chargeSavedToMa(2) == 200 && chargeSavedToMa(4) == 400, "a saved value is hundreds of mA");
-  ck(chargeSavedToMa(9) == 400 && chargeSavedToMa(255) == 400, "a corrupt saved value is clamped to the cap");
+  ck(chargeSavedToMa(9) == 500 && chargeSavedToMa(255) == 500, "a corrupt saved value is clamped to the cap");
+  ck(chargeBootMa(0, false) == 200 && chargeBootMa(0, true) == 200, "nothing chosen: the default at every boot, whatever the chip was left at");
+  ck(chargeBootMa(3, false) == 300 && chargeBootMa(5, false) == 500 && chargeBootMa(1, false) == 100, "a chosen value comes back at boot");
+  ck(chargeBootMa(4, true) == 200 && chargeBootMa(5, true) == 200 && chargeBootMa(1, true) == 100, "after a crash or a brownout a high value is not trusted, a low one stays");
+  ck(batSetChargeMa(500) && batChargeMa() == 500, "the PMU takes the top value");
   ck(batSetChargeMa(300) && batChargeMa() == 300, "the PMU takes a valid value");
-  ck(!batSetChargeMa(500) && !batSetChargeMa(250) && !batSetChargeMa(0) && batChargeMa() == 300, "an invalid value is refused and changes nothing");
+  ck(!batSetChargeMa(600) && !batSetChargeMa(250) && !batSetChargeMa(0) && batChargeMa() == 300, "an invalid value is refused and changes nothing");
   printf(fails ? "charge_test: %d FAILED\n" : "charge_test: ALL PASSED\n", fails);
   return fails ? 1 : 0;
 }

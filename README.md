@@ -2,7 +2,7 @@
 
 [![Install in browser](https://img.shields.io/badge/install-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaAnimal/web/)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v1.14.1-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v1.14.3-8A2BE2)
 ![Animals](https://img.shields.io/badge/animals-325%20%2B%2060%20legends%20%2B%2027%20terror-58B868)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
@@ -200,13 +200,21 @@ Settings has a new **Desk** page:
 
 - **Turn screen:** 0, 90, 180 or 270 degrees, for a stand that needs the cable on another side. The touch and
   the tilt games turn with it. The 2.06 watch is not square, so it turns only upside down.
-- **Desk mode:** for a Tamanimals that stays plugged in on a table.
+- **Desk mode:** for a Tamanimals that stays plugged in on a table. It is on from the factory (1.14.2); if you
+  switched it off, it stays off.
   - After 90 seconds untouched the standby clock shows, as always (1.14.1). To see the animal instead, switch
     *Standby clock* off in Settings: from 6:00 to 20:00 it stays in view with no buttons, on a gentler screen
     that moves a few pixels every minute so nothing burns in. A touch brings the buttons back.
   - Nobody has to walk: a game counts as 500 steps, a meal or brushed teeth as 150 and a bath as 300, up to
     10,000 a day. They move the gyms, the routes and the step missions on, like real steps.
   - Nothing pops up by itself, so it does not distract a class (1.14.1). The animal's book opens with its button.
+
+**The date by hand (1.14.3):** in Settings, on the time page, the pill with the date opens day, month and year, each
+with its own - and +. OK applies it; the time alone leaves the date as it was. For a board that never sees Wi-Fi.
+
+**Quiet when idle (1.14.3, on by default):** nothing beeps by itself, day or night, unless somebody touched it in the
+last minute. A game or a battle in use still sounds, and so do the alarm and the bedtime reminder. Switch it off in
+Settings > Volume to get the daytime warnings back; between 21:00 and 07:00 it stays quiet either way.
 
 And a **Class mode** page, for a device that children share:
 
@@ -248,6 +256,10 @@ Americas pack (the second one in HD) for the new fer-de-lance.
 Marimonda and keeps its level, age, bond and records. Everything of the other regions stays: stamps, eggs, the field
 guide and your choices in Settings > Regions.
 
+**Restoring a pet (1.14.2).** *Restore my pet* no longer answers "save area is full" on a board that already has a
+save on it, for example after installing again. And each of the eight player avatars has its own little jingle: tap
+the avatar on your player card.
+
 ## A clear home screen (1.13.0)
 
 - **Rings instead of bars.** The wall and the four bars at the bottom are gone, so the place your animal
@@ -262,9 +274,10 @@ guide and your choices in Settings > Regions.
   ones, whose ground now runs to the bottom edge too.
 - **Lights off** darkens the whole picture, and so do the menus.
 - **Stroking is quieter:** its voice sounds at most every six seconds, with no chime on each tap in between.
-- **Charge current (2.06 watch only):** a new last page in Settings steps between 100, 200, 300 and 400 mA.
-  Until you choose, the charger keeps its own value. Never choose more mA than your battery's mAh, and expect
-  faster charging to warm it.
+- **Charge current (2.06 watch only):** a new last page in Settings steps from 100 to 500 mA.
+  Until you choose it charges at 200 mA, set at every start: the charger chip used to keep an old value even after
+  a full erase. After a crash or a power dip a choice above 200 mA is dropped (1.14.2). Never choose more mA
+  than your battery's mAh, and expect faster charging to warm it.
 
 ## Sceneries (1.12.0)
 

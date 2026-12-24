@@ -85,6 +85,23 @@ int main(){
   ck(n < sizeof(buf), "and fits a sensible buffer");
   printf("      (%u bytes)\n", (unsigned)n);
 
+  // --- room: over a board that already holds the save only the growth (and one spare copy of the largest value) counts
+  {
+    const uint16_t whole = saveImportEntries(buf, n);
+    bool full = true;
+    ck(whole > 100, "the whole backup is a lot of entries");
+    ck(saveImport(buf, n, &full, 60) && !full, "over the same save a little room is enough");
+    full = false;
+    ck(!saveImport(buf, n, &full, 8) && full, "but not less than one value needs to be rewritten");
+    NvsStore keep = nvs();
+    nvs().clear();
+    full = false;
+    ck(!saveImport(buf, n, &full, 60) && full && nvs().empty(), "on an empty board the same room is refused, and nothing is touched");
+    full = true;
+    ck(saveImport(buf, n, &full, whole + 40) && !full, "and with room for all of it, it restores");
+    nvs() = keep;
+  }
+
   // --- a mangled blob must never be applied
   {
     std::vector<uint8_t> t(buf, buf+n);

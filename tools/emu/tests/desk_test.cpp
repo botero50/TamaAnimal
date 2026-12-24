@@ -100,6 +100,9 @@ int main() {
   ck(turns, "each tap turns it once, wherever the button went");
   tapDesign(233, 156, t);
   { Preferences p; p.begin("tamanimals", true); ck(gTurn == 1 && p.getUChar("trn", 9) == 1, "saved"); p.end(); }
+  ck(gDesk, "desk mode is on from the factory");
+  tapDesign(233, 216, t);
+  { Preferences p; p.begin("tamanimals", true); ck(!gDesk && !pet.deskMode && p.getUChar("dsk", 9) == 0, "a tap switches it off, saved"); p.end(); }
   tapDesign(233, 216, t);
   { Preferences p; p.begin("tamanimals", true); ck(gDesk && pet.deskMode && p.getUChar("dsk", 9) == 1, "desk mode on, tapped on a turned screen, saved"); p.end(); }
 

@@ -209,7 +209,7 @@ int batSmoothMv() { return 3950; }
 bool batCharging() { return false; }
 int g_emuChargeMa = 200;   // the stubbed PMU's charge current
 int batChargeMa() { return g_emuChargeMa; }
-bool batSetChargeMa(int ma) { if (ma < 100 || ma > 400 || ma % 100) return false; g_emuChargeMa = ma; return true; }
+bool batSetChargeMa(int ma) { if (ma < 100 || ma > 500 || ma % 100) return false; g_emuChargeMa = ma; return true; }
 int batLogCount() { return 0; }
 bool batLogGet(int, uint16_t *, uint16_t *, uint8_t *, uint8_t *, uint8_t *, uint8_t *) { return false; }
 bool g_emuUsb = false;   // tests set it: the standby clock and self-care need USB power
@@ -237,9 +237,10 @@ uint32_t imuDroppedCount() { return 0; }
 // --- audio (silent) ---
 void audioBegin() {}
 uint8_t g_emuLastSfx = 255; int g_emuSfxCount = 0;
-void sfxPlay(uint8_t id) { g_emuLastSfx = id; g_emuSfxCount++; }
-bool cryHas(int16_t d) { return d >= 1 && d <= DEX_COUNT; }   // every animal has a call
-void audioSetQuiet(bool) {}
+bool g_emuQuiet = false; int g_emuHeard = 0;   // cues asked for while not quiet: the ones a real board would sound
+void sfxPlay(uint8_t id) { g_emuLastSfx = id; g_emuSfxCount++; if (!g_emuQuiet) g_emuHeard++; }
+bool cryHas(int16_t d) { return (d >= 1 && d <= DEX_COUNT) || (d >= 1000 && d < 1008); }   // every animal has a call, every avatar a jingle
+void audioSetQuiet(bool on) { g_emuQuiet = on; }
 // remembers the last request so tests can see which creature was asked to cry
 int16_t g_emuLastCry = 0; int g_emuCryCount = 0;
 bool audioCry(int16_t dex) { g_emuLastCry = dex; g_emuCryCount++; return cryHas(dex); }

@@ -60,10 +60,11 @@ extern PaintedScene gPainted;   // the painted Terror scenery on screen (drawPai
 #include "uifont.h"
 #include "audio.h"
 #include "cry.h"
+#include "clockdate.h"
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "1.14.1"
+#define FW_VERSION "1.14.3"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -341,13 +342,17 @@ char partyBannerName[14] = "";
 
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
+int clockY = 2026, clockMo = 1, clockD = 1;   // the date being edited
+bool clockDateMode = false;                    // the time page is showing the date
+bool clockDateEdited = false;                  // a date button was pressed: OK applies the date too
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_DESK, SET_CLASS, SET_ABOUT,
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_DESK, SET_CLASS,
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
        SET_CHARGE,    // watch: the charge current (its 400 mAh battery); the ball keeps the chip's own value
 #endif
+       SET_ABOUT,     // always the last page
        SET_PAGES };
-bool gDesk = false;             // desk mode, saved under "dsk"
+bool gDesk = true;              // desk mode, on unless switched off, saved under "dsk"
 uint16_t gClassCode = 0;        // class mode: the teacher's 4 digits + 1, 0 = off (saved under "cls", never in a backup)
 uint8_t classPad = 0;           // the keypad on the class page: 0 closed, 1 choosing the code, 2 asking for it
 char classTyped[5] = "";
@@ -369,6 +374,7 @@ uint8_t gStandbyClock = 1;
 // (<= 3 lines joined with '|', <= 62 chars), printable ASCII only. Saved under "ddn" / "ddm".
 char gDedName[21] = "";
 char gDedMsg[63] = "";
+uint8_t gIdleQuiet = 1;        // 1 = by day too nothing sounds by itself, unless touched in the last minute (saved under "iqt")
 uint8_t gTapWake = 1;          // 0 = with the screen off, only the PWR button wakes it (saved under "twk")
 uint8_t gClock24 = 0;          // 1 = show the time as 13:05, not 1:05 PM (saved under "h24")
 uint8_t settingsPage = 0;
@@ -1093,7 +1099,13 @@ void drawSplash() {
 // one, everything sounds; otherwise nothing does. Music is never held back.
 #define SOUND_TOUCH_MS 60000UL
 bool soundQuietNow(uint32_t now) {
-  return pet.quietHours() && msSince(now, lastTouchAt) > SOUND_TOUCH_MS;
+  if (msSince(now, lastTouchAt) <= SOUND_TOUCH_MS) return false;
+  if (pet.quietHours()) return true;
+  if (!gIdleQuiet) return false;
+  // By day with "quiet when idle" on: a game or a battle is in use without a touch (the tilt games), the rest is not.
+  // A menu left open or a move waiting to be learnt must not let the warnings through.
+  const uint8_t s = uiCurrentScreen();
+  return s != SCR_GAME && s != SCR_BATTLE && s != SCR_WIN && s != SCR_PICK && s != SCR_LAN;
 }
 
 // ---------- surviving a power cut (phase 39) ----------
@@ -1182,11 +1194,12 @@ void setup() {
     gBright = bp.getUChar("bri", 7);
     gClock24 = bp.getUChar("h24", 0) ? 1 : 0;
     gTapWake = bp.getUChar("twk", 1) ? 1 : 0;
+    gIdleQuiet = bp.getUChar("iqt", 1) ? 1 : 0;
     gScreenOffSaver = bp.getUChar("sos", 1) ? 1 : 0;
     gScreenTimeout = bp.getUChar("sto", gScreenTimeout); if (gScreenTimeout >= STO_COUNT) gScreenTimeout = 0;
     gStandbyClock = bp.getUChar("sbc", gStandbyClock) ? 1 : 0;
     gTurn = turnValid(bp.getUChar("trn", 0), GLASS_W, GLASS_H);
-    gDesk = bp.getUChar("dsk", 0) != 0; pet.deskMode = gDesk;
+    gDesk = bp.getUChar("dsk", 1) != 0; pet.deskMode = gDesk;
     gClassCode = bp.getUShort("cls", 0); if (gClassCode > 10000) gClassCode = 0; gClassMode = gClassCode != 0;
     gChargeSet = bp.getUChar("chg", 0); if (gChargeSet > CHARGE_MAX_MA / CHARGE_STEP_MA) gChargeSet = 0;
     { char dn[24] = "", dm[64] = ""; bp.getString("ddn", dn, sizeof(dn)); bp.getString("ddm", dm, sizeof(dm)); dedSet(dn, dm); }
@@ -1223,7 +1236,8 @@ void setup() {
   rtcBegin();
   batBegin();
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
-  if (chargeSavedToMa(gChargeSet)) batSetChargeMa(chargeSavedToMa(gChargeSet));   // only when the owner chose one
+  if (crashed && chargeSavedToMa(gChargeSet) > CHARGE_DEFAULT_MA) { gChargeSet = 0; saveScreenOffSaver(); }   // a crash or a brownout: a high choice is dropped
+  batSetChargeMa(chargeBootMa(gChargeSet, crashed));   // always set: the chip keeps its last value through an erase
 #endif
   pwrSetup();
   imuBegin();
@@ -2785,7 +2799,7 @@ void onTap(int16_t x, int16_t y) {
     if (playerPage == 0 && x > CX - 40 && x < CX + 40 && y > 70 && y < 146) {
       pet.avatar = (uint8_t)((pet.avatar + 1) % AVATAR_COUNT);
       pet.flushSave();
-      sfxPlay(SFX_TAP);
+      audioCry((int16_t)(CRY_AVATAR_DEX + pet.avatar));   // each one has its own jingle
       return;
     }
     playerOpen = false;
@@ -5854,13 +5868,17 @@ void drawCardStat(int y, const char *label, uint16_t val, uint16_t maxBar,
 
 // ---------- on-screen time setting (swipe down) ----------
 // The user sets their LOCAL time by eye; the firmware uses it as is, so
-// there is no time zone to manage. Preserves the day (does not break streak/age).
+// there is no time zone to manage. The day stays as it was unless the date is changed too.
 
 void openClock() {
   uint32_t e = rtcEpoch();
   if (!e) e = pet.lastSeenEpoch;
   clockH = (e / 3600) % 24;
   clockM = (e / 60) % 60;
+  Pet::civilDate(e / 86400, clockY, clockMo, clockD);
+  if (clockY < DATE_YEAR_MIN || clockY > DATE_YEAR_MAX) { clockY = 2026; clockMo = 1; clockD = 1; }   // a clock that never knew the date
+  clockDateMode = false;
+  clockDateEdited = false;
   settingsPage = gClassMode ? SET_CLASS : SET_TIME;   // in class mode that page is the only one
   classPad = 0;
   clockOpen = true;
@@ -5869,10 +5887,27 @@ void openClock() {
 void applyClock() {
   uint32_t base = rtcEpoch();
   if (!base) base = pet.lastSeenEpoch;
-  uint32_t e = (base / 86400) * 86400 + (uint32_t)clockH * 3600 + (uint32_t)clockM * 60;
+  const uint32_t day = clockDateEdited ? daysFromCivil(clockY, clockMo, clockD) : base / 86400;
+  uint32_t e = day * 86400 + (uint32_t)clockH * 3600 + (uint32_t)clockM * 60;
   rtcSetEpoch(e);
-  pet.setClock(e);
+  if (clockDateEdited) pet.setDate(e);
+  else pet.setClock(e);
   clockOpen = false;
+}
+
+// the narrower - and + of the date: three pairs have to fit across the round screen
+#define DATE_BTN_W 52
+static const int DATE_BTN_X[6] = { 64, 120, 180, 236, 296, 352 };   // day -+, month -+, year -+
+static void drawDateBtn(int x, const char *l) {
+  gfx->fillRoundRect(x, 190, DATE_BTN_W, 58, 12, UI_WHITE);
+  gfx->drawRoundRect(x, 190, DATE_BTN_W, 58, 12, UI_INK);
+  uiText(UIF_BIG, x + DATE_BTN_W / 2, 190 + 42, l, UI_INK, 1);
+}
+// the two pills under the clock: 12/24 h and the date
+static void drawTimePill(int x, int w, const char *l, bool on) {
+  gfx->fillRoundRect(x, 284, w, 32, 16, on ? UI_BAR_OK : UI_WHITE);
+  gfx->drawRoundRect(x, 284, w, 32, 16, UI_INK);
+  uiText(UIF_SMALL, x + w / 2, uiMidY(UIF_SMALL, 284, 32), l, on ? UI_BG_DAY : UI_INK, 1);
 }
 
 void drawClockBtn(int x, int y, const char *l) {
@@ -6071,32 +6106,44 @@ void renderClock() {
 
   if (settingsPage == SET_TIME) {
     settingsTitle(T(S_SET_TIME));
-    char t[8];
-    // 12-hour display; clockH stays 0..23 underneath so the +/- buttons and
-    // the stored epoch are unchanged
-    if (gClock24) {                       // 24-hour: 13:05, no AM/PM
-      snprintf(t, sizeof(t), "%02d:%02d", clockH, clockM);
-      uiText(UIF_HUGE, CX, 160, t, UI_INK, 1);
+    if (clockDateMode) {   // day / month / year, each over its own - and +
+      char p[3][8];
+      snprintf(p[0], sizeof(p[0]), "%02d", clockD);
+      snprintf(p[1], sizeof(p[1]), "%02d", clockMo);
+      snprintf(p[2], sizeof(p[2]), "%d", clockY);
+      for (int i = 0; i < 3; i++) uiText(UIF_BIG, 118 + i * 116, 160, p[i], UI_INK, 1);
+      uiText(UIF_BIG, 176, 160, "/", UI_TRACK_TEXT, 1);
+      uiText(UIF_BIG, 292, 160, "/", UI_TRACK_TEXT, 1);
+      for (int i = 0; i < 6; i++) drawDateBtn(DATE_BTN_X[i], (i & 1) ? "+" : "-");
     } else {
-      snprintf(t, sizeof(t), "%02d:%02d", clockH % 12 == 0 ? 12 : clockH % 12, clockM);
-      // time block (digits + AM/PM) centred as a whole
-      const char *ap = clockH < 12 ? "AM" : "PM";
-      int tw = uiTextWidth(UIF_HUGE, t), aw = uiTextWidth(UIF_BIG, ap);
-      int x0 = CX - (tw + 10 + aw) / 2;
-      uiText(UIF_HUGE, x0, 160, t, UI_INK, 0);
-      uiText(UIF_BIG, x0 + tw + 10, 160, ap, UI_INK, 0);
-    }
+      char t[8];
+      // 12-hour display; clockH stays 0..23 underneath so the +/- buttons and
+      // the stored epoch are unchanged
+      if (gClock24) {                       // 24-hour: 13:05, no AM/PM
+        snprintf(t, sizeof(t), "%02d:%02d", clockH, clockM);
+        uiText(UIF_HUGE, CX, 160, t, UI_INK, 1);
+      } else {
+        snprintf(t, sizeof(t), "%02d:%02d", clockH % 12 == 0 ? 12 : clockH % 12, clockM);
+        // time block (digits + AM/PM) centred as a whole
+        const char *ap = clockH < 12 ? "AM" : "PM";
+        int tw = uiTextWidth(UIF_HUGE, t), aw = uiTextWidth(UIF_BIG, ap);
+        int x0 = CX - (tw + 10 + aw) / 2;
+        uiText(UIF_HUGE, x0, 160, t, UI_INK, 0);
+        uiText(UIF_BIG, x0 + tw + 10, 160, ap, UI_INK, 0);
+      }
 
-    drawClockBtn(104, 190, "-");  // hora -
-    drawClockBtn(170, 190, "+");  // hora +
-    drawClockBtn(252, 190, "-");  // min -
-    drawClockBtn(318, 190, "+");  // min +
-    uiTextFit(UIF_SMALL, 166, 270, T(S_HOUR), UI_TRACK_TEXT, 1, 120);
-    uiTextFit(UIF_SMALL, 314, 270, T(S_MIN), UI_TRACK_TEXT, 1, 120);
-    // 12 h / 24 h: one pill that switches the clock between the two
-    gfx->fillRoundRect(CX - 70, 284, 140, 32, 16, gClock24 ? UI_BAR_OK : UI_WHITE);
-    gfx->drawRoundRect(CX - 70, 284, 140, 32, 16, UI_INK);
-    uiText(UIF_SMALL, CX, uiMidY(UIF_SMALL, 284, 32), gClock24 ? "24 h" : "12 h", gClock24 ? UI_BG_DAY : UI_INK, 1);
+      drawClockBtn(104, 190, "-");  // hora -
+      drawClockBtn(170, 190, "+");  // hora +
+      drawClockBtn(252, 190, "-");  // min -
+      drawClockBtn(318, 190, "+");  // min +
+      uiTextFit(UIF_SMALL, 166, 270, T(S_HOUR), UI_TRACK_TEXT, 1, 120);
+      uiTextFit(UIF_SMALL, 314, 270, T(S_MIN), UI_TRACK_TEXT, 1, 120);
+    }
+    // 12 h / 24 h, and the date, which switches the page to it and back
+    char dm[16];
+    snprintf(dm, sizeof(dm), "%02d/%02d/%d", clockD, clockMo, clockY);
+    drawTimePill(CX - 126, 90, gClock24 ? "24 h" : "12 h", gClock24 != 0);
+    drawTimePill(CX - 24, 150, dm, clockDateMode);
   } else if (settingsPage == SET_VOLUME) {
     settingsTitle(T(S_SET_VOLUME));
     // the switch is the master; the level below is how loud it is when on,
@@ -6124,6 +6171,11 @@ void renderClock() {
     snprintf(vl, sizeof(vl), T(S_VOL_FMT), v);
     uiTextFit(UIF_SMALL, VOLS_BAR_X + VOLS_BAR_W / 2, VOL_ROW_Y + 20, vl, v ? UI_INK : UI_TRACK_TEXT, 1, VOLS_BAR_W);
     drawSlider(v, 0, 100);
+    // quiet when idle: ON = nothing beeps by itself unless it was touched a minute ago
+    gfx->fillRoundRect(CX - 110, 286, 220, 30, 15, gIdleQuiet ? UI_BAR_OK : UI_WHITE);
+    gfx->drawRoundRect(CX - 110, 286, 220, 30, 15, UI_INK);
+    char iql[48]; snprintf(iql, sizeof(iql), "%s: %s", T(S_IDLE_QUIET), T(gIdleQuiet ? S_SND_ON : S_SND_OFF));
+    uiTextFit(UIF_SMALL, CX, uiMidY(UIF_SMALL, 286, 30), iql, gIdleQuiet ? UI_BG_DAY : UI_INK, 1, 206);
   } else if (settingsPage == SET_BRIGHT) {
     settingsTitle(T(S_SET_BRIGHT));
     for (int i = 0; i < 2; i++) {
@@ -6242,6 +6294,7 @@ void saveScreenOffSaver() {
   bp.putUChar("chg", gChargeSet);
   bp.putUChar("trn", gTurn);
   bp.putUChar("dsk", gDesk ? 1 : 0);
+  bp.putUChar("iqt", gIdleQuiet);
   bp.end();
 }
 
@@ -6278,18 +6331,34 @@ void clockTap(int16_t x, int16_t y) {
     return;
   }
   if (settingsPage == SET_TIME) {
-    if (y >= 190 && y <= 248) {  // fila de botones +/-
+    if (y >= 190 && y <= 248 && clockDateMode) {
+      for (int i = 0; i < 6; i++) {
+        if (x < DATE_BTN_X[i] || x >= DATE_BTN_X[i] + DATE_BTN_W) continue;
+        dateStep(clockY, clockMo, clockD, i / 2, (i & 1) ? 1 : -1);
+        clockDateEdited = true;
+        sfxPlay(SFX_TAP);
+      }
+    } else if (y >= 190 && y <= 248) {  // fila de botones +/-
       if (x >= 104 && x < 162) clockH = (clockH + 23) % 24;
       else if (x >= 170 && x < 228) clockH = (clockH + 1) % 24;
       else if (x >= 252 && x < 310) clockM = (clockM + 59) % 60;
       else if (x >= 318 && x < 376) clockM = (clockM + 1) % 60;
     }
-    if (y >= 278 && y <= 322 && x >= CX - 80 && x <= CX + 80) {   // the 12 h / 24 h pill
+    if (y >= 278 && y <= 322 && x >= CX - 132 && x < CX - 30) {          // the 12 h / 24 h pill
       gClock24 = gClock24 ? 0 : 1;
       saveClock24();
       sfxPlay(SFX_TAP);
+    } else if (y >= 278 && y <= 322 && x >= CX - 30 && x <= CX + 132) {   // the date: to it and back to the time
+      clockDateMode = !clockDateMode;
+      sfxPlay(SFX_TAP);
     }
   } else if (settingsPage == SET_VOLUME) {
+    if (y >= 280 && y <= 322 && x >= CX - 115 && x <= CX + 115) {   // the quiet-when-idle pill, under the level buttons
+      gIdleQuiet = gIdleQuiet ? 0 : 1;
+      saveScreenOffSaver();
+      sfxPlay(SFX_TAP);
+      return;
+    }
     if (y >= SND_SW_Y && y < SND_SW_Y + SND_SW_H && x >= SND_SW_X && x < SND_SW_X + SND_SW_W) {
       audioSetEnabled(!audioEnabled());
       if (audioEnabled()) sfxPlay(SFX_TAP);    // confirma al encender
@@ -15937,6 +16006,7 @@ void alarmTick() {
     pet.bedReminded();
     wakeScreenForAlarm(now);
     lastTouchAt = now;                   // asked for by a parent: it sounds at night
+    audioSetQuiet(gClassMode);           // the loop set the quiet before this second's tick: lift it now or the cue is lost
     sfxPlay(SFX_HEART);
     talkMsg = S_BED_REMINDER;
     talkUntil = now + 8000;

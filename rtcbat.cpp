@@ -186,6 +186,7 @@ bool batSetChargeMa(int ma) {
     case 200: opt = XPOWERS_AXP2101_CHG_CUR_200MA; break;
     case 300: opt = XPOWERS_AXP2101_CHG_CUR_300MA; break;
     case 400: opt = XPOWERS_AXP2101_CHG_CUR_400MA; break;
+    case 500: opt = XPOWERS_AXP2101_CHG_CUR_500MA; break;
     default: return false;
   }
   i2cLock();
