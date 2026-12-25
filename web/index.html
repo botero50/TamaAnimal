@@ -346,35 +346,99 @@ function saveSent(sent) {
   try { localStorage.setItem(SENT_KEY, JSON.stringify([...sent])); } catch (e) {}
 }
 
+// What is REALLY on the card (file name -> size), asked with LS: a card that was formatted or swapped has lost files
+// this page remembers sending. null when the board does not answer. A full card takes about 40 seconds to list.
+async function cardFiles(show) {
+  for (let i = 0; i < 50 && await readLine(200) !== null; i++) {}   // anything left over from before
+  await writer.write(enc.encode('LS\n'));
+  const files = new Map();
+  for (;;) {
+    const l = await readLine(10000);
+    if (l === null || l === 'ERR') return null;
+    if (l === 'DONE') return files;
+    const m = /^(\S+) (\d+)$/.exec(l);
+    if (m) files.set(m[1].split('/').pop(), +m[2]);
+    if (m && files.size % 25 === 0) show(files.size);
+  }
+}
+
+// Nearly every HD picture has the same size, so a redrawn animal cannot be told from the old one by name and size:
+// the page remembers what it sent by content too.
+function contentKey(it) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < it.data.length; i++) h = Math.imul(h ^ it.data[i], 0x01000193);
+  return it.name + ':' + it.data.length + ':' + (h >>> 0).toString(16);
+}
+
+const TRIES = 3;           // a slow write on the card can time out once
+const GIVE_UP_AFTER = 3;   // this many files in a row failing: the card is full or the board is gone
+
+let lastList = null;       // the card as it was after the last pack: spares listing it again before the next one
+
+// Sends what the card does not have. True only when the card itself lists every file afterwards.
 async function sendAll(items) {
   const bar = document.getElementById('bar'); bar.style.display = 'block';
   const fill = bar.firstElementChild;
+  const base = (it) => it.name.split('/').pop();
   const sent = loadSent();
-  const key = (it) => it.name + ':' + it.data.length;
-  let done = 0, fail = 0, skipped = 0;
-  for (const it of items) {
-    if (sent.has(key(it))) {
-      skipped++;
-    } else {
-      let ok = false;
-      try {
-        ok = await sendOne(it.name, it.data);
-      } catch (e) {
-        log('The connection was lost: ' + e.message);
-        log('Reload the page, connect again and press the same button. It carries on from here.');
-        return;
-      }
-      if (ok) { sent.add(key(it)); saveSent(sent); }
-      else { log('   failed ' + it.name); fail++; }
+  let done = 0, fail = 0, skipped = 0, inARow = 0;
+  const counting = (n) => { fill.style.width = (n / 20 % 100) + '%'; };   // moves while the card is listed
+  try {
+    const keys = items.map(contentKey);
+    // Only files this page has sent before can be skipped; with none of those there is nothing to look up.
+    let before = lastList;
+    lastList = null;
+    if (!before && keys.some((k) => sent.has(k))) {
+      log('Looking at what is on the card (up to a minute)...');
+      before = await cardFiles(counting);
     }
-    done++;
-    fill.style.width = (done / items.length * 100) + '%';
+    for (const [i, it] of items.entries()) {
+      const key = keys[i];
+      if (sent.has(key) && (!before || before.get(base(it)) === it.data.length)) {
+        skipped++;
+      } else {
+        sent.delete(key);
+        let ok = false;
+        for (let a = 1; a <= TRIES && !ok; a++) {
+          if (a > 1) log(`   trying ${it.name} again (${a}/${TRIES})`);
+          ok = await sendOne(it.name, it.data);
+        }
+        if (ok) { sent.add(key); inARow = 0; }
+        else { log('   failed ' + it.name); fail++; inARow++; }
+        saveSent(sent);
+        if (inARow >= GIVE_UP_AFTER) {
+          log(`${inARow} files in a row failed, so this stopped. Check that the card has free space and that the board is on, then press the same button again.`);
+          return false;
+        }
+      }
+      done++;
+      fill.style.width = (done / items.length * 100) + '%';
+    }
+    if (skipped) log(`${skipped} files were already on the card.`);
+    // Ask the card before saying it is done: this is what the game looks at.
+    log('Checking the card (up to a minute)...');
+    const after = await cardFiles(counting);
+    lastList = after;
+    if (!after) { log('The board did not answer the last check. Press the same button again: it sends only what is missing.'); return false; }
+    const missing = items.filter((it) => after.get(base(it)) !== it.data.length);
+    if (missing.length || fail) {
+      for (const it of missing) sent.delete(contentKey(it));
+      saveSent(sent);
+      const names = missing.slice(0, 8).map(base).join(' ') + (missing.length > 8 ? '...' : '');
+      log(missing.length ? `${missing.length} files are missing on the card: ${names}` : `${fail} files could not be updated.`);
+      log('NOT complete. Press the same button again: it sends only what is missing.');
+      return false;
+    }
+  } catch (e) {
+    log('The connection was lost: ' + e.message);
+    log('Reload the page, connect again and press the same button. It carries on from here.');
+    return false;
   }
-  if (skipped) log(`${skipped} files were already on the card.`);
-  if (fail) { log(`${fail} files failed. Press the same button again to retry just those.`); return; }
-  for (const it of items) sent.delete(key(it));   // all there: a later re-send starts clean
+  for (const it of items) sent.delete(contentKey(it));   // all there: a later re-send starts clean
   saveSent(sent);
-  log(`Done (${done}/${items.length}). Restart the board (PWR button).`);
+  fill.style.width = '100%';
+  log(`Done: all ${items.length} files are on the card. Restart the board (PWR button).`);
+  return true;
 }
 document.getElementById('sendover').onclick = (ev) => {
   ev.preventDefault();
@@ -696,8 +760,8 @@ async function loadRegion(btn) {
     return;
   }
   log(`${items.length} ${region} files. Sending over USB...`);
-  await sendAll(items);
-  log(`${region} done. You can load another pack, or stop here.`);
+  if (await sendAll(items)) log(`${region} done. You can load another pack, or stop here.`);
+  btn.disabled = false;
 }
 // Driven off the markup, so adding a region is ONE new button and nothing
 // else. This was three separate hardcoded id lists.
